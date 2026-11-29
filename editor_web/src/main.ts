@@ -67,8 +67,9 @@ styleEl.textContent = `
     pointer-events: none;
     height: 0;
   }
-  .note-surface p { margin: 0 0 0.5em 0; }
+  .note-surface p { margin: 0 0 0.2em 0; }
   .note-surface p:last-child { margin-bottom: 0; }
+  .note-surface li p { margin: 0; }
   .note-surface h1 { font-size: 20pt; font-weight: 700; line-height: 1.25; margin: 0.15em 0 0.25em 0; }
   .note-surface h2 { font-size: 17pt; font-weight: 600; line-height: 1.3; margin: 0.15em 0 0.2em 0; }
   .note-surface h1:first-child, .note-surface h2:first-child { margin-top: 0; }
@@ -171,6 +172,10 @@ function ensureEditor(placeholder: string) {
   if (editor) return editor;
   editor = new Editor({
     element: editorEl,
+    editorProps: {
+      scrollMargin: { top: 16, right: 0, bottom: 24, left: 0 },
+      scrollThreshold: { top: 16, right: 0, bottom: 24, left: 0 },
+    },
     extensions: [
       StarterKit.configure({
         heading: { levels: [1, 2] },
@@ -196,9 +201,50 @@ function ensureEditor(placeholder: string) {
       }
       emitFormatState();
     },
+    onFocus: () => {
+      scheduleScrollIntoView();
+    },
   });
   return editor;
 }
+
+let lastViewportHeight = window.visualViewport?.height ?? window.innerHeight;
+let scrollRaf: number | null = null;
+let scrollSettleTimer: number | null = null;
+
+function scrollSelectionIntoViewIfFocused() {
+  if (editor && !editorEl.hidden && editor.isFocused) {
+    editor.commands.scrollIntoView();
+  }
+}
+
+function scheduleScrollIntoView() {
+  if (scrollRaf !== null) {
+    window.cancelAnimationFrame(scrollRaf);
+  }
+  scrollRaf = window.requestAnimationFrame(() => {
+    scrollRaf = null;
+    scrollSelectionIntoViewIfFocused();
+  });
+  if (scrollSettleTimer !== null) {
+    window.clearTimeout(scrollSettleTimer);
+  }
+  scrollSettleTimer = window.setTimeout(() => {
+    scrollSettleTimer = null;
+    scrollSelectionIntoViewIfFocused();
+  }, 180);
+}
+
+function handleViewportResize() {
+  const currentHeight = window.visualViewport?.height ?? window.innerHeight;
+  const shrank = currentHeight < lastViewportHeight;
+  lastViewportHeight = currentHeight;
+  if (!shrank || !editor || editorEl.hidden || !editor.isFocused) return;
+  scheduleScrollIntoView();
+}
+
+window.addEventListener('resize', handleViewportResize);
+window.visualViewport?.addEventListener('resize', handleViewportResize);
 
 const resizeObserver = new ResizeObserver(() => {
   if (!previewEl.hidden) {
