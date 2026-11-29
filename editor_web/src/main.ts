@@ -27,6 +27,13 @@ interface NoteContent {
   isDirty: boolean;
 }
 
+declare global {
+  interface Window {
+    YataEditor?: typeof YataEditor;
+    YataBridge?: { postMessage?: (msg: string) => void };
+  }
+}
+
 abstract class NoteSurface {
   protected abstract readonly el: HTMLElement;
 
@@ -47,14 +54,7 @@ abstract class NoteSurface {
   }
 
   protected postToFlutter(payload: Record<string, unknown>) {
-    const bridge = (
-      window as unknown as {
-        YataBridge?: { postMessage: (msg: string) => void };
-      }
-    ).YataBridge;
-    if (bridge && typeof bridge.postMessage === 'function') {
-      bridge.postMessage(JSON.stringify(payload));
-    }
+    window.YataBridge?.postMessage?.(JSON.stringify(payload));
   }
 
   protected sanitizeHtml(raw: string): string {
@@ -398,9 +398,5 @@ const YataEditor = {
   },
 };
 
-(window as unknown as { YataEditor: typeof YataEditor }).YataEditor = YataEditor;
-(
-  window as unknown as {
-    YataBridge?: { postMessage?: (msg: string) => void };
-  }
-).YataBridge?.postMessage?.(JSON.stringify({ type: 'ready' }));
+window.YataEditor = YataEditor;
+window.YataBridge?.postMessage?.(JSON.stringify({ type: 'ready' }));
