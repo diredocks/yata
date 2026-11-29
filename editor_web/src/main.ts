@@ -172,6 +172,10 @@ function ensureEditor(placeholder: string) {
   if (editor) return editor;
   editor = new Editor({
     element: editorEl,
+    editorProps: {
+      scrollMargin: { top: 16, right: 0, bottom: 24, left: 0 },
+      scrollThreshold: { top: 16, right: 0, bottom: 24, left: 0 },
+    },
     extensions: [
       StarterKit.configure({
         heading: { levels: [1, 2] },
@@ -197,9 +201,38 @@ function ensureEditor(placeholder: string) {
       }
       emitFormatState();
     },
+    onFocus: () => {
+      window.requestAnimationFrame(() => {
+        if (editor && !editorEl.hidden && editor.isFocused) {
+          editor.commands.scrollIntoView();
+        }
+      });
+    },
   });
   return editor;
 }
+
+let lastViewportHeight = window.visualViewport?.height ?? window.innerHeight;
+let scrollRaf: number | null = null;
+
+function handleViewportResize() {
+  const currentHeight = window.visualViewport?.height ?? window.innerHeight;
+  const shrank = currentHeight < lastViewportHeight;
+  lastViewportHeight = currentHeight;
+  if (!shrank || !editor || editorEl.hidden || !editor.isFocused) return;
+  if (scrollRaf !== null) {
+    window.cancelAnimationFrame(scrollRaf);
+  }
+  scrollRaf = window.requestAnimationFrame(() => {
+    scrollRaf = null;
+    if (editor && !editorEl.hidden && editor.isFocused) {
+      editor.commands.scrollIntoView();
+    }
+  });
+}
+
+window.addEventListener('resize', handleViewportResize);
+window.visualViewport?.addEventListener('resize', handleViewportResize);
 
 const resizeObserver = new ResizeObserver(() => {
   if (!previewEl.hidden) {
