@@ -202,11 +202,7 @@ function ensureEditor(placeholder: string) {
       emitFormatState();
     },
     onFocus: () => {
-      window.requestAnimationFrame(() => {
-        if (editor && !editorEl.hidden && editor.isFocused) {
-          editor.commands.scrollIntoView();
-        }
-      });
+      scheduleScrollIntoView();
     },
   });
   return editor;
@@ -214,21 +210,37 @@ function ensureEditor(placeholder: string) {
 
 let lastViewportHeight = window.visualViewport?.height ?? window.innerHeight;
 let scrollRaf: number | null = null;
+let scrollSettleTimer: number | null = null;
+
+function scrollSelectionIntoViewIfFocused() {
+  if (editor && !editorEl.hidden && editor.isFocused) {
+    editor.commands.scrollIntoView();
+  }
+}
+
+function scheduleScrollIntoView() {
+  if (scrollRaf !== null) {
+    window.cancelAnimationFrame(scrollRaf);
+  }
+  scrollRaf = window.requestAnimationFrame(() => {
+    scrollRaf = null;
+    scrollSelectionIntoViewIfFocused();
+  });
+  if (scrollSettleTimer !== null) {
+    window.clearTimeout(scrollSettleTimer);
+  }
+  scrollSettleTimer = window.setTimeout(() => {
+    scrollSettleTimer = null;
+    scrollSelectionIntoViewIfFocused();
+  }, 180);
+}
 
 function handleViewportResize() {
   const currentHeight = window.visualViewport?.height ?? window.innerHeight;
   const shrank = currentHeight < lastViewportHeight;
   lastViewportHeight = currentHeight;
   if (!shrank || !editor || editorEl.hidden || !editor.isFocused) return;
-  if (scrollRaf !== null) {
-    window.cancelAnimationFrame(scrollRaf);
-  }
-  scrollRaf = window.requestAnimationFrame(() => {
-    scrollRaf = null;
-    if (editor && !editorEl.hidden && editor.isFocused) {
-      editor.commands.scrollIntoView();
-    }
-  });
+  scheduleScrollIntoView();
 }
 
 window.addEventListener('resize', handleViewportResize);
