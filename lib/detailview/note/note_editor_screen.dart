@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:webview_all/webview_all.dart';
@@ -57,6 +58,35 @@ class _EditorFormatState {
   final bool canUndo;
   final bool canRedo;
   final bool canUnlink;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is _EditorFormatState &&
+          bold == other.bold &&
+          italic == other.italic &&
+          underline == other.underline &&
+          strike == other.strike &&
+          bulletList == other.bulletList &&
+          orderedList == other.orderedList &&
+          headingLevel == other.headingLevel &&
+          canUndo == other.canUndo &&
+          canRedo == other.canRedo &&
+          canUnlink == other.canUnlink;
+
+  @override
+  int get hashCode => Object.hash(
+    bold,
+    italic,
+    underline,
+    strike,
+    bulletList,
+    orderedList,
+    headingLevel,
+    canUndo,
+    canRedo,
+    canUnlink,
+  );
 }
 
 bool get isRichEditorWebViewSupported =>
@@ -70,6 +100,9 @@ bool get isRichEditorWebViewSupported =>
 Widget buildNoteEditorWebView(WebViewController controller) {
   var params = PlatformWebViewWidgetCreationParams(
     controller: controller.platform,
+    gestureRecognizers: {
+      Factory<OneSequenceGestureRecognizer>(EagerGestureRecognizer.new),
+    },
   );
   if (WebViewPlatform.instance is AndroidWebViewPlatform) {
     params =
@@ -99,7 +132,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
     with WidgetsBindingObserver {
   WebViewController? _webController;
   TextEditingController? _plainController;
-  _EditorFormatState _formatState = const _EditorFormatState();
+  final ValueNotifier<_EditorFormatState> _formatState = ValueNotifier(
+    const _EditorFormatState(),
+  );
   bool _editorReady = false;
   bool _hasEdited = false;
   bool _closing = false;
@@ -135,6 +170,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
       unawaited(controller.platform.closeWebViewSession().catchError((_) {}));
     }
     _plainController?.dispose();
+    _formatState.dispose();
     super.dispose();
   }
 
@@ -196,9 +232,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
       case 'formatState':
         final stateMap = decoded['state'];
         if (stateMap is Map<String, dynamic>) {
-          setState(() {
-            _formatState = _EditorFormatState.fromJson(stateMap);
-          });
+          final next = _EditorFormatState.fromJson(stateMap);
+          if (next != _formatState.value) {
+            _formatState.value = next;
+          }
         }
       case 'contentChanged':
         _hasEdited = true;
@@ -258,7 +295,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
   }
 
   Future<void> _handleLinkAction() async {
-    if (_formatState.canUnlink) {
+    if (_formatState.value.canUnlink) {
       _execCommand('unsetLink');
       return;
     }
@@ -413,10 +450,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
                   : const Center(child: CircularProgressIndicator()),
             ),
             if (showWebView)
-              _RichFormatBar(
-                state: _formatState,
-                onExec: _execCommand,
-                onLinkTap: _handleLinkAction,
+              ValueListenableBuilder<_EditorFormatState>(
+                valueListenable: _formatState,
+                builder: (context, formatState, _) => _RichFormatBar(
+                  state: formatState,
+                  onExec: _execCommand,
+                  onLinkTap: _handleLinkAction,
+                ),
               ),
           ],
         ),
