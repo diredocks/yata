@@ -21,35 +21,106 @@ interface InitOptions {
   theme?: ThemeVars;
 }
 
-function postToFlutter(payload: Record<string, unknown>) {
-  const bridge = (
-    window as unknown as { YataBridge?: { postMessage: (msg: string) => void } }
-  ).YataBridge;
-  if (bridge && typeof bridge.postMessage === 'function') {
-    bridge.postMessage(JSON.stringify(payload));
+interface NoteContent {
+  html: string;
+  plainText: string;
+  isDirty: boolean;
+}
+
+abstract class NoteSurface {
+  protected abstract readonly el: HTMLElement;
+
+  abstract mount(opts: InitOptions): void;
+  abstract getContent(): NoteContent;
+
+  unmount() {
+    this.el.hidden = true;
+  }
+
+  setTheme(theme?: ThemeVars) {
+    if (!theme) return;
+    const root = document.documentElement.style;
+    if (theme.bg) root.setProperty('--bg', theme.bg);
+    if (theme.fg) root.setProperty('--fg', theme.fg);
+    if (theme.muted) root.setProperty('--muted', theme.muted);
+    if (theme.accent) root.setProperty('--accent', theme.accent);
+  }
+
+  protected postToFlutter(payload: Record<string, unknown>) {
+    const bridge = (
+      window as unknown as {
+        YataBridge?: { postMessage: (msg: string) => void };
+      }
+    ).YataBridge;
+    if (bridge && typeof bridge.postMessage === 'function') {
+      bridge.postMessage(JSON.stringify(payload));
+    }
+  }
+
+  protected sanitizeHtml(raw: string): string {
+    return DOMPurify.sanitize(raw, {
+      ALLOWED_URI_REGEXP:
+        /^(?:(?:https?|mailto|tel):|[^a-z]|[a-z+.-]+(?:[^a-z+.-:]|$))/i,
+    });
+  }
+
+  protected extractBodyContent(raw: string): string {
+    if (!raw) return '';
+    const match = raw.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+    return match ? match[1] : raw;
   }
 }
 
-function sanitizeHtml(raw: string): string {
-  return DOMPurify.sanitize(raw, {
-    ALLOWED_URI_REGEXP:
-      /^(?:(?:https?|mailto|tel):|[^a-z]|[a-z+.-]+(?:[^a-z+.-:]|$))/i,
-  });
+class NotePreview extends NoteSurface {
+  protected readonly el = document.getElementById('preview') as HTMLDivElement;
+
+  constructor() {
+    super();
+
+    new ResizeObserver(() => {
+      if (!this.el.hidden) {
+        this.postToFlutter({
+          type: 'heightChanged',
+          height: Math.ceil(this.el.scrollHeight),
+        });
+      }
+    }).observe(this.el);
+
+    this.el.addEventListener('click', (e) => {
+      const target = e.target as HTMLElement | null;
+      const href = target?.closest('a')?.getAttribute('href');
+      if (href) {
+        e.preventDefault();
+        this.postToFlutter({ type: 'linkTap', url: href });
+        return;
+      }
+      this.postToFlutter({ type: 'tapEmpty' });
+    });
+  }
+
+  mount(opts: InitOptions) {
+    this.setTheme(opts.theme);
+    this.el.hidden = false;
+    this.el.innerHTML = this.sanitizeHtml(
+      this.extractBodyContent(opts.html || ''),
+    );
+    this.postToFlutter({
+      type: 'heightChanged',
+      height: Math.ceil(this.el.scrollHeight),
+    });
+  }
+
+  getContent(): NoteContent {
+    return {
+      html: this.el.innerHTML,
+      plainText: this.el.innerText,
+      isDirty: false,
+    };
+  }
 }
 
-function extractBodyContent(raw: string): string {
-  if (!raw) return '';
-  const match = raw.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
-  return match ? match[1] : raw;
-}
-
-class YataEditor {
-  private readonly previewEl = document.getElementById(
-    'preview',
-  ) as HTMLDivElement;
-  private readonly editorEl = document.getElementById(
-    'editor',
-  ) as HTMLDivElement;
+class NoteEditor extends NoteSurface {
+  protected readonly el = document.getElementById('editor') as HTMLDivElement;
 
   private editor: Editor | null = null;
   private suppressChange = false;
@@ -62,72 +133,28 @@ class YataEditor {
   private scrollSettleTimer: number | null = null;
 
   constructor() {
+    super();
     const onResize = () => this.handleViewportResize();
     window.addEventListener('resize', onResize);
     window.visualViewport?.addEventListener('resize', onResize);
-
-    new ResizeObserver(() => {
-      if (!this.previewEl.hidden) {
-        postToFlutter({
-          type: 'heightChanged',
-          height: Math.ceil(this.previewEl.scrollHeight),
-        });
-      }
-    }).observe(this.previewEl);
-
-    this.previewEl.addEventListener('click', (e) => {
-      const target = e.target as HTMLElement | null;
-      const anchor = target?.closest('a');
-      const href = anchor?.getAttribute('href');
-      if (href) {
-        e.preventDefault();
-        postToFlutter({ type: 'linkTap', url: href });
-        return;
-      }
-      postToFlutter({ type: 'tapEmpty' });
-    });
   }
 
-  init(opts: InitOptions = {}) {
+  mount(opts: InitOptions) {
     this.setTheme(opts.theme);
-    const editable = Boolean(opts.editable);
-    document.documentElement.classList.toggle('preview-mode', !editable);
-    const bodyHtml = extractBodyContent(opts.html || '');
-
-    if (!editable) {
-      this.isDirty = false;
-      this.editorEl.hidden = true;
-      this.previewEl.hidden = false;
-      this.previewEl.innerHTML = sanitizeHtml(bodyHtml);
-      postToFlutter({
-        type: 'heightChanged',
-        height: Math.ceil(this.previewEl.scrollHeight),
-      });
-      return;
-    }
-
-    this.previewEl.hidden = true;
-    this.editorEl.hidden = false;
+    this.el.hidden = false;
     const ed = this.ensureEditor(opts.placeholder || 'Add note');
+    const bodyHtml = this.extractBodyContent(opts.html || '');
     this.suppressChange = true;
-    ed.commands.setContent(sanitizeHtml(bodyHtml), false);
+    ed.commands.setContent(this.sanitizeHtml(bodyHtml), false);
     this.suppressChange = false;
     this.isDirty = false;
     this.captureSelection();
     this.emitFormatState();
   }
 
-  setTheme(theme?: ThemeVars) {
-    if (!theme) return;
-    const root = document.documentElement.style;
-    if (theme.bg) root.setProperty('--bg', theme.bg);
-    if (theme.fg) root.setProperty('--fg', theme.fg);
-    if (theme.muted) root.setProperty('--muted', theme.muted);
-    if (theme.accent) root.setProperty('--accent', theme.accent);
-  }
-
-  setContent(html: string, editable = true) {
-    this.init({ html, editable });
+  override unmount() {
+    this.isDirty = false;
+    super.unmount();
   }
 
   exec(cmd: string, arg?: string) {
@@ -152,13 +179,9 @@ class YataEditor {
     this.emitContentChangedNow();
   }
 
-  getContent() {
+  getContent(): NoteContent {
     if (!this.editor) {
-      return {
-        html: this.previewEl.innerHTML,
-        plainText: this.previewEl.innerText,
-        isDirty: false,
-      };
+      return { html: '', plainText: '', isDirty: false };
     }
     return {
       html: this.editor.getHTML(),
@@ -214,7 +237,7 @@ class YataEditor {
   private ensureEditor(placeholder: string): Editor {
     if (this.editor) return this.editor;
     this.editor = new Editor({
-      element: this.editorEl,
+      element: this.el,
       editorProps: {
         scrollMargin: { top: 16, right: 0, bottom: 24, left: 0 },
         scrollThreshold: { top: 16, right: 0, bottom: 24, left: 0 },
@@ -258,7 +281,7 @@ class YataEditor {
       : this.editor.isActive('heading', { level: 2 })
         ? 2
         : 0;
-    postToFlutter({
+    this.postToFlutter({
       type: 'formatState',
       state: {
         bold: this.editor.isActive('bold'),
@@ -281,7 +304,7 @@ class YataEditor {
       this.changeTimer = null;
     }
     if (!this.editor) return;
-    postToFlutter({
+    this.postToFlutter({
       type: 'contentChanged',
       html: this.editor.getHTML(),
       plainText: this.editor.getText({ blockSeparator: '\n' }),
@@ -299,7 +322,7 @@ class YataEditor {
   }
 
   private scrollSelectionIntoViewIfFocused() {
-    if (this.editor && !this.editorEl.hidden && this.editor.isFocused) {
+    if (this.editor && !this.el.hidden && this.editor.isFocused) {
       this.editor.commands.scrollIntoView();
     }
   }
@@ -325,12 +348,59 @@ class YataEditor {
     const currentHeight = window.visualViewport?.height ?? window.innerHeight;
     const shrank = currentHeight < this.lastViewportHeight;
     this.lastViewportHeight = currentHeight;
-    if (!shrank || !this.editor || this.editorEl.hidden || !this.editor.isFocused) {
+    if (!shrank || !this.editor || this.el.hidden || !this.editor.isFocused) {
       return;
     }
     this.scheduleScrollIntoView();
   }
 }
 
-(window as unknown as { YataEditor: YataEditor }).YataEditor = new YataEditor();
-postToFlutter({ type: 'ready' });
+let activeSurface: NoteSurface | null = null;
+let previewSurface: NotePreview | null = null;
+let editorSurface: NoteEditor | null = null;
+
+const YataEditor = {
+  init(opts: InitOptions = {}) {
+    const editable = Boolean(opts.editable);
+    document.documentElement.classList.toggle('preview-mode', !editable);
+    const next: NoteSurface = editable
+      ? (editorSurface ??= new NoteEditor())
+      : (previewSurface ??= new NotePreview());
+    if (activeSurface && activeSurface !== next) {
+      activeSurface.unmount();
+    }
+    activeSurface = next;
+    activeSurface.mount(opts);
+  },
+
+  setTheme(theme?: ThemeVars) {
+    activeSurface?.setTheme(theme);
+  },
+
+  setContent(html: string, editable = true) {
+    this.init({ html, editable });
+  },
+
+  exec(cmd: string, arg?: string) {
+    if (activeSurface instanceof NoteEditor) {
+      activeSurface.exec(cmd, arg);
+    }
+  },
+
+  getContent(): NoteContent {
+    return (
+      activeSurface?.getContent() ?? {
+        html: '',
+        plainText: '',
+        isDirty: false,
+      }
+    );
+  },
+};
+
+(window as unknown as { YataEditor: typeof YataEditor }).YataEditor = YataEditor;
+(
+  window as unknown as {
+    YataBridge?: { postMessage?: (msg: string) => void };
+  }
+).YataBridge?.postMessage?.(JSON.stringify({ type: 'ready' }));
