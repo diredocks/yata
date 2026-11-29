@@ -73,6 +73,42 @@
         '';
       };
 
+      # Use nixpkgs' sqlite & sqlcipher instead of nixpkgs' version-pinned GitHub binary hashes,
+      # so future sqlite3 pub upgrades don't require updating sha256 hashes in flake.nix.
+      sqlite3Builder = {
+        version,
+        src,
+        ...
+      }:
+        pkgs.stdenv.mkDerivation (finalAttrs: {
+          pname = "sqlite3";
+          inherit version src;
+          inherit (src) passthru;
+
+          setupHook = pkgs.writeScript "${finalAttrs.pname}-setup-hook" ''
+            sqliteFixupHook() {
+              runtimeDependencies+=('${pkgs.lib.getLib pkgs.sqlite}')
+              runtimeDependencies+=('${pkgs.lib.getLib pkgs.sqlcipher}')
+            }
+
+            preFixupHooks+=(sqliteFixupHook)
+          '';
+
+          postPatch = ''
+            substituteInPlace lib/src/hook/compile/description.dart \
+              --replace-fail "return fromGitHub(LibraryType.sqlite3);" "return LookupSystem('sqlite3');"
+
+            substituteInPlace lib/src/hook/compile/description.dart \
+              --replace-fail "return fromGitHub(LibraryType.sqlcipher);" "return LookupSystem('sqlcipher');"
+          '';
+
+          installPhase = ''
+            runHook preInstall
+            cp --recursive . "$out"
+            runHook postInstall
+          '';
+        });
+
       androidSdk =
         (pkgs.androidenv.composeAndroidPackages {
           # android/app/build.gradle.kts uses compileSdk = 37; keep 36 for Flutter's default toolchain checks.
@@ -97,41 +133,7 @@
         src = pkgs.lib.cleanSource ./.;
         autoPubspecLock = ./pubspec.lock;
 
-        # Use nixpkgs' sqlite & sqlcipher instead of nixpkgs' version-pinned GitHub binary hashes,
-        # so future sqlite3 pub upgrades don't require updating sha256 hashes in flake.nix.
-        customSourceBuilders.sqlite3 = {
-          version,
-          src,
-          ...
-        }:
-          pkgs.stdenv.mkDerivation (finalAttrs: {
-            pname = "sqlite3";
-            inherit version src;
-            inherit (src) passthru;
-
-            setupHook = pkgs.writeScript "${finalAttrs.pname}-setup-hook" ''
-              sqliteFixupHook() {
-                runtimeDependencies+=('${pkgs.lib.getLib pkgs.sqlite}')
-                runtimeDependencies+=('${pkgs.lib.getLib pkgs.sqlcipher}')
-              }
-
-              preFixupHooks+=(sqliteFixupHook)
-            '';
-
-            postPatch = ''
-              substituteInPlace lib/src/hook/compile/description.dart \
-                --replace-fail "return fromGitHub(LibraryType.sqlite3);" "return LookupSystem('sqlite3');"
-
-              substituteInPlace lib/src/hook/compile/description.dart \
-                --replace-fail "return fromGitHub(LibraryType.sqlcipher);" "return LookupSystem('sqlcipher');"
-            '';
-
-            installPhase = ''
-              runHook preInstall
-              cp --recursive . "$out"
-              runHook postInstall
-            '';
-          });
+        customSourceBuilders.sqlite3 = sqlite3Builder;
 
         buildInputs = linuxBuildInputs;
 
