@@ -6,7 +6,7 @@
     android:focusable="true"
     android:orientation="vertical">
 
-    <!-- Header matching mstodo widget_layout.xml -->
+    <!-- Widget header -->
     <FrameLayout
         android:id="@+id/widget_header_container"
         android:layout_width="match_parent"

@@ -3,8 +3,7 @@ import '../../models/task_item.dart';
 import '../../models/todo_list.dart';
 import 'my_day.dart';
 
-/// Computes the default due date when setting [recurrence] with no due date,
-/// matching `RecurrenceUtils.java` (`yp.v1.a`) in `mstodo.apk`.
+/// Computes the default due date when setting [recurrence] with no due date.
 DateTime? defaultDueDateForRecurrence(
   RecurrenceType recurrence, {
   DateTime? reminderAt,

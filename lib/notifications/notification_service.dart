@@ -427,8 +427,7 @@ class FlutterLocalNotificationTransport implements NotificationTransport {
 }
 
 /// Schedules task reminders, Due Today summary, Plan Your Day routine, and
-/// Quick Add persistent notifications, matching `mstodo` reminder & notification
-/// settings.
+/// Quick Add persistent notifications.
 class NotificationService {
   NotificationService({
     NotificationTransport? transport,

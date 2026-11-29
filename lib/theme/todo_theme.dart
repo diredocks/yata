@@ -213,7 +213,7 @@ class TodoColors {
     };
   }
 
-  /// Exact FAB background color from mstodo.apk (arrays.xml index 6).
+  /// Returns the FAB background color for [themeColor].
   static Color fabBackgroundFor(
     ListThemeColor themeColor, {
     Brightness brightness = Brightness.light,
@@ -228,7 +228,7 @@ class TodoColors {
         : _lightBottomFor(themeColor);
   }
 
-  /// Exact FAB icon tint color from mstodo.apk (arrays.xml index 7).
+  /// Returns the FAB icon tint color for [themeColor].
   static Color fabForegroundFor(
     ListThemeColor themeColor, {
     Brightness brightness = Brightness.light,
@@ -296,7 +296,7 @@ class TodoColors {
     return (background: background, foreground: foreground);
   }
 
-  /// Exact photo FAB colors from mstodo.apk (`colors.xml` `image_*_fab_color`).
+  /// Returns the FAB background color for a preset [photo] theme.
   static Color photoFabBackgroundFor(ListThemePhoto photo) {
     return switch (photo) {
       ListThemePhoto.beach => const Color(0xFF8888B4),

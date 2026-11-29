@@ -41,8 +41,7 @@ String plannedFilterLabel(AppLocalizations l10n, PlannedDueDateFilter filter) {
 }
 
 /// Formats a Planned filter option label for the filter menu, appending
-/// date context in parentheses for Today, Tomorrow, and This week
-/// (matching `PopupMenuUtils.s` in `mstodo.apk`).
+/// date context in parentheses for Today, Tomorrow, and This week.
 String plannedFilterMenuLabel(
   AppLocalizations l10n,
   PlannedDueDateFilter filter, {
