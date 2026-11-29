@@ -78,31 +78,12 @@ class TodoDatabase extends _$TodoDatabase {
   @override
   int get schemaVersion => 1;
 
-  static bool get _isDesktop =>
-      !kIsWeb && (Platform.isLinux || Platform.isWindows || Platform.isMacOS);
-
-  @visibleForTesting
-  static Future<Directory> resolveDatabaseDirectory({
-    bool? isDesktop,
-    Future<Directory> Function()? supportDirProvider,
-    Future<Directory> Function()? documentsDirProvider,
-  }) {
-    final useSupportDir = isDesktop ?? _isDesktop;
-    if (useSupportDir) {
-      return (supportDirProvider ?? getApplicationSupportDirectory)();
-    }
-    return (documentsDirProvider ?? getApplicationDocumentsDirectory)();
-  }
-
   static QueryExecutor _openConnection() {
     if (!kIsWeb && Platform.environment.containsKey('FLUTTER_TEST')) {
       return NativeDatabase.memory();
     }
     return LazyDatabase(() async {
-      final dir = await resolveDatabaseDirectory();
-      if (!await dir.exists()) {
-        await dir.create(recursive: true);
-      }
+      final dir = await getApplicationSupportDirectory();
       final file = File(p.join(dir.path, 'yata.sqlite'));
       return NativeDatabase.createInBackground(
         file,
