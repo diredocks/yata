@@ -97,6 +97,62 @@
         src = pkgs.lib.cleanSource ./.;
         autoPubspecLock = ./pubspec.lock;
 
+        # nixpkgs' built-in sqlite3 package-source-builder only pins hashes up to 3.7.0;
+        # provide the 3.9.2 libsqlcipher hashes required by pubspec.lock.
+        customSourceBuilders.sqlite3 = {
+          version,
+          src,
+          ...
+        }: let
+          sqlcipherArch =
+            if system == "aarch64-linux"
+            then "arm64.linux"
+            else "x64.linux";
+          sqlcipherHash =
+            {
+              "3.9.2-aarch64-linux" = "sha256-J0qIEIBmr+Q/+XNKuiAl8KVZWnvI2sGiwXJZTiO/bQQ=";
+              "3.9.2-x86_64-linux" = "sha256-nqFuWMFINfKJNuBPI51NolZuZ7fS8T+2y36K2rZiyYw=";
+            }
+            ."${version}-${system}";
+          sqlcipher = pkgs.stdenv.mkDerivation {
+            name = "libsqlcipher.so";
+            src = pkgs.fetchurl {
+              url = "https://github.com/simolus3/sqlite3.dart/releases/download/sqlite3-${version}/libsqlcipher.${sqlcipherArch}.so";
+              sha256 = sqlcipherHash;
+            };
+            unpackPhase = ":";
+            installPhase = "mkdir -p $out/lib && cp $src $out/lib/libsqlcipher.so";
+          };
+        in
+          pkgs.stdenv.mkDerivation (finalAttrs: {
+            pname = "sqlite3";
+            inherit version src;
+            inherit (src) passthru;
+
+            setupHook = pkgs.writeScript "${finalAttrs.pname}-setup-hook" ''
+              sqliteFixupHook() {
+                runtimeDependencies+=('${pkgs.lib.getLib pkgs.sqlite}')
+                runtimeDependencies+=('${pkgs.lib.getLib sqlcipher}')
+              }
+
+              preFixupHooks+=(sqliteFixupHook)
+            '';
+
+            postPatch = ''
+              substituteInPlace lib/src/hook/compile/description.dart \
+                --replace-fail "return fromGitHub(LibraryType.sqlite3);" "return LookupSystem('sqlite3');"
+
+              substituteInPlace lib/src/hook/compile/description.dart \
+                --replace-fail "return fromGitHub(LibraryType.sqlcipher);" "return LookupSystem('sqlcipher');"
+            '';
+
+            installPhase = ''
+              runHook preInstall
+              cp --recursive . "$out"
+              runHook postInstall
+            '';
+          });
+
         buildInputs = linuxBuildInputs;
 
         preBuild = ''
