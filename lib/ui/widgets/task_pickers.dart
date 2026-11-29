@@ -7,8 +7,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/task_item.dart';
 import '../../models/todo_list.dart';
 
-/// Formats a date relative to today (`Today`, `Tomorrow`, `Yesterday`, or `MMMd`/`yMMMd`),
-/// matching `yp.r.D` in `mstodo.apk`.
+/// Formats a date relative to today (`Today`, `Tomorrow`, `Yesterday`, or `MMMd`/`yMMMd`).
 String formatRelativeDate(
   AppLocalizations l10n,
   DateTime date, {
@@ -474,8 +473,7 @@ Future<RecurrencePickResult?> showRecurrencePickerSheet(
   return null;
 }
 
-/// Dialog for configuring a custom recurrence rule (`Repeat every...`),
-/// matching `CustomRecurrenceDialogFragment` in `mstodo.apk`.
+/// Dialog for configuring a custom recurrence rule (`Repeat every...`).
 Future<RecurrencePickResult?> showCustomRecurrenceDialog(
   BuildContext context, {
   RecurrenceType initialRecurrence = RecurrenceType.none,
