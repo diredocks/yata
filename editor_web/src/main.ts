@@ -59,6 +59,8 @@ styleEl.textContent = `
     min-height: 200px;
     padding: 10px 16px 16px;
     outline: none;
+    user-select: text;
+    -webkit-user-select: text;
   }
   .ProseMirror p.is-editor-empty:first-child::before {
     content: attr(data-placeholder);
@@ -67,8 +69,9 @@ styleEl.textContent = `
     pointer-events: none;
     height: 0;
   }
-  .note-surface p { margin: 0 0 0.5em 0; }
+  .note-surface p { margin: 0 0 0.2em 0; }
   .note-surface p:last-child { margin-bottom: 0; }
+  .note-surface li p { margin: 0; }
   .note-surface h1 { font-size: 20pt; font-weight: 700; line-height: 1.25; margin: 0.15em 0 0.25em 0; }
   .note-surface h2 { font-size: 17pt; font-weight: 600; line-height: 1.3; margin: 0.15em 0 0.2em 0; }
   .note-surface h1:first-child, .note-surface h2:first-child { margin-top: 0; }

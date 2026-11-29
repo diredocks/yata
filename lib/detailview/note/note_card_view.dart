@@ -183,6 +183,31 @@ class _NoteCardViewState extends State<NoteCardView> {
     }
   }
 
+  Widget _buildPreviewWebView(WebViewController controller) {
+    Widget preview = OverflowBox(
+      alignment: Alignment.topLeft,
+      minHeight: 142,
+      maxHeight: 142,
+      child: WebViewWidget(controller: controller),
+    );
+    if (!_isPreviewOverflowing) return preview;
+    return ShaderMask(
+      blendMode: BlendMode.dstIn,
+      shaderCallback: (bounds) {
+        final fadeStart = bounds.height > 36
+            ? (bounds.height - 36) / bounds.height
+            : 0.0;
+        return LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          stops: [0.0, fadeStart, 1.0],
+          colors: const [Colors.white, Colors.white, Colors.transparent],
+        ).createShader(bounds);
+      },
+      child: preview,
+    );
+  }
+
   void _openEditor() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -247,9 +272,11 @@ class _NoteCardViewState extends State<NoteCardView> {
         onTap: _openEditor,
         onLongPress: hasVisibleNote ? _showNoteMenu : null,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(
+          constraints: BoxConstraints(
             minWidth: double.infinity,
-            minHeight: 132,
+            minHeight: _shouldUseHtmlPreview && _previewController != null
+                ? 0
+                : 132,
           ),
           child: Padding(
             padding: const EdgeInsets.all(14),
@@ -266,41 +293,17 @@ class _NoteCardViewState extends State<NoteCardView> {
                     decoration: const BoxDecoration(),
                     child: Stack(
                       children: [
-                        OverflowBox(
-                          alignment: Alignment.topLeft,
-                          minHeight: 142,
-                          maxHeight: 142,
-                          child: WebViewWidget(controller: _previewController!),
+                        _buildPreviewWebView(_previewController!),
+                        Positioned.fill(
+                          child: IgnorePointer(
+                            child: AnimatedOpacity(
+                              opacity: _previewReady ? 0 : 1,
+                              duration: const Duration(milliseconds: 180),
+                              curve: Curves.easeOutCubic,
+                              child: const _NotePreviewSkeleton(),
+                            ),
+                          ),
                         ),
-                        if (!_previewReady)
-                          Positioned.fill(
-                            child: IgnorePointer(
-                              child: _NotePreviewSkeleton(
-                                backgroundColor: widget.cardColor,
-                              ),
-                            ),
-                          ),
-                        if (_isPreviewOverflowing)
-                          Positioned(
-                            left: 0,
-                            right: 0,
-                            bottom: 0,
-                            height: 36,
-                            child: IgnorePointer(
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: [
-                                      widget.cardColor.withValues(alpha: 0),
-                                      widget.cardColor,
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
                       ],
                     ),
                   )
@@ -335,9 +338,7 @@ class _NoteCardViewState extends State<NoteCardView> {
 }
 
 class _NotePreviewSkeleton extends StatefulWidget {
-  const _NotePreviewSkeleton({required this.backgroundColor});
-
-  final Color backgroundColor;
+  const _NotePreviewSkeleton();
 
   @override
   State<_NotePreviewSkeleton> createState() => _NotePreviewSkeletonState();
@@ -362,44 +363,41 @@ class _NotePreviewSkeletonState extends State<_NotePreviewSkeleton>
     final baseColor = onSurface.withValues(alpha: 0.08);
     final highlightColor = onSurface.withValues(alpha: 0.16);
 
-    return ColoredBox(
-      color: widget.backgroundColor,
-      child: AnimatedBuilder(
-        animation: _controller,
-        builder: (context, _) {
-          final slide = _controller.value * 2 - 0.5;
-          final gradient = LinearGradient(
-            begin: Alignment(slide - 0.8, 0),
-            end: Alignment(slide + 0.8, 0),
-            colors: [baseColor, highlightColor, baseColor],
-          );
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        final slide = _controller.value * 2 - 0.5;
+        final gradient = LinearGradient(
+          begin: Alignment(slide - 0.8, 0),
+          end: Alignment(slide + 0.8, 0),
+          colors: [baseColor, highlightColor, baseColor],
+        );
 
-          Widget bar(double widthFactor) {
-            return FractionallySizedBox(
-              widthFactor: widthFactor,
-              child: Container(
-                height: 14,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(6),
-                  gradient: gradient,
-                ),
+        Widget bar(double widthFactor) {
+          return FractionallySizedBox(
+            widthFactor: widthFactor,
+            child: Container(
+              height: 14,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(6),
+                gradient: gradient,
               ),
-            );
-          }
-
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              bar(0.62),
-              const SizedBox(height: 10),
-              bar(0.95),
-              const SizedBox(height: 10),
-              bar(0.78),
-            ],
+            ),
           );
-        },
-      ),
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            bar(0.62),
+            const SizedBox(height: 10),
+            bar(0.95),
+            const SizedBox(height: 10),
+            bar(0.78),
+          ],
+        );
+      },
     );
   }
 }

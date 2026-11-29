@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:webview_all/webview_all.dart';
+import 'package:webview_all_android/webview_all_android.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../models/task_item.dart';
@@ -65,6 +66,21 @@ bool get isRichEditorWebViewSupported =>
 
 /// Full-screen rich-text note editor backed by `webview_all` + Tiptap, falling
 /// back to a plain-text [TextField] when WebView is unavailable.
+@visibleForTesting
+Widget buildNoteEditorWebView(WebViewController controller) {
+  var params = PlatformWebViewWidgetCreationParams(
+    controller: controller.platform,
+  );
+  if (WebViewPlatform.instance is AndroidWebViewPlatform) {
+    params =
+        AndroidWebViewWidgetCreationParams.fromPlatformWebViewWidgetCreationParams(
+          params,
+          displayWithHybridComposition: true,
+        );
+  }
+  return WebViewWidget.fromPlatformCreationParams(params: params);
+}
+
 class NoteEditorScreen extends StatefulWidget {
   const NoteEditorScreen({
     super.key,
@@ -377,7 +393,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
           children: [
             Expanded(
               child: showWebView
-                  ? WebViewWidget(controller: controller)
+                  ? buildNoteEditorWebView(controller)
                   : _plainController != null
                   ? Padding(
                       padding: const EdgeInsets.all(16),

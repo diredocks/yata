@@ -7,7 +7,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yata/data/state/todo_provider.dart';
 import 'package:yata/detailview/detail_view_presenter.dart';
+import 'package:webview_all/webview_all.dart' show WebViewController;
+import 'package:webview_platform_interface/webview_platform_interface.dart';
+import 'package:webview_all_android/webview_all_android.dart';
 import 'package:yata/detailview/note/note_card_view.dart';
+import 'package:yata/detailview/note/note_editor_screen.dart';
 import 'package:yata/ui/widgets/task_pickers.dart';
 import 'package:yata/l10n/app_localizations.dart';
 import 'package:yata/models/account.dart';
@@ -384,6 +388,39 @@ void main() {
     );
   });
 
+  group('NoteEditorScreen', () {
+    testWidgets('enables Hybrid Composition on Android WebView', (
+      WidgetTester tester,
+    ) async {
+      final previousPlatform = WebViewPlatform.instance;
+      final fakePlatform = _FakeAndroidWebViewPlatform();
+      WebViewPlatform.instance = fakePlatform;
+      addTearDown(() {
+        if (previousPlatform != null) {
+          WebViewPlatform.instance = previousPlatform;
+        }
+      });
+
+      final controller = WebViewController();
+      await tester.pumpWidget(
+        _wrapCard(
+          locale: const Locale('en'),
+          child: buildNoteEditorWebView(controller),
+        ),
+      );
+
+      expect(
+        fakePlatform.lastWidgetParams,
+        isA<AndroidWebViewWidgetCreationParams>(),
+      );
+      expect(
+        (fakePlatform.lastWidgetParams! as AndroidWebViewWidgetCreationParams)
+            .displayWithHybridComposition,
+        isTrue,
+      );
+    });
+  });
+
   group('Substrate sync timestamp round-trip', () {
     test('keeps remote CreatedDateTime and BodyLastModifiedTime in UTC and preserves instant on write', () {
       const createdIso = '2026-11-24T06:15:30.1234560Z';
@@ -737,4 +774,34 @@ class _TestHomeWidgetTransport implements HomeWidgetTransport {
 
   @override
   Stream<String> get widgetSyncRequests => const Stream.empty();
+}
+
+class _FakeAndroidWebViewPlatform extends AndroidWebViewPlatform {
+  PlatformWebViewWidgetCreationParams? lastWidgetParams;
+
+  @override
+  AndroidWebViewController createPlatformWebViewController(
+    PlatformWebViewControllerCreationParams params,
+  ) {
+    return AndroidWebViewController(
+      AndroidWebViewControllerCreationParams.fromPlatformWebViewControllerCreationParams(
+        params,
+      ),
+    );
+  }
+
+  @override
+  AndroidWebViewWidget createPlatformWebViewWidget(
+    PlatformWebViewWidgetCreationParams params,
+  ) {
+    lastWidgetParams = params;
+    return _FakePlatformWebViewWidget(params);
+  }
+}
+
+class _FakePlatformWebViewWidget extends AndroidWebViewWidget {
+  _FakePlatformWebViewWidget(super.params);
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }
