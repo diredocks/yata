@@ -111,8 +111,9 @@
 
       androidSdk =
         (pkgs.androidenv.composeAndroidPackages {
-          # android/app/build.gradle.kts uses compileSdk = 37; keep 36 for Flutter's default toolchain checks.
-          platformVersions = ["36" "37.0"];
+          # Each plugin's compileSdk must exist in the read-only Nix store:
+          # 34: open_file_android, 35: home_widget / jni, 36: Flutter default, 37.0: app / flutter_local_notifications
+          platformVersions = ["34" "35" "36" "37.0"];
           buildToolsVersions = ["36.0.0" "37.0.0"];
           platformToolsVersion = "latest";
           cmdLineToolsVersion = "latest";
