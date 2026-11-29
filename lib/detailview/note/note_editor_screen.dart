@@ -102,7 +102,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
   bool _editorReady = false;
   bool _hasEdited = false;
   bool _closing = false;
-  String _initialHtml = '';
   String _latestHtml = '';
   String? _lastThemeJson;
 
@@ -112,10 +111,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _initialHtml = widget.task.isHtmlNote
+    _latestHtml = widget.task.isHtmlNote
         ? widget.task.noteHtml
         : _escapePlainTextToHtml(widget.task.note);
-    _latestHtml = _initialHtml;
 
     if (_useWebView) {
       unawaited(_initWebView());
