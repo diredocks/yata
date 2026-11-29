@@ -189,11 +189,20 @@ class _HomeViewScreenState extends ConsumerState<HomeViewScreen> {
       ),
     );
 
-    if (widget.isSidebar) return content;
+    final screen = PopScope<void>(
+      canPop: !_accountMenuExpanded,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop || !_accountMenuExpanded) return;
+        setState(() => _accountMenuExpanded = false);
+      },
+      child: content,
+    );
+
+    if (widget.isSidebar) return screen;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: TodoTheme.systemUiOverlayStyleFor(theme.scaffoldBackgroundColor),
-      child: content,
+      child: screen,
     );
   }
 }
