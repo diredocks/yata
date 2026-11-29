@@ -313,8 +313,17 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
         decoded = jsonDecode(decoded);
       }
       if (decoded is Map) {
+        final isDirty = decoded['isDirty'] as bool?;
+        if (isDirty == false) return;
         final html = decoded['html'] as String?;
-        if (html != null && html != _initialHtml) {
+        if (isDirty == true && html != null) {
+          _hasEdited = true;
+          _latestHtml = html;
+          return;
+        }
+        if (html != null &&
+            normalizeHtmlBodyDocument(html) !=
+                normalizeHtmlBodyDocument(_initialHtml)) {
           _hasEdited = true;
           _latestHtml = html;
         }
@@ -337,10 +346,18 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
     _hasEdited = false;
     final normalizedDoc = normalizeHtmlBodyDocument(_latestHtml);
     if (normalizedDoc.isEmpty) {
+      if (widget.task.note.isEmpty && widget.task.noteHtml.isEmpty) {
+        return;
+      }
       widget.onNoteSaved('', '', widget.task.noteContentType ?? 'HTML');
       return;
     }
     final plain = stripHtmlToPlainText(normalizedDoc, contentType: 'HTML');
+    if (widget.task.isHtmlNote &&
+        normalizedDoc == normalizeHtmlBodyDocument(widget.task.noteHtml) &&
+        plain == widget.task.note) {
+      return;
+    }
     widget.onNoteSaved(plain, normalizedDoc, 'HTML');
   }
 

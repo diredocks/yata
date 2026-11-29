@@ -28,6 +28,8 @@ let editor: Editor | null = null;
 let suppressChange = false;
 let changeTimer: number | null = null;
 let lastSelection: { from: number; to: number } | null = null;
+let initialEditorHtml = '';
+let isDirty = false;
 
 function postToFlutter(payload: Record<string, unknown>) {
   const bridge = (window as unknown as { YataBridge?: { postMessage: (msg: string) => void } }).YataBridge;
@@ -130,6 +132,7 @@ function ensureEditor(placeholder: string) {
     ],
     onUpdate: () => {
       if (suppressChange) return;
+      isDirty = true;
       captureSelection();
       emitFormatState();
       scheduleContentChanged();
@@ -209,6 +212,10 @@ previewEl.addEventListener('click', (e) => {
 const YataEditor = {
   init(opts: InitOptions = {}) {
     applyTheme(opts.theme);
+    if (changeTimer !== null) {
+      window.clearTimeout(changeTimer);
+      changeTimer = null;
+    }
     const editable = Boolean(opts.editable);
     document.documentElement.classList.toggle('preview-mode', !editable);
     const bodyHtml = extractBodyContent(opts.html || '');
@@ -220,9 +227,13 @@ const YataEditor = {
       suppressChange = true;
       ed.commands.setContent(sanitizeHtml(bodyHtml), false);
       suppressChange = false;
+      initialEditorHtml = ed.getHTML();
+      isDirty = false;
       captureSelection();
       emitFormatState();
     } else {
+      isDirty = false;
+      initialEditorHtml = '';
       editorEl.hidden = true;
       previewEl.hidden = false;
       previewEl.innerHTML = sanitizeHtml(bodyHtml);
@@ -304,11 +315,17 @@ const YataEditor = {
 
   getContent() {
     if (!editor) {
-      return { html: previewEl.innerHTML, plainText: previewEl.innerText };
+      return {
+        html: previewEl.innerHTML,
+        plainText: previewEl.innerText,
+        isDirty: false,
+      };
     }
+    const html = editor.getHTML();
     return {
-      html: editor.getHTML(),
+      html,
       plainText: editor.getText({ blockSeparator: '\n' }),
+      isDirty: isDirty || html !== initialEditorHtml,
     };
   },
 };
