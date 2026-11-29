@@ -12,7 +12,6 @@ import '../core/logging/app_logger.dart';
 import 'reminder_schedule.dart';
 import '../data/state/todo_provider.dart';
 import '../l10n/app_localizations.dart';
-import '../theme/todo_theme.dart';
 import '../core/utils.dart';
 
 final _log = appLogFor('NotificationTransport');
@@ -300,7 +299,6 @@ class FlutterLocalNotificationTransport implements NotificationTransport {
       channelId,
       channelName,
       icon: 'ic_todo_24',
-      color: TodoColors.attentionLight,
       importance: highPriority
           ? Importance.high
           : (ongoing ? Importance.low : Importance.defaultImportance),
