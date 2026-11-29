@@ -21,37 +21,37 @@
       };
 
       # Linux native dependencies grouped by pub package
-      linuxBuildInputs = [
+      linuxBuildInputs = with pkgs; [
         # flutter_secure_storage (flutter_secure_storage_linux)
-        pkgs.libsecret
-        pkgs.json-glib
+        libsecret
+        json-glib
 
         # drift / sqlite3
-        pkgs.sqlite
+        sqlite
 
         # webview_all (webview_all_linux)
-        pkgs.webkitgtk_4_1
-        pkgs.libsoup_3
-        pkgs.glib-networking
+        webkitgtk_4_1
+        libsoup_3
+        glib-networking
 
         # file_picker (file_selector_linux / GTK dialogs)
-        pkgs.gsettings-desktop-schemas
+        gsettings-desktop-schemas
 
         # audioplayers (audioplayers_linux)
-        pkgs.gst_all_1.gstreamer
-        pkgs.gst_all_1.gstreamer.dev
-        pkgs.gst_all_1.gst-plugins-base
-        pkgs.gst_all_1.gst-plugins-base.dev
-        pkgs.gst_all_1.gst-plugins-good
-        pkgs.gst_all_1.gst-plugins-ugly
+        gst_all_1.gstreamer
+        gst_all_1.gstreamer.dev
+        gst_all_1.gst-plugins-base
+        gst_all_1.gst-plugins-base.dev
+        gst_all_1.gst-plugins-good
+        gst_all_1.gst-plugins-ugly
 
         # Transitive pkg-config / link dependencies for gstreamer & webkitgtk_4_1
-        pkgs.libunwind
-        pkgs.orc
-        pkgs.libsysprof-capture
-        pkgs.pcre2.dev
-        pkgs.elfutils.dev
-        pkgs.zstd.dev
+        libunwind
+        orc
+        libsysprof-capture
+        pcre2.dev
+        elfutils.dev
+        zstd.dev
       ];
 
       # Rich-text note editor frontend (editor_web/ -> assets/editor/index.html)
@@ -142,11 +142,12 @@
           cp -r ${editorWeb}/* assets/editor/
         '';
 
-        extraWrapProgramArgs = builtins.concatStringsSep " " [
-          "--prefix GIO_EXTRA_MODULES : ${pkgs.glib-networking}/lib/gio/modules"
-          "--prefix XDG_DATA_DIRS : ${pkgs.gsettings-desktop-schemas}/share/gsettings-schemas/${pkgs.gsettings-desktop-schemas.name}:${pkgs.gtk3}/share/gsettings-schemas/${pkgs.gtk3.name}"
-          "--prefix LD_LIBRARY_PATH : ${pkgs.lib.makeLibraryPath [pkgs.sqlite]}"
-        ];
+        extraWrapProgramArgs = with pkgs;
+          builtins.concatStringsSep " " [
+            "--prefix GIO_EXTRA_MODULES : ${glib-networking}/lib/gio/modules"
+            "--prefix XDG_DATA_DIRS : ${gsettings-desktop-schemas}/share/gsettings-schemas/${gsettings-desktop-schemas.name}:${gtk3}/share/gsettings-schemas/${gtk3.name}"
+            "--prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath [sqlite]}"
+          ];
 
         meta = with pkgs.lib; {
           description = "Yet Another Todo App";
@@ -159,24 +160,26 @@
       devShells.default = pkgs.mkShell {
         packages =
           [
-            pkgs.flutter
             jdk
             androidSdk
-            pkgs.android-tools
-            pkgs.git
-            pkgs.pkg-config
-            pkgs.nodejs # editor_web/ Vite build
           ]
+          ++ (with pkgs; [
+            flutter
+            android-tools
+            git
+            pkg-config
+            nodejs # editor_web/ Vite build
+          ])
           ++ linuxBuildInputs;
 
         JAVA_HOME = "${jdk}";
         ANDROID_HOME = sdkPath;
         ANDROID_SDK_ROOT = sdkPath;
 
-        shellHook = ''
+        shellHook = with pkgs; ''
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
-          export GIO_EXTRA_MODULES="${pkgs.glib-networking}/lib/gio/modules''${GIO_EXTRA_MODULES:+:$GIO_EXTRA_MODULES}"
-          export XDG_DATA_DIRS="${pkgs.gsettings-desktop-schemas}/share/gsettings-schemas/${pkgs.gsettings-desktop-schemas.name}:${pkgs.gtk3}/share/gsettings-schemas/${pkgs.gtk3.name}''${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}"
+          export GIO_EXTRA_MODULES="${glib-networking}/lib/gio/modules''${GIO_EXTRA_MODULES:+:$GIO_EXTRA_MODULES}"
+          export XDG_DATA_DIRS="${gsettings-desktop-schemas}/share/gsettings-schemas/${gsettings-desktop-schemas.name}:${gtk3}/share/gsettings-schemas/${gtk3.name}''${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}"
         '';
       };
     });
