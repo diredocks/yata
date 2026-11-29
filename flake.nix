@@ -1,5 +1,5 @@
 {
-  description = "YATA - Yet Another Todo App";
+  description = "Yet Another Todo App";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
