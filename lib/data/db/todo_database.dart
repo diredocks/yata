@@ -83,7 +83,7 @@ class TodoDatabase extends _$TodoDatabase {
       return NativeDatabase.memory();
     }
     return LazyDatabase(() async {
-      final dir = await getApplicationDocumentsDirectory();
+      final dir = await getApplicationSupportDirectory();
       final file = File(p.join(dir.path, 'yata.sqlite'));
       return NativeDatabase.createInBackground(
         file,
