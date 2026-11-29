@@ -59,8 +59,6 @@ styleEl.textContent = `
     min-height: 200px;
     padding: 10px 16px 16px;
     outline: none;
-    user-select: text;
-    -webkit-user-select: text;
   }
   .ProseMirror p.is-editor-empty:first-child::before {
     content: attr(data-placeholder);
