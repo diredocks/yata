@@ -66,8 +66,7 @@ bool get isRichEditorWebViewSupported =>
 
 /// Full-screen rich-text note editor backed by `webview_all` + Tiptap, falling
 /// back to a plain-text [TextField] when WebView is unavailable.
-@visibleForTesting
-Widget buildNoteEditorWebView(WebViewController controller) {
+Widget _buildEditorWebView(WebViewController controller) {
   var params = PlatformWebViewWidgetCreationParams(
     controller: controller.platform,
   );
@@ -393,7 +392,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
           children: [
             Expanded(
               child: showWebView
-                  ? buildNoteEditorWebView(controller)
+                  ? _buildEditorWebView(controller)
                   : _plainController != null
                   ? Padding(
                       padding: const EdgeInsets.all(16),

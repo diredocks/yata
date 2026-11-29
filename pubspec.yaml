@@ -47,7 +47,6 @@ dependencies:
   quick_actions: ^1.1.1
 
 dev_dependencies:
-  webview_platform_interface: ^1.5.2
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
