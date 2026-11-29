@@ -28,7 +28,6 @@ let editor: Editor | null = null;
 let suppressChange = false;
 let changeTimer: number | null = null;
 let lastSelection: { from: number; to: number } | null = null;
-let initialEditorHtml = '';
 let isDirty = false;
 
 function postToFlutter(payload: Record<string, unknown>) {
@@ -212,10 +211,6 @@ previewEl.addEventListener('click', (e) => {
 const YataEditor = {
   init(opts: InitOptions = {}) {
     applyTheme(opts.theme);
-    if (changeTimer !== null) {
-      window.clearTimeout(changeTimer);
-      changeTimer = null;
-    }
     const editable = Boolean(opts.editable);
     document.documentElement.classList.toggle('preview-mode', !editable);
     const bodyHtml = extractBodyContent(opts.html || '');
@@ -227,13 +222,11 @@ const YataEditor = {
       suppressChange = true;
       ed.commands.setContent(sanitizeHtml(bodyHtml), false);
       suppressChange = false;
-      initialEditorHtml = ed.getHTML();
       isDirty = false;
       captureSelection();
       emitFormatState();
     } else {
       isDirty = false;
-      initialEditorHtml = '';
       editorEl.hidden = true;
       previewEl.hidden = false;
       previewEl.innerHTML = sanitizeHtml(bodyHtml);
@@ -321,11 +314,10 @@ const YataEditor = {
         isDirty: false,
       };
     }
-    const html = editor.getHTML();
     return {
-      html,
+      html: editor.getHTML(),
       plainText: editor.getText({ blockSeparator: '\n' }),
-      isDirty: isDirty || html !== initialEditorHtml,
+      isDirty,
     };
   },
 };
