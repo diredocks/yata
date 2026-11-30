@@ -7,3 +7,4 @@ Features:
 - Rich-text notes and file attachments
 - Sync across devices with your Microsoft account
 - Home screen widgets, quick shortcuts, and customizable themes
+- Built with Flutter, featuring Material You dynamic theming
