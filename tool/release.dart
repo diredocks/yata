@@ -1,35 +1,11 @@
 #!/usr/bin/env dart
 
-// Release helper.
-//
-// Bumps the version in `pubspec.yaml`, creates the F-Droid/Fastlane changelog
-// files that `flutter build apk --split-per-abi` implies (one per ABI), and
-// tags the release once the changelogs are written.
-//
-// A split APK's versionCode is `ABI_VERSION[abi] * 1000 + base`, where `base`
-// is the `+N` suffix of `pubspec.yaml` (see FlutterPluginConstants.kt in
-// flutter_tools). With `1.0.0+1` the arm64-v8a APK is versionCode 2001 and
-// therefore needs `metadata/<locale>/changelogs/2001.txt`.
-//
-// Usage:
-//   dart run tool/release.dart 1.1.0            # bump build number
-//   dart run tool/release.dart 1.1.0+7          # explicit build number
-//   dart run tool/release.dart 1.1.0 --dry-run  # print the plan, write nothing
-//   dart run tool/release.dart 1.1.0 --force    # overwrite existing changelogs
-//
-//   ... edit the changelogs, then:
-//
-//   dart run tool/release.dart --tag            # commit + annotated tag
-//   git push --follow-tags origin HEAD          # ... then push
+// Release helper: bumps `pubspec.yaml`, creates `arm64-v8a` changelog stubs
+// (`versionCode = 2000 + build`) for F-Droid, and commits/tags with `--tag`.
 import 'dart:io';
 
-/// Flutter's ABI list with the multiplier it adds to the base versionCode for
-/// `--split-per-abi` builds.
-const List<({String abi, String display, int multiplier})> _abis = [
-  (abi: 'arm32', display: 'armeabi-v7a', multiplier: 1),
-  (abi: 'arm64', display: 'arm64-v8a', multiplier: 2),
-  (abi: 'x86_64', display: 'x86_64', multiplier: 4),
-];
+const int _arm64Offset = 2000;
+const String _changelogStub = 'TODO: Describe the changes in this release.\n';
 
 final RegExp _pubspecVersion = RegExp(
   r'^[ \t]*version:[ \t]*([0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.\-]+)?)'
@@ -47,7 +23,6 @@ void main(List<String> args) {
 
 int _run(List<String> args) {
   var dryRun = false;
-  var force = false;
   var tagMode = false;
   String? versionArg;
 
@@ -58,8 +33,6 @@ int _run(List<String> args) {
         return 0;
       case '--dry-run':
         dryRun = true;
-      case '--force':
-        force = true;
       case '--tag':
         tagMode = true;
       default:
@@ -82,17 +55,14 @@ int _run(List<String> args) {
   }
   final name = current[1]!;
   final build = int.parse(current[2] ?? '0');
-
   final locales = _locales();
 
   if (tagMode) {
     if (versionArg != null) {
       return _fail(
-        '--tag uses the version already in pubspec.yaml; drop the '
-        "'$versionArg' argument",
+        '--tag uses the version already in pubspec.yaml; drop \'$versionArg\'',
       );
     }
-    if (force) return _fail('--force only applies when bumping the version');
     return _tag(name: name, build: build, locales: locales, dryRun: dryRun);
   }
 
@@ -126,38 +96,27 @@ int _run(List<String> args) {
     );
   }
 
-  // Plan the changelog files before writing anything.
-  final plan = <String, String>{};
-  for (final abi in _abis) {
-    for (final locale in locales) {
-      plan['metadata/$locale/changelogs/${_versionCode(abi, newBuild)}.txt'] =
-          _changelogStub;
-    }
-  }
-
+  final versionCode = _arm64Offset + newBuild;
   _write(
     'pubspec.yaml',
     pubspec.replaceFirst(current[0]!, 'version: $newName+$newBuild'),
     dryRun: dryRun,
   );
 
-  for (final MapEntry(key: path, value: stub) in plan.entries) {
-    if (File(path).existsSync() && !force) {
-      stdout.writeln('skipped  $path (exists; --force to overwrite)');
+  for (final locale in locales) {
+    final path = 'metadata/$locale/changelogs/$versionCode.txt';
+    if (File(path).existsSync()) {
+      stdout.writeln('skipped  $path (exists)');
       continue;
     }
-    _write(path, stub, dryRun: dryRun);
+    _write(path, _changelogStub, dryRun: dryRun);
   }
 
   stdout.writeln('');
   stdout.writeln(
-    '${dryRun ? 'would set' : 'version'}: $name+$build -> $newName+$newBuild',
+    '${dryRun ? 'would set' : 'version'}: $name+$build -> $newName+$newBuild '
+    '(arm64-v8a versionCode $versionCode)',
   );
-  for (final abi in _abis) {
-    stdout.writeln(
-      '  ${abi.display.padRight(12)} versionCode ${_versionCode(abi, newBuild)}',
-    );
-  }
   if (locales.isNotEmpty) {
     stdout.writeln('');
     stdout.writeln('Edit the changelog stubs, then:');
@@ -167,8 +126,6 @@ int _run(List<String> args) {
   return 0;
 }
 
-/// Commits `pubspec.yaml` plus the changelogs for the current build number and
-/// tags the release. Never bumps anything.
 int _tag({
   required String name,
   required int build,
@@ -181,17 +138,15 @@ int _tag({
     return _fail('metadata/ has no locale directories; nothing to tag');
   }
 
+  final versionCode = _arm64Offset + build;
   final files = <String>['pubspec.yaml'];
   final missing = <String>[];
-  for (final abi in _abis) {
-    for (final locale in locales) {
-      final path =
-          'metadata/$locale/changelogs/${_versionCode(abi, build)}.txt';
-      if (File(path).existsSync()) {
-        files.add(path);
-      } else {
-        missing.add(path);
-      }
+  for (final locale in locales) {
+    final path = 'metadata/$locale/changelogs/$versionCode.txt';
+    if (File(path).existsSync()) {
+      files.add(path);
+    } else {
+      missing.add(path);
     }
   }
   if (missing.isNotEmpty) {
@@ -254,12 +209,6 @@ int _tag({
   return 0;
 }
 
-int _versionCode(
-  ({String abi, String display, int multiplier}) abi,
-  int build,
-) => abi.multiplier * 1000 + build;
-
-/// Locale directories under `metadata/` that hold Fastlane metadata.
 List<String> _locales() {
   final metadata = Directory('metadata');
   if (!metadata.existsSync()) return const [];
@@ -269,9 +218,6 @@ List<String> _locales() {
         entity.uri.pathSegments.where((segment) => segment.isNotEmpty).last,
   ];
 }
-
-/// Placeholder changelog text.
-const String _changelogStub = 'TODO: Describe the changes in this release.\n';
 
 void _write(String path, String content, {required bool dryRun}) {
   stdout.writeln('${dryRun ? 'would write' : 'wrote'}  $path');
@@ -344,18 +290,15 @@ int _fail(String message) {
 
 void _usage() {
   stdout.writeln('''
-Usage: dart run tool/release.dart <version> [options]
+Usage: dart run tool/release.dart <version> [--dry-run]
        dart run tool/release.dart --tag [--dry-run]
 
   <version>   Version name, optionally with a build number:
               `1.1.0` bumps the build number, `1.1.0+7` sets it.
 
 Options:
-  --tag          Commit pubspec.yaml + all ABI changelogs and create the
-                 annotated tag v<name>. Uses the version already in
-                 pubspec.yaml.
-  --dry-run      Print what would change without writing files or running git.
-  --force        Overwrite existing changelog files (bump mode only).
-  -h, --help     Show this help.
+  --tag       Commit pubspec.yaml + arm64-v8a changelogs and tag v<name>.
+  --dry-run   Print what would change without writing files or running git.
+  -h, --help  Show this help.
 ''');
 }
