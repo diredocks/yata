@@ -1,0 +1,10 @@
+Yata (Yet Another Todo App) is an open-source, cross-platform task manager built with Flutter.
+
+Features:
+- Smart lists: My Day, Important, Planned, All, Completed, and Tasks
+- Custom lists and list groups with drag-and-drop ordering
+- Subtasks (steps), due dates, reminders, and recurring schedules
+- Rich-text notes and file attachments
+- Microsoft Account OAuth sign-in and incremental sync with Microsoft To Do
+- Home screen widgets, quick actions, and Material You dynamic theming
+- Local SQLite storage via Drift for offline access
