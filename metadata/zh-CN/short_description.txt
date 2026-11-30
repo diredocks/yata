@@ -1,1 +1,1 @@
-开源 Flutter 待办应用，支持与微软 To Do 同步
+又一款待办应用，兼容 Microsoft To-Do
