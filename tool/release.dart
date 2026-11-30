@@ -170,7 +170,7 @@ int _tag({
   required List<String> locales,
   required bool dryRun,
 }) {
-  final tag = 'v$name+$build';
+  final tag = 'v$name';
 
   if (locales.isEmpty) {
     return _fail('metadata/ has no locale directories; nothing to tag');
@@ -241,7 +241,7 @@ int _tag({
     '-a',
     tag,
     '-m',
-    'Release $name+$build',
+    'Release $name ($name+$build)',
   ], dryRun: dryRun)) {
     return 1;
   }
@@ -326,7 +326,7 @@ Usage: dart run tool/release.dart <version> [options]
 
 Options:
   --tag          Commit pubspec.yaml + all ABI changelogs and create the
-                 annotated tag v<name>+<build>. Uses the version already in
+                 annotated tag v<name>. Uses the version already in
                  pubspec.yaml.
   --dry-run      Print what would change without writing files or running git.
   --force        Overwrite existing changelog files (bump mode only).
