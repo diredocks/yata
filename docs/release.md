@@ -4,9 +4,9 @@
 dart run tool/release.dart 1.1.0
 ```
 
-Updates `pubspec.yaml` (`1.0.0+1` -> `1.1.0+2`) and creates the changelog stubs
-for all ABIs under `metadata/<locale>/changelogs/`, each named after the APK's
-versionCode (`ABI x 1000 + build`: 1002, 2002, 4002).
+Updates `pubspec.yaml` (`1.0.0+0` -> `1.1.0+1`) and creates the `arm64-v8a`
+changelog stub under `metadata/<locale>/changelogs/` for F-Droid, named after
+its versionCode (`2000 + build`: 2001).
 
 ## Changelogs
 

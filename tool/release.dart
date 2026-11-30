@@ -3,8 +3,8 @@
 // Release helper.
 //
 // Bumps the version in `pubspec.yaml`, creates the F-Droid/Fastlane changelog
-// files that `flutter build apk --split-per-abi` implies (one per ABI), and
-// tags the release once the changelogs are written.
+// file for the `arm64-v8a` split APK (the only ABI published on F-Droid),
+// and tags the release once the changelogs are written.
 //
 // A split APK's versionCode is `ABI_VERSION[abi] * 1000 + base`, where `base`
 // is the `+N` suffix of `pubspec.yaml` (see FlutterPluginConstants.kt in
@@ -25,10 +25,11 @@ import 'dart:io';
 
 /// Flutter's ABI list with the multiplier it adds to the base versionCode for
 /// `--split-per-abi` builds.
+/// Only `arm64-v8a` is distributed via F-Droid, so changelogs are generated for
+/// that ABI alone while `flutter build apk --split-per-abi` still builds all
+/// ABIs for GitHub Releases.
 const List<({String abi, String display, int multiplier})> _abis = [
-  (abi: 'arm32', display: 'armeabi-v7a', multiplier: 1),
   (abi: 'arm64', display: 'arm64-v8a', multiplier: 2),
-  (abi: 'x86_64', display: 'x86_64', multiplier: 4),
 ];
 
 final RegExp _pubspecVersion = RegExp(
@@ -351,7 +352,7 @@ Usage: dart run tool/release.dart <version> [options]
               `1.1.0` bumps the build number, `1.1.0+7` sets it.
 
 Options:
-  --tag          Commit pubspec.yaml + all ABI changelogs and create the
+  --tag          Commit pubspec.yaml + arm64-v8a changelogs and create the
                  annotated tag v<name>. Uses the version already in
                  pubspec.yaml.
   --dry-run      Print what would change without writing files or running git.
