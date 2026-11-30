@@ -25,7 +25,7 @@ See [signing.md](signing.md) for signing.
 ## Tag
 
 ```bash
-dart run tool/release.dart --tag   # commit + tag v1.1.0+2
+dart run tool/release.dart --tag   # commit + tag v1.1.0
 git push --follow-tags origin HEAD # push commit and tag
 ```
 
