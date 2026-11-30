@@ -68,3 +68,24 @@ keytool -list -v -keystore ~/.android-signing/yata.jks | grep SHA256:
 If the signing key is lost or compromised, you must generate a new keystore and update `android/key.properties`.
 
 Because Android enforces signature matching for updates, users with an existing installation will need to uninstall the old version before installing builds signed with the new key.
+
+## GitHub Actions
+
+To sign release APKs in GitHub Actions (`.github/workflows/release.yml`), encode the keystore as a single-line Base64 string:
+
+```bash
+# macOS
+base64 -i ~/.android-signing/yata.jks | tr -d '\n'
+
+# Linux
+base64 -w0 ~/.android-signing/yata.jks
+```
+
+Add the following repository secrets under **Settings → Secrets and variables → Actions**:
+
+| Secret | Value |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | Base64 output from the command above |
+| `ANDROID_STORE_PASSWORD` | Keystore password |
+| `ANDROID_KEY_PASSWORD` | Key password |
+| `ANDROID_KEY_ALIAS` | `yata` |
