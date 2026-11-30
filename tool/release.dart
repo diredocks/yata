@@ -131,7 +131,7 @@ int _run(List<String> args) {
   for (final abi in _abis) {
     for (final locale in locales) {
       plan['metadata/$locale/changelogs/${_versionCode(abi, newBuild)}.txt'] =
-          _stub(locale);
+          _changelogStub;
     }
   }
 
@@ -270,10 +270,8 @@ List<String> _locales() {
   ];
 }
 
-/// Placeholder changelog text; locale-agnostic enough for new locales.
-String _stub(String locale) => locale.startsWith('zh')
-    ? 'TODO: 填写本次版本的更新内容。\n'
-    : 'TODO: Describe the changes in this release.\n';
+/// Placeholder changelog text.
+const String _changelogStub = 'TODO: Describe the changes in this release.\n';
 
 void _write(String path, String content, {required bool dryRun}) {
   stdout.writeln('${dryRun ? 'would write' : 'wrote'}  $path');
