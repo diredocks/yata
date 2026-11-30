@@ -20,6 +20,10 @@ dart format lib test
 npm --prefix editor_web run build
 ```
 
+## Release
+
+See [release.md](release.md).
+
 ## Storage
 
 - **Drift (SQLite)**: Lists, groups, tasks/steps, and sync dirty/deletion queues.
