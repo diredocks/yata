@@ -1,0 +1,4 @@
+Initial release:
+- Task management with My Day, Important, Planned, custom lists, and groups
+- Reminders, recurring tasks, steps, rich-text notes, and attachments
+- Microsoft To Do sync, home screen widget, and quick actions
