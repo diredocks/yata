@@ -115,6 +115,11 @@ int _run(List<String> args) {
     );
   }
 
+  final tagError = _checkTagAvailable('v$newName');
+  if (tagError != null) {
+    return _fail('$tagError; bump the version name instead (e.g. next patch)');
+  }
+
   if (locales.isEmpty) {
     stdout.writeln(
       'warning: metadata/ has no locale directories; skipping changelogs',
@@ -206,9 +211,8 @@ int _tag({
     if (_git(['rev-parse', '--is-inside-work-tree']).exitCode != 0) {
       return _fail('not a git repository');
     }
-    if (_git(['rev-parse', '-q', '--verify', 'refs/tags/$tag']).exitCode == 0) {
-      return _fail('tag $tag already exists');
-    }
+    final tagError = _checkTagAvailable(tag);
+    if (tagError != null) return _fail(tagError);
     final staged = _git(['diff', '--cached', '--name-only']);
     final foreign = [
       for (final path in staged.output.split('\n'))
@@ -277,6 +281,30 @@ void _write(String path, String content, {required bool dryRun}) {
   final file = File(path);
   file.parent.createSync(recursive: true);
   file.writeAsStringSync(content);
+}
+
+String? _checkTagAvailable(String tag) {
+  if (_git(['rev-parse', '--is-inside-work-tree']).exitCode != 0) {
+    return null;
+  }
+  if (_git(['rev-parse', '-q', '--verify', 'refs/tags/$tag']).exitCode == 0) {
+    return 'tag $tag already exists locally';
+  }
+  final hasOrigin = _git(['remote', 'get-url', 'origin']).exitCode == 0;
+  if (!hasOrigin) return null;
+
+  final remote = _git([
+    'ls-remote',
+    '--tags',
+    '--exit-code',
+    'origin',
+    'refs/tags/$tag',
+  ]);
+  if (remote.exitCode == 0) return 'tag $tag already exists on origin';
+  if (remote.exitCode != 2) {
+    stderr.writeln('warning: could not check remote tags on origin');
+  }
+  return null;
 }
 
 ({int exitCode, String output}) _git(List<String> args) {
