@@ -1,0 +1,10 @@
+Yata (Yet Another Todo App) is a clean, open-source task manager compatible with Microsoft To-Do.
+
+Features:
+- Smart lists: My Day, Important, Planned, All, Completed, and Tasks
+- Custom lists and groups to keep everything organized
+- Steps, due dates, reminders, and repeating tasks
+- Rich-text notes and file attachments
+- Sync across devices with your Microsoft account
+- Home screen widgets, quick shortcuts, and customizable themes
+- Built with Flutter, featuring Material You dynamic theming
