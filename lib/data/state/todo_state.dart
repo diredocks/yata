@@ -1,11 +1,10 @@
 import 'package:collection/collection.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../models/task_item.dart';
 import '../../models/todo_list.dart';
-import '../lists/custom_background_service.dart';
 import '../ordering/todo_sorting.dart';
+import 'todo_settings_state.dart';
 
 part 'todo_state.freezed.dart';
 
@@ -18,38 +17,7 @@ abstract class TodoState with _$TodoState {
     required List<ListGroup> groups,
     required List<TaskItem> tasks,
     required String selectedListId,
-    String? selectedTaskId,
-    @Default(ThemeMode.system) ThemeMode themeMode,
-    @Default(true) bool addNewTasksOnTop,
-    @Default(true) bool moveStarredTasksToTop,
-    @Default(true) bool playCompletionSound,
-    @Default(true) bool confirmBeforeDeleting,
-    @Default(true) bool showDueTodayInMyDay,
-    @Default(WeekStart.system) WeekStart startOfWeek,
-    @Default(true) bool showSmartListImportant,
-    @Default(true) bool showSmartListPlanned,
-    @Default(false) bool showSmartListAll,
-    @Default(false) bool showSmartListCompleted,
-    @Default(false) bool autoHideEmptySmartLists,
-    @Default(PlannedDueDateFilter.all)
-    PlannedDueDateFilter plannedDueDateFilter,
-    @Default(PlannedGroupOption.byDueDate)
-    PlannedGroupOption plannedGroupOption,
-    @Default(true) bool useDynamicColor,
-    @Default(true) bool remindersEnabled,
-    @Default(false) bool pinReminders,
-    @Default(true) bool accurateReminders,
-    @Default(false) bool dueTodayNotificationsEnabled,
-    @Default(9) int dueTodayNotificationHour,
-    @Default(0) int dueTodayNotificationMinute,
-    @Default(false) bool routineNotificationEnabled,
-    @Default(8) int routineNotificationHour,
-    @Default(30) int routineNotificationMinute,
-    @Default(<int>[1, 2, 3, 4, 5, 6, 7]) List<int> routineNotificationDays,
-    @Default(false) bool quickAddNotificationEnabled,
     @Default(<String, bool>{}) Map<String, bool> completedExpandedByList,
-    @Default(<CustomBackground>[]) List<CustomBackground> customBackgrounds,
-    @Default(0) int mutationVersion,
   }) = _TodoState;
 
   bool isCompletedExpanded(String listId) {
@@ -66,12 +34,11 @@ abstract class TodoState with _$TodoState {
     );
   }
 
-  TaskItem? get selectedTask {
-    if (selectedTaskId == null) return null;
-    return tasks.firstWhereOrNull((task) => task.id == selectedTaskId);
-  }
-
-  List<TaskItem> tasksForList(TodoList list) {
+  List<TaskItem> tasksForList(
+    TodoList list, {
+    PlannedDueDateFilter plannedDueDateFilter = PlannedDueDateFilter.all,
+    WeekStart startOfWeek = WeekStart.system,
+  }) {
     final Iterable<TaskItem> filtered = switch (list.smartType) {
       SmartListType.myDay => tasks.where((t) => t.isInMyDay),
       SmartListType.important => tasks.where((t) => t.isImportant),
@@ -79,7 +46,11 @@ abstract class TodoState with _$TodoState {
         (t) =>
             !t.isCompleted &&
             (t.dueDate != null || t.reminderAt != null) &&
-            _matchesPlannedFilter(t),
+            _matchesPlannedFilter(
+              t,
+              plannedDueDateFilter: plannedDueDateFilter,
+              startOfWeek: startOfWeek,
+            ),
       ),
       SmartListType.all => tasks.where((t) => !t.isCompleted),
       SmartListType.completed => tasks.where((t) => t.isCompleted),
@@ -92,7 +63,11 @@ abstract class TodoState with _$TodoState {
     return result;
   }
 
-  bool _matchesPlannedFilter(TaskItem task) {
+  static bool _matchesPlannedFilter(
+    TaskItem task, {
+    required PlannedDueDateFilter plannedDueDateFilter,
+    required WeekStart startOfWeek,
+  }) {
     if (plannedDueDateFilter == PlannedDueDateFilter.all) {
       return true;
     }
@@ -195,29 +170,44 @@ abstract class TodoState with _$TodoState {
     }
   }
 
-  int activeCountForList(TodoList list) {
+  int activeCountForList(
+    TodoList list, {
+    PlannedDueDateFilter plannedDueDateFilter = PlannedDueDateFilter.all,
+    WeekStart startOfWeek = WeekStart.system,
+  }) {
     if (list.smartType == SmartListType.completed) {
       return 0;
     }
-    return tasksForList(list).where((t) => !t.isCompleted).length;
+    return tasksForList(
+      list,
+      plannedDueDateFilter: plannedDueDateFilter,
+      startOfWeek: startOfWeek,
+    ).where((t) => !t.isCompleted).length;
   }
 
-  bool isSmartListVisible(TodoList list) {
+  bool isSmartListVisible(
+    TodoList list, {
+    TodoSettingsState settings = const TodoSettingsState(),
+  }) {
     final visibleByToggle = switch (list.smartType) {
       SmartListType.myDay => true,
-      SmartListType.important => showSmartListImportant,
-      SmartListType.planned => showSmartListPlanned,
-      SmartListType.all => showSmartListAll,
-      SmartListType.completed => showSmartListCompleted,
+      SmartListType.important => settings.showSmartListImportant,
+      SmartListType.planned => settings.showSmartListPlanned,
+      SmartListType.all => settings.showSmartListAll,
+      SmartListType.completed => settings.showSmartListCompleted,
       SmartListType.tasks => true,
       null => true,
     };
     if (!visibleByToggle) return false;
 
-    if (autoHideEmptySmartLists &&
+    if (settings.autoHideEmptySmartLists &&
         list.smartType != SmartListType.myDay &&
         list.smartType != SmartListType.tasks) {
-      final matching = tasksForList(list);
+      final matching = tasksForList(
+        list,
+        plannedDueDateFilter: settings.plannedDueDateFilter,
+        startOfWeek: settings.startOfWeek,
+      );
       if (matching.isEmpty) return false;
       if (list.smartType == SmartListType.completed) return true;
       final activeCount = matching.where((t) => !t.isCompleted).length;

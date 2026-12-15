@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../models/todo_list.dart';
 import '../../sync/microsoft/todo_wire_codecs.dart';
 import 'todo_settings_store.dart';
+import '../state/todo_settings_state.dart';
 import '../state/todo_state.dart';
 
 class SmartListSettingKeys {
@@ -87,19 +88,20 @@ class _GlobalSettingSpec<T> {
   });
 
   final String key;
-  final T Function(TodoState state) readState;
+  final T Function(TodoSettingsState state) readState;
   final T? Function(String raw) decode;
   final String Function(T value) encode;
-  final TodoState Function(TodoState state, T value) applyToState;
+  final TodoSettingsState Function(TodoSettingsState state, T value)
+  applyToState;
   final Future<void> Function(TodoSettingsStore store, T value) persist;
 
-  bool hasChanged(TodoState prev, TodoState next) =>
+  bool hasChanged(TodoSettingsState prev, TodoSettingsState next) =>
       readState(prev) != readState(next);
 
-  String encodeState(TodoState state) => encode(readState(state));
+  String encodeState(TodoSettingsState state) => encode(readState(state));
 
-  TodoState applyWire({
-    required TodoState state,
+  TodoSettingsState applyWire({
+    required TodoSettingsState state,
     required String? raw,
     required TodoSettingsStore settings,
     required List<Future<void>> persistFutures,
@@ -316,22 +318,25 @@ Set<String> smartListChangedSettingKeys(TodoList prev, TodoList next) {
   };
 }
 
-Set<String> detectGlobalSettingChanges(TodoState prev, TodoState next) => {
+Set<String> detectGlobalSettingChanges(
+  TodoSettingsState prev,
+  TodoSettingsState next,
+) => {
   for (final spec in _globalSettingSpecs)
     if (spec.hasChanged(prev, next)) spec.key,
 };
 
 /// Decodes and applies raw Substrate `/settings` wire key/value entries
-/// directly into [current] and [lists], skipping any locally dirty keys.
+/// directly into [currentSettings] and [lists], skipping any locally dirty keys.
 ({
-  TodoState state,
+  TodoSettingsState settings,
   List<TodoList> lists,
   List<Future<void>> persistFutures,
   Set<String> updatedShowCompletedSmartListIds,
 })
 applyRemoteSettingsWire({
   required TodoSettingsStore settings,
-  required TodoState current,
+  required TodoSettingsState currentSettings,
   required Map<String, String> remoteSettings,
   required List<TodoList> lists,
   required Set<String> dirtySettings,
@@ -340,7 +345,7 @@ applyRemoteSettingsWire({
       (key == null || dirtySettings.contains(key)) ? null : remoteSettings[key];
 
   final persistFutures = <Future<void>>[];
-  var next = current;
+  var next = currentSettings;
   for (final spec in _globalSettingSpecs) {
     next = spec.applyWire(
       state: next,
@@ -401,18 +406,22 @@ applyRemoteSettingsWire({
   }
 
   return (
-    state: next,
+    settings: next,
     lists: anyListChanged ? updatedLists : lists,
     persistFutures: persistFutures,
     updatedShowCompletedSmartListIds: updatedShowCompletedSmartListIds,
   );
 }
 
-/// Encodes local [state] field corresponding to Substrate setting [key].
-String? extractSettingValueForKey(TodoState state, String key) {
+/// Encodes local [settings] / [state] field corresponding to Substrate setting [key].
+String? extractSettingValueForKey(
+  TodoState state,
+  String key, {
+  TodoSettingsState settings = const TodoSettingsState(),
+}) {
   final globalSpec = _globalSpecByKey[key];
   if (globalSpec != null) {
-    return globalSpec.encodeState(state);
+    return globalSpec.encodeState(settings);
   }
 
   for (final entry in smartListSettingKeyMap.entries) {

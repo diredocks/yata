@@ -7,6 +7,7 @@ import '../core/error/app_error.dart';
 import '../core/logging/app_logger.dart';
 import '../data/sync/sync_outbox.dart';
 import '../data/db/todo_repository.dart';
+import '../data/state/todo_settings_state.dart';
 import '../data/state/todo_state.dart';
 import '../models/account.dart';
 import '../models/task_item.dart';
@@ -77,6 +78,7 @@ class SyncHost {
   const SyncHost({
     required this.readActiveAccount,
     required this.readTodoState,
+    required this.readTodoSettings,
     required this.readRepository,
     required this.nextId,
     required this.readTodoApi,
@@ -94,6 +96,7 @@ class SyncHost {
 
   final MicrosoftAccount? Function() readActiveAccount;
   final TodoState Function() readTodoState;
+  final TodoSettingsState Function() readTodoSettings;
   final TodoRepository Function() readRepository;
   final String Function(String prefix) nextId;
   final MicrosoftTodoApi Function() readTodoApi;
@@ -255,6 +258,13 @@ class SyncCoordinator {
 
     _state = SyncState(lastSyncedAt: activeAccount.lastSyncedAt);
     return _state;
+  }
+
+  void seedLastSyncedAt(DateTime? lastSyncedAt) {
+    if (_disposed || lastSyncedAt == null || _state.lastSyncedAt != null) {
+      return;
+    }
+    _emit(_state.copyWith(lastSyncedAt: lastSyncedAt));
   }
 
   void dispose() {
@@ -591,6 +601,7 @@ class SyncCoordinator {
 
     final result = await SubstratePushEngine(host.readTodoApi()).pushOutbox(
       readState: host.readTodoState,
+      readSettings: host.readTodoSettings,
       outbox: host.readRepository().outbox,
       nowUtc: DateTime.now().toUtc(),
       onItemCommitted: (pushOutcome) async {

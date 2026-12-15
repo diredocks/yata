@@ -5,6 +5,7 @@ import '../../core/error/app_error.dart';
 import '../../core/logging/app_logger.dart';
 import '../../core/result/app_result.dart';
 import '../../data/sync/sync_outbox.dart';
+import '../../data/state/todo_settings_state.dart';
 import '../../data/state/todo_state.dart';
 import '../../core/network/http_guard.dart';
 import 'microsoft_todo_api.dart';
@@ -39,6 +40,7 @@ class SubstratePushEngine {
   /// group deletions -> tasks/steps -> attachments.
   AsyncAppResult<OutboxPushOutcome> pushOutbox({
     required TodoState Function() readState,
+    TodoSettingsState Function()? readSettings,
     required SyncOutboxQueue outbox,
     required DateTime nowUtc,
     Future<void> Function(OutboxPushOutcome itemOutcome)? onItemCommitted,
@@ -51,6 +53,9 @@ class SubstratePushEngine {
         return const Success(OutboxPushOutcome.empty);
       }
       final startState = readState();
+      final effectiveReadSettings =
+          readSettings ?? (() => const TodoSettingsState());
+      final startSettings = effectiveReadSettings();
       _log.info(
         'push start reason=$reason '
         'localLists=${startState.lists.length} '
@@ -60,7 +65,8 @@ class SubstratePushEngine {
       final ctx = PushContext(
         todoApi: todoApi,
         readState: readState,
-        startOfWeek: startState.startOfWeek,
+        readSettings: effectiveReadSettings,
+        startOfWeek: startSettings.startOfWeek,
         outbox: outbox,
         nowUtc: nowUtc,
         onItemCommitted: onItemCommitted,

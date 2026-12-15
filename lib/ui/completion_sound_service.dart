@@ -1,17 +1,24 @@
+import 'dart:async';
+
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../data/state/todo_provider.dart';
+import '../data/state/todo_settings_provider.dart';
+
+part 'completion_sound_service.g.dart';
 
 /// Plays `assets/sounds/wl_completion_sound.mp3` when a task is completed
 /// and `playCompletionSound` (`sound_checkoff_enabled`) is enabled, matching
 /// `PlaySoundUseCase.java` (`yp/s1.java`).
 class CompletionSoundService {
-  CompletionSoundService(this._ref, {AudioPlayer Function()? playerFactory})
-    : _playerFactory = playerFactory ?? AudioPlayer.new;
+  CompletionSoundService({
+    this.isEnabled = true,
+    AudioPlayer Function()? playerFactory,
+  }) : _playerFactory = playerFactory ?? AudioPlayer.new;
 
-  final Ref _ref;
+  final bool isEnabled;
   final AudioPlayer Function() _playerFactory;
   AudioPlayer? _player;
 
@@ -24,7 +31,7 @@ class CompletionSoundService {
   );
 
   Future<void> playIfEnabled() async {
-    if (!_ref.read(todoProvider).playCompletionSound) return;
+    if (!isEnabled) return;
     try {
       final player = _player ??= _playerFactory();
       await player.stop();
@@ -38,8 +45,20 @@ class CompletionSoundService {
       // Ignore audio backend errors so task completion never fails.
     }
   }
+
+  Future<void> dispose() async {
+    final player = _player;
+    _player = null;
+    await player?.dispose();
+  }
 }
 
-final completionSoundServiceProvider = Provider<CompletionSoundService>((ref) {
-  return CompletionSoundService(ref);
-});
+@Riverpod(keepAlive: true)
+CompletionSoundService completionSoundService(Ref ref) {
+  final isEnabled = ref.watch(
+    todoSettingsProvider.select((s) => s.playCompletionSound),
+  );
+  final service = CompletionSoundService(isEnabled: isEnabled);
+  ref.onDispose(() => unawaited(service.dispose()));
+  return service;
+}

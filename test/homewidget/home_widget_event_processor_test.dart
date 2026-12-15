@@ -1,12 +1,34 @@
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yata/data/account/account_provider.dart';
 import 'package:yata/data/state/todo_provider.dart';
+import 'package:yata/data/state/todo_settings_provider.dart';
 import 'package:yata/models/account.dart';
 import 'package:yata/models/task_item.dart';
 import 'package:yata/homewidget/home_widget_sync.dart';
 
 import '../helpers/home_widget_fakes.dart';
+
+WidgetEventHost _eventHost(
+  WidgetTestHarness h, {
+  Future<void> Function()? runCloudSync,
+  VoidCallback? scheduleBackgroundedAppCloudSync,
+}) {
+  return WidgetEventHost(
+    readActiveAccount: () => h.container.read(accountProvider).activeAccount,
+    readTodoState: () => h.container.read(todoProvider),
+    readTodoSettings: () => h.container.read(todoSettingsProvider),
+    readRepository: () => h.container.read(todoRepositoryProvider),
+    setTaskCompleted: (taskId, {required completed}) => h.container
+        .read(todoProvider.notifier)
+        .setTaskCompleted(taskId, completed: completed),
+    toggleTaskImportant: (taskId) =>
+        h.container.read(todoProvider.notifier).toggleTaskImportant(taskId),
+    runCloudSync: runCloudSync ?? () async {},
+    scheduleBackgroundedAppCloudSync: scheduleBackgroundedAppCloudSync ?? () {},
+  );
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -91,11 +113,9 @@ void main() {
 
       final result = await WidgetEventProcessor(
         widgetService: h.container.read(homeWidgetServiceProvider),
-        read: h.container.read,
+        host: _eventHost(h),
         strings: HomeWidgetStrings.fromLocale(const Locale('en')),
         isBackground: false,
-        runCloudSync: () async {},
-        scheduleBackgroundedAppCloudSync: () {},
       ).process();
 
       expect(result.didMutate, isTrue);
@@ -123,11 +143,9 @@ void main() {
 
       await WidgetEventProcessor(
         widgetService: h.container.read(homeWidgetServiceProvider),
-        read: h.container.read,
+        host: _eventHost(h),
         strings: HomeWidgetStrings.fromLocale(const Locale('en')),
         isBackground: false,
-        runCloudSync: () async {},
-        scheduleBackgroundedAppCloudSync: () {},
       ).process();
 
       expect(h.transport.storage[kWidgetSnapshotKey], isNull);
@@ -148,13 +166,14 @@ void main() {
 
         final result = await WidgetEventProcessor(
           widgetService: h.container.read(homeWidgetServiceProvider),
-          read: h.container.read,
+          host: _eventHost(
+            h,
+            runCloudSync: () async {
+              throw StateError('network down');
+            },
+          ),
           strings: HomeWidgetStrings.fromLocale(const Locale('en')),
           isBackground: true,
-          runCloudSync: () async {
-            throw StateError('network down');
-          },
-          scheduleBackgroundedAppCloudSync: () {},
         ).process();
 
         expect(result.didSync, isFalse);
@@ -189,13 +208,14 @@ void main() {
       var bgCloudSyncCalls = 0;
       await WidgetEventProcessor(
         widgetService: hBg.container.read(homeWidgetServiceProvider),
-        read: hBg.container.read,
+        host: _eventHost(
+          hBg,
+          runCloudSync: () async {
+            bgCloudSyncCalls += 1;
+          },
+        ),
         strings: HomeWidgetStrings.fromLocale(const Locale('en')),
         isBackground: true,
-        runCloudSync: () async {
-          bgCloudSyncCalls += 1;
-        },
-        scheduleBackgroundedAppCloudSync: () {},
       ).process();
       expect(bgCloudSyncCalls, 1);
 
@@ -217,16 +237,18 @@ void main() {
       var fgDirectSyncCalls = 0;
       await WidgetEventProcessor(
         widgetService: hFgPaused.container.read(homeWidgetServiceProvider),
-        read: hFgPaused.container.read,
+        host: _eventHost(
+          hFgPaused,
+          runCloudSync: () async {
+            fgDirectSyncCalls += 1;
+          },
+          scheduleBackgroundedAppCloudSync: () {
+            scheduledDebouncedCalls += 1;
+          },
+        ),
         strings: HomeWidgetStrings.fromLocale(const Locale('en')),
         isBackground: false,
         isAppForeground: false,
-        runCloudSync: () async {
-          fgDirectSyncCalls += 1;
-        },
-        scheduleBackgroundedAppCloudSync: () {
-          scheduledDebouncedCalls += 1;
-        },
       ).process();
       expect(fgDirectSyncCalls, 0);
       expect(scheduledDebouncedCalls, 1);

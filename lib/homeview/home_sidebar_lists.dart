@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/state/todo_provider.dart';
@@ -8,32 +9,31 @@ import '../theme/todo_theme.dart';
 import 'groups/home_group_entry_tile.dart';
 import 'home_list_tile.dart';
 import '../data/ordering/list_ordering.dart';
-import 'home_view_presenter.dart';
 import '../ui/list_icons.dart';
 
 /// Scrollable smart lists and reorderable custom lists/groups in [HomeViewScreen].
-class HomeSidebarListsView extends StatelessWidget {
+class HomeSidebarListsView extends ConsumerWidget {
   const HomeSidebarListsView({
     super.key,
-    required this.state,
-    required this.presenter,
+    required this.selectedListId,
     required this.smartLists,
     required this.orderedCustomLists,
     required this.orderedEntries,
+    required this.activeCounts,
     required this.isSidebar,
     required this.onSelectList,
   });
 
-  final TodoState state;
-  final HomeViewPresenter presenter;
+  final String selectedListId;
   final List<TodoList> smartLists;
   final List<TodoList> orderedCustomLists;
   final List<HomeSidebarEntry> orderedEntries;
+  final Map<String, int> activeCounts;
   final bool isSidebar;
   final void Function(TodoList list) onSelectList;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
 
@@ -49,8 +49,8 @@ class HomeSidebarListsView extends StatelessWidget {
                 list,
                 brightness: theme.brightness,
               ),
-              count: state.activeCountForList(list),
-              isSelected: isSidebar && state.selectedListId == list.id,
+              count: activeCounts[list.id] ?? 0,
+              isSelected: isSidebar && selectedListId == list.id,
               onTap: () => onSelectList(list),
             );
           }, childCount: smartLists.length),
@@ -70,7 +70,8 @@ class HomeSidebarListsView extends StatelessWidget {
               borderRadius: BorderRadius.circular(6),
               child: child,
             ),
-            onReorderItem: (oldIndex, newIndex) => presenter
+            onReorderItem: (oldIndex, newIndex) => ref
+                .read(todoProvider.notifier)
                 .reorderTopLevelEntries(orderedEntries, oldIndex, newIndex),
             itemBuilder: (context, index) {
               final entry = orderedEntries[index];
@@ -87,8 +88,8 @@ class HomeSidebarListsView extends StatelessWidget {
                         list,
                         brightness: theme.brightness,
                       ),
-                      count: state.activeCountForList(list),
-                      isSelected: isSidebar && state.selectedListId == list.id,
+                      count: activeCounts[list.id] ?? 0,
+                      isSelected: isSidebar && selectedListId == list.id,
                       onTap: () => onSelectList(list),
                     ),
                   ),
@@ -99,21 +100,23 @@ class HomeSidebarListsView extends StatelessWidget {
                     group: group,
                     memberLists: memberLists,
                     orderedCustomLists: orderedCustomLists,
-                    state: state,
+                    selectedListId: selectedListId,
+                    activeCounts: activeCounts,
                     isSidebar: isSidebar,
-                    onToggleExpanded: () =>
-                        presenter.toggleGroupExpanded(group.id),
-                    onSetGroupLists: (ids) =>
-                        presenter.setGroupLists(group.id, ids),
-                    onRenameGroup: (title) =>
-                        presenter.renameGroup(group.id, title),
-                    onDeleteGroup: () => presenter.deleteGroup(group.id),
-                    onReorderGroupLists: (o, n) => presenter.reorderGroupLists(
-                      group.id,
-                      memberLists,
-                      o,
-                      n,
-                    ),
+                    onToggleExpanded: () => ref
+                        .read(todoProvider.notifier)
+                        .toggleGroupExpanded(group.id),
+                    onSetGroupLists: (ids) => ref
+                        .read(todoProvider.notifier)
+                        .setGroupLists(group.id, ids),
+                    onRenameGroup: (title) => ref
+                        .read(todoProvider.notifier)
+                        .renameGroup(group.id, title),
+                    onDeleteGroup: () =>
+                        ref.read(todoProvider.notifier).deleteGroup(group.id),
+                    onReorderGroupLists: (o, n) => ref
+                        .read(todoProvider.notifier)
+                        .reorderGroupLists(group.id, memberLists, o, n),
                     onSelectList: onSelectList,
                   ),
               };

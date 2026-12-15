@@ -3,9 +3,12 @@ import 'dart:io';
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../core/utils.dart';
+
+part 'custom_background_service.g.dart';
 
 /// Maximum allowed size for a custom background image (25 MB), matching the
 /// original app's limit.
@@ -112,4 +115,9 @@ class CustomBackgroundService {
       // Best-effort cleanup; ignore if the file was already removed.
     }
   }
+}
+
+@Riverpod(keepAlive: true)
+CustomBackgroundService customBackgroundService(Ref ref) {
+  return CustomBackgroundService();
 }

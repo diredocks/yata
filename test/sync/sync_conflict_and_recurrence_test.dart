@@ -2,14 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yata/core/error/app_error.dart';
 import 'package:yata/data/state/todo_provider.dart';
-import 'package:yata/detailview/detail_view_presenter.dart';
 import 'package:yata/models/task_item.dart';
 import 'package:yata/models/todo_list.dart';
 import 'package:yata/sync/microsoft/microsoft_todo_api.dart';
 import 'package:yata/sync/sync_dispatcher.dart';
 import 'package:yata/sync/sync_provider.dart';
 import 'package:yata/sync/text_merge.dart';
-import 'package:yata/tasksview/tasks_view_presenter.dart';
 
 import '../helpers/microsoft_sync_fakes.dart';
 
@@ -412,7 +410,7 @@ void main() {
       );
 
       h.container
-          .read(tasksViewPresenterProvider)
+          .read(todoProvider.notifier)
           .setTaskCompleted('t_rec', completed: true);
 
       expect(h.container.read(todoProvider).tasks.length, 1);
@@ -491,7 +489,7 @@ void main() {
       expect(task.rawRecurrence?['Interval'], 2);
       expect(task.rawRecurrence?['WeekDays'], ['Monday', 'Wednesday']);
 
-      final detail = h.container.read(detailViewPresenterProvider);
+      final detail = h.container.read(todoProvider.notifier);
       detail.updateTaskTitle(task.id, 'Biweekly Sync Updated');
       await h.container.read(syncProvider.notifier).syncNow();
       expect(capturedPatches.last.keys.toSet(), {'Subject'});
@@ -636,13 +634,13 @@ void main() {
       );
 
       h.container
-          .read(detailViewPresenterProvider)
+          .read(todoProvider.notifier)
           .updateTaskNote('t_note', 'Line 1\nLine 2\nLine 3 (local)');
       h.container
-          .read(tasksViewPresenterProvider)
+          .read(todoProvider.notifier)
           .setTaskCompleted('t_adv', completed: true);
       h.container
-          .read(detailViewPresenterProvider)
+          .read(todoProvider.notifier)
           .toggleStepCompleted('t_steps', 's_2');
 
       await h.container.read(syncProvider.notifier).syncNow();
@@ -676,7 +674,7 @@ void main() {
 
       patchedSteps.clear();
       h.container
-          .read(detailViewPresenterProvider)
+          .read(todoProvider.notifier)
           .updateTaskTitle('t_steps', 'Multi Step Task Renamed');
       await h.container.read(syncProvider.notifier).syncNow();
       expect(retriedStepsTaskPatch?.keys.toSet(), {'Subject'});
@@ -797,10 +795,10 @@ void main() {
       );
 
       h.container
-          .read(tasksViewPresenterProvider)
+          .read(todoProvider.notifier)
           .addTask(targetListId: 'tasks', title: 'Created After 409');
       h.container
-          .read(detailViewPresenterProvider)
+          .read(todoProvider.notifier)
           .updateTaskNote('t_patch_multi', 'Line 1\nLine 2 (local)');
 
       await h.container.read(syncProvider.notifier).syncNow();

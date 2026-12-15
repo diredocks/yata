@@ -1,38 +1,47 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import 'account_profile_refresher.dart';
 import '../data/account/account_provider.dart';
+import '../data/state/outbox_mutation_version_provider.dart';
 import '../data/state/todo_provider.dart';
+import '../data/state/todo_settings_provider.dart';
 import '../models/account.dart';
+import 'account_profile_refresher.dart';
 import 'background_sync_bridge.dart';
 import 'sync_coordinator.dart';
 import 'sync_dispatcher.dart';
 
 export 'sync_coordinator.dart' show SyncState, SyncStatus;
 
+part 'sync_provider.g.dart';
+
 /// Allows tests to disable background realtime long-polling streams.
-final realtimeSyncEnabledProvider = Provider<bool>((ref) => true);
+@Riverpod(keepAlive: true)
+bool realtimeSyncEnabled(Ref ref) => true;
 
 /// Allows tests to disable foreground periodic sync timers.
-final periodicSyncEnabledProvider = Provider<bool>((ref) => true);
+@Riverpod(keepAlive: true)
+bool periodicSyncEnabled(Ref ref) => true;
 
 /// Allows tests to disable automatic cold-start sync on shell mount.
-final startupSyncEnabledProvider = Provider<bool>((ref) => true);
+@Riverpod(keepAlive: true)
+bool startupSyncEnabled(Ref ref) => true;
 
 /// Thin Riverpod bridge around [SyncCoordinator].
-class SyncNotifier extends Notifier<SyncState> {
-  SyncCoordinator? _coordinator;
-  bool _disposed = false;
+@Riverpod(keepAlive: true)
+class SyncNotifier extends _$SyncNotifier {
+  late SyncCoordinator _coordinator;
 
-  SyncCoordinator _ensureCoordinator() {
-    return _coordinator ??= SyncCoordinator(
+  SyncCoordinator _createCoordinator() {
+    return SyncCoordinator(
       host: SyncHost(
         readActiveAccount: () {
           final active = ref.read(accountProvider).activeAccount;
           return active is MicrosoftAccount ? active : null;
         },
         readTodoState: () => ref.read(todoProvider),
-        readRepository: () => ref.read(todoProvider.notifier).repository,
+        readTodoSettings: () => ref.read(todoSettingsProvider),
+        readRepository: () => ref.read(todoRepositoryProvider),
         nextId: (prefix) => ref.read(todoProvider.notifier).nextId(prefix),
         readTodoApi: () => ref.read(microsoftTodoApiProvider),
         readBackgroundScheduler: () =>
@@ -64,14 +73,14 @@ class SyncNotifier extends Notifier<SyncState> {
               authClient: ref.read(microsoftAuthClientProvider),
               tokenStorage: ref.read(authTokenStorageProvider),
               account: active,
-              isDisposed: () => _disposed,
+              isDisposed: () => !ref.mounted,
               onProfileUpdated: ref
                   .read(accountProvider.notifier)
                   .updateMicrosoftProfile,
             ),
         onBackgroundDbReloaded: () => ref.invalidate(todoProvider),
         onStateChanged: (next) {
-          if (!_disposed) state = next;
+          if (ref.mounted) state = next;
         },
       ),
     );
@@ -79,61 +88,54 @@ class SyncNotifier extends Notifier<SyncState> {
 
   @override
   SyncState build() {
-    _disposed = false;
-    final coordinator = _ensureCoordinator();
-    ref.onDispose(() {
-      _disposed = true;
-      coordinator.dispose();
-    });
+    final coordinator = _createCoordinator();
+    _coordinator = coordinator;
+    ref.onDispose(coordinator.dispose);
 
-    final accountIdentity = ref.watch(
-      accountProvider.select(
-        (s) => (
-          id: s.activeAccount?.id,
-          isMicrosoft: s.activeAccount is MicrosoftAccount,
-        ),
-      ),
+    final realtimeEnabled = ref.watch(realtimeSyncEnabledProvider);
+    final periodicEnabled = ref.watch(periodicSyncEnabledProvider);
+    final sessionIdentity = ref.watch(
+      accountProvider.select((s) {
+        final active = s.activeAccount;
+        return active is MicrosoftAccount
+            ? (id: active.id, microsoftUserId: active.microsoftUserId)
+            : null;
+      }),
     );
-    final activeAccount = ref.read(accountProvider).activeAccount;
+    final liveActive = ref.read(accountProvider).activeAccount;
+    final microsoftAccount =
+        sessionIdentity != null && liveActive is MicrosoftAccount
+        ? liveActive
+        : null;
 
-    ref.listen<int>(todoProvider.select((s) => s.mutationVersion), (
-      prev,
-      next,
-    ) {
+    ref.listen<int>(outboxMutationVersionProvider, (prev, next) {
       if (prev != null && next > prev) {
         schedulePush();
       }
     });
 
-    final microsoftAccount =
-        accountIdentity.isMicrosoft && activeAccount is MicrosoftAccount
-        ? activeAccount
-        : null;
-
     return coordinator.configureSession(
       activeAccount: microsoftAccount,
-      realtimeEnabled:
-          microsoftAccount != null && ref.watch(realtimeSyncEnabledProvider),
-      periodicEnabled:
-          microsoftAccount != null && ref.watch(periodicSyncEnabledProvider),
+      realtimeEnabled: microsoftAccount != null && realtimeEnabled,
+      periodicEnabled: microsoftAccount != null && periodicEnabled,
     );
   }
 
-  void onAppPaused() => _ensureCoordinator().onAppPaused();
+  void onAppPaused() => _coordinator.onAppPaused();
 
-  void onAppResumed() => _ensureCoordinator().onAppResumed();
+  void onAppResumed() => _coordinator.onAppResumed();
 
   Future<void> refresh({SyncReason reason = SyncReason.manual}) =>
-      _ensureCoordinator().refresh(reason: reason);
+      _coordinator.refresh(reason: reason);
 
   void syncOnSessionStart({bool accountChanged = false}) =>
-      _ensureCoordinator().syncOnSessionStart(accountChanged: accountChanged);
+      _coordinator.syncOnSessionStart(accountChanged: accountChanged);
 
   void scheduleDebouncedSync({
     Duration delay = SyncCoordinator.debounceDuration,
     bool forceFullSync = false,
     SyncReason reason = SyncReason.debounced,
-  }) => _ensureCoordinator().scheduleDebouncedSync(
+  }) => _coordinator.scheduleDebouncedSync(
     delay: delay,
     forceFullSync: forceFullSync,
     reason: reason,
@@ -142,22 +144,15 @@ class SyncNotifier extends Notifier<SyncState> {
   void schedulePull(
     PullCommand command, {
     Duration delay = SyncCoordinator.debounceDuration,
-  }) => _ensureCoordinator().schedulePull(command, delay: delay);
+  }) => _coordinator.schedulePull(command, delay: delay);
 
   void schedulePush({
     Duration delay = SyncCoordinator.mutationDebounceDuration,
     SyncReason reason = SyncReason.localMutation,
-  }) => _ensureCoordinator().schedulePush(delay: delay, reason: reason);
+  }) => _coordinator.schedulePush(delay: delay, reason: reason);
 
   Future<void> syncNow({
     bool forceFullSync = false,
     SyncReason reason = SyncReason.manual,
-  }) => _ensureCoordinator().syncNow(
-    forceFullSync: forceFullSync,
-    reason: reason,
-  );
+  }) => _coordinator.syncNow(forceFullSync: forceFullSync, reason: reason);
 }
-
-final syncProvider = NotifierProvider<SyncNotifier, SyncState>(
-  SyncNotifier.new,
-);

@@ -38,7 +38,7 @@ class ManageAccountsScreen extends ConsumerWidget {
       ),
     );
 
-    if (confirmed != true) return;
+    if (confirmed != true || !context.mounted) return;
     await ref.read(accountProvider.notifier).signOut(account.id);
     if (!context.mounted) return;
     if (ref.read(accountProvider).accounts.isEmpty) {

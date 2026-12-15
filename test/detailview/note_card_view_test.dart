@@ -6,7 +6,6 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yata/data/state/todo_provider.dart';
-import 'package:yata/detailview/detail_view_presenter.dart';
 import 'package:yata/detailview/note/note_card_view.dart';
 import 'package:yata/ui/widgets/task_pickers.dart';
 import 'package:yata/l10n/app_localizations.dart';
@@ -18,7 +17,6 @@ import 'package:yata/sync/microsoft/microsoft_todo_models.dart';
 import 'package:yata/sync/microsoft/substrate_sync_mappers.dart';
 import 'package:yata/ui/widgets/task_list_tile.dart';
 import 'package:yata/ui/task_grouping.dart';
-import 'package:yata/tasksview/tasks_view_presenter.dart';
 import 'package:yata/theme/todo_theme.dart';
 import 'package:yata/homewidget/home_widget_service.dart';
 import 'package:yata/data/preferences.dart';
@@ -524,16 +522,14 @@ void main() {
     test('local mutations store UTC instants and recurring tasks keep local reminder wall-clock time', () async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
-      final container = ProviderContainer(
+      final container = ProviderContainer.test(
         overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
       );
-      addTearDown(container.dispose);
 
-      final tasksPresenter = container.read(tasksViewPresenterProvider);
-      final detailPresenter = container.read(detailViewPresenterProvider);
+      final todoNotifier = container.read(todoProvider.notifier);
 
       final localReminder = DateTime(2026, 11, 24, 9, 30);
-      tasksPresenter.addTask(
+      todoNotifier.addTask(
         title: 'Daily standup',
         targetListId: 'tasks',
         dueDate: DateTime(2026, 11, 24),
@@ -547,18 +543,18 @@ void main() {
       expect(task.reminderAt!.isUtc, isTrue);
       expect(task.reminderAt, localReminder.toUtc());
 
-      detailPresenter.updateTaskNote(task.id, 'Updated note');
+      todoNotifier.updateTaskNote(task.id, 'Updated note');
       task = container.read(todoProvider).tasks.single;
       expect(task.noteUpdatedAt, isNotNull);
       expect(task.noteUpdatedAt!.isUtc, isTrue);
 
       final customLocalReminder = DateTime(2026, 11, 24, 21, 15);
-      detailPresenter.setTaskReminder(task.id, customLocalReminder);
+      todoNotifier.setTaskReminder(task.id, customLocalReminder);
       task = container.read(todoProvider).tasks.single;
       expect(task.reminderAt!.isUtc, isTrue);
       expect(task.reminderAt, customLocalReminder.toUtc());
 
-      tasksPresenter.setTaskCompleted(task.id, completed: true);
+      todoNotifier.setTaskCompleted(task.id, completed: true);
       final tasks = container.read(todoProvider).tasks;
       final completed = tasks.firstWhere((t) => t.isCompleted);
       final next = tasks.firstWhere((t) => !t.isCompleted);
@@ -660,13 +656,16 @@ void main() {
         reminderAt: tomorrowEarlyLocal.toUtc(),
       );
 
-      final todayFiltered = TodoState(
-        lists: defaultSmartLists(),
-        groups: const [],
-        tasks: [todayTask, tomorrowTask],
-        selectedListId: plannedList.id,
-        plannedDueDateFilter: PlannedDueDateFilter.today,
-      ).tasksForList(plannedList);
+      final todayFiltered =
+          TodoState(
+            lists: defaultSmartLists(),
+            groups: const [],
+            tasks: [todayTask, tomorrowTask],
+            selectedListId: plannedList.id,
+          ).tasksForList(
+            plannedList,
+            plannedDueDateFilter: PlannedDueDateFilter.today,
+          );
       expect(todayFiltered.map((t) => t.id), ['today_utc_rem']);
 
       final grouped = groupPlannedTasks(

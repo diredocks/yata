@@ -4,10 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yata/data/state/todo_provider.dart';
+import 'package:yata/data/state/todo_settings_provider.dart';
 import 'package:yata/main.dart';
 import 'package:yata/models/todo_list.dart';
-import 'package:yata/settings/settings_presenter.dart';
-import 'package:yata/tasksview/tasks_view_presenter.dart';
 import 'package:yata/data/preferences.dart';
 
 void main() {
@@ -37,11 +36,11 @@ void main() {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(YataApp)),
       );
-      container.read(settingsPresenterProvider).setThemeMode(ThemeMode.light);
-      container.read(settingsPresenterProvider).setUseDynamicColor(false);
       container
-          .read(tasksViewPresenterProvider)
-          .addTask(title: 'Status bar task');
+          .read(todoSettingsProvider.notifier)
+          .setThemeMode(ThemeMode.light);
+      container.read(todoSettingsProvider.notifier).setUseDynamicColor(false);
+      container.read(todoProvider.notifier).addTask(title: 'Status bar task');
       await tester.pumpAndSettle();
 
       // HomeViewScreen (light surface) -> dark status bar icons.
@@ -63,7 +62,7 @@ void main() {
       // Switch to light pastel color (lightBlue) -> dark status bar icons.
       final listId = container.read(todoProvider).selectedListId;
       container
-          .read(tasksViewPresenterProvider)
+          .read(todoProvider.notifier)
           .changeListTheme(listId, ListThemeColor.lightBlue);
       await tester.pumpAndSettle();
       expect(SystemChrome.latestStyle?.statusBarColor, Colors.transparent);
@@ -74,7 +73,7 @@ void main() {
 
       // Switch to dark/saturated color (blue) -> light status bar icons.
       container
-          .read(tasksViewPresenterProvider)
+          .read(todoProvider.notifier)
           .changeListTheme(listId, ListThemeColor.blue);
       await tester.pumpAndSettle();
       expect(SystemChrome.latestStyle?.statusBarColor, Colors.transparent);
@@ -85,7 +84,7 @@ void main() {
 
       // Switch to light pastel color (lightRose) -> dark status bar icons.
       container
-          .read(tasksViewPresenterProvider)
+          .read(todoProvider.notifier)
           .changeListTheme(listId, ListThemeColor.lightRose);
       await tester.pumpAndSettle();
       expect(
@@ -95,7 +94,7 @@ void main() {
 
       // Switch to photo theme -> light status bar icons.
       container
-          .read(tasksViewPresenterProvider)
+          .read(todoProvider.notifier)
           .changeListTheme(
             listId,
             ListThemeColor.blue,
@@ -128,7 +127,9 @@ void main() {
       );
 
       // Switch to dark mode while on DetailViewScreen -> light status bar icons.
-      container.read(settingsPresenterProvider).setThemeMode(ThemeMode.dark);
+      container
+          .read(todoSettingsProvider.notifier)
+          .setThemeMode(ThemeMode.dark);
       await tester.pumpAndSettle();
       expect(
         SystemChrome.latestStyle?.statusBarIconBrightness,

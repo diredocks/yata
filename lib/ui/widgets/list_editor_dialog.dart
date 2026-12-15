@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../data/state/todo_provider.dart';
+import '../../data/state/todo_settings_provider.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/todo_list.dart';
 import '../../data/lists/custom_background_service.dart';
@@ -265,7 +265,7 @@ class _EditListDialogState extends ConsumerState<_EditListDialog> {
                 selectedPhoto: _selectedPhoto,
                 selectedCustomBackgroundPath: _selectedCustomBackgroundPath,
                 customBackgrounds: ref.watch(
-                  todoProvider.select((s) => s.customBackgrounds),
+                  todoSettingsProvider.select((s) => s.customBackgrounds),
                 ),
                 onSelectTheme: (color, photo, customPath) => setState(() {
                   _selectedColor = color;

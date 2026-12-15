@@ -2,13 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yata/core/error/app_error.dart';
 import 'package:yata/data/state/todo_provider.dart';
-import 'package:yata/detailview/detail_view_presenter.dart';
 import 'package:yata/data/ordering/list_ordering.dart';
-import 'package:yata/homeview/home_view_presenter.dart';
 import 'package:yata/sync/microsoft/microsoft_todo_api.dart';
 import 'package:yata/sync/sync_provider.dart';
 import 'package:yata/sync/microsoft/todo_wire_codecs.dart';
-import 'package:yata/tasksview/tasks_view_presenter.dart';
 
 import '../helpers/microsoft_sync_fakes.dart';
 
@@ -99,7 +96,7 @@ void main() {
 
       await h.container.read(syncProvider.notifier).syncNow();
 
-      final homePresenter = h.container.read(homeViewPresenterProvider);
+      final homePresenter = h.container.read(todoProvider.notifier);
       var state = h.container.read(todoProvider);
       var entries = buildOrderedHomeSidebarEntries(
         groups: state.groups,
@@ -287,8 +284,8 @@ void main() {
 
       await h.container.read(syncProvider.notifier).syncNow();
 
-      final presenter = h.container.read(tasksViewPresenterProvider);
-      final detailPresenter = h.container.read(detailViewPresenterProvider);
+      final presenter = h.container.read(todoProvider.notifier);
+      final detailPresenter = h.container.read(todoProvider.notifier);
 
       // 1) Wide-gap single move in Tasks (rt-w1 from index 0 to index 1)
       h.container.read(todoProvider.notifier).selectList('tasks');

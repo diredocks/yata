@@ -6,7 +6,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yata/data/state/todo_provider.dart';
 import 'package:yata/main.dart';
 import 'package:yata/models/todo_list.dart';
-import 'package:yata/tasksview/tasks_view_presenter.dart';
 import 'package:yata/data/preferences.dart';
 
 void main() {
@@ -32,7 +31,7 @@ void main() {
     final container = ProviderScope.containerOf(
       tester.element(find.byType(YataApp)),
     );
-    final presenter = container.read(tasksViewPresenterProvider);
+    final presenter = container.read(todoProvider.notifier);
     presenter.addTask(title: 'First task');
     presenter.addTask(title: 'Second task');
     presenter.addTask(title: 'Third task');
@@ -160,7 +159,7 @@ void main() {
     'Non-default sort disables drag reordering and long-press enters multi-select',
     (WidgetTester tester) async {
       final container = await pumpAppWithTasks(tester);
-      final presenter = container.read(tasksViewPresenterProvider);
+      final presenter = container.read(todoProvider.notifier);
       presenter.setListSortOption(
         container.read(todoProvider).selectedListId,
         TaskSortOption.alphabetical,
@@ -195,7 +194,7 @@ void main() {
     'Header photo image keeps full-screen height across browsing, multi-select, and reorder modes',
     (WidgetTester tester) async {
       final container = await pumpAppWithTasks(tester);
-      final presenter = container.read(tasksViewPresenterProvider);
+      final presenter = container.read(todoProvider.notifier);
       presenter.changeListTheme(
         container.read(todoProvider).selectedListId,
         ListThemeColor.blue,

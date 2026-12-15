@@ -5,14 +5,17 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../core/logging/app_logger.dart';
 import 'reminder_schedule.dart';
-import '../data/state/todo_provider.dart';
+import '../data/state/todo_settings_state.dart';
+import '../data/state/todo_state.dart';
 import '../l10n/app_localizations.dart';
 import '../core/utils.dart';
+
+part 'notification_service.g.dart';
 
 final _log = appLogFor('NotificationTransport');
 
@@ -70,6 +73,33 @@ class NotificationStrings {
   final String quickAddTitle;
   final String quickAddBody;
   final String defaultTasksListName;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is NotificationStrings &&
+          completeActionLabel == other.completeActionLabel &&
+          snoozeActionLabel == other.snoozeActionLabel &&
+          dueTodaySingleTitle == other.dueTodaySingleTitle &&
+          dueTodayMultipleTitle == other.dueTodayMultipleTitle &&
+          routineTitle == other.routineTitle &&
+          routineBody == other.routineBody &&
+          quickAddTitle == other.quickAddTitle &&
+          quickAddBody == other.quickAddBody &&
+          defaultTasksListName == other.defaultTasksListName;
+
+  @override
+  int get hashCode => Object.hash(
+    completeActionLabel,
+    snoozeActionLabel,
+    dueTodaySingleTitle,
+    dueTodayMultipleTitle,
+    routineTitle,
+    routineBody,
+    quickAddTitle,
+    quickAddBody,
+    defaultTasksListName,
+  );
 }
 
 @immutable
@@ -551,6 +581,7 @@ class NotificationService {
 
   Future<void> syncWithState(
     TodoState state, {
+    TodoSettingsState settings = const TodoSettingsState(),
     required NotificationStrings strings,
   }) async {
     await ensureInitialized();
@@ -559,7 +590,7 @@ class NotificationService {
 
     // 1. Task reminder notifications.
     final nextTaskIds = <int>{};
-    if (state.remindersEnabled) {
+    if (settings.remindersEnabled) {
       for (final task in state.tasks) {
         final reminderAt = task.reminderAt;
         if (task.isCompleted ||
@@ -597,9 +628,9 @@ class NotificationService {
             channelId: 'reminders',
             channelName: 'Task Reminders',
             payload: payload,
-            ongoing: state.pinReminders,
+            ongoing: settings.pinReminders,
             highPriority: true,
-            exactAlarm: state.accurateReminders,
+            exactAlarm: settings.accurateReminders,
             actions: actions,
           );
         } else {
@@ -615,7 +646,7 @@ class NotificationService {
                   channelId: 'reminders',
                   channelName: 'Task Reminders',
                   payload: payload,
-                  ongoing: state.pinReminders,
+                  ongoing: settings.pinReminders,
                   highPriority: true,
                   actions: actions,
                 ),
@@ -643,10 +674,10 @@ class NotificationService {
         })
         .toList(growable: false);
 
-    if (state.dueTodayNotificationsEnabled && dueTodayTasks.isNotEmpty) {
+    if (settings.dueTodayNotificationsEnabled && dueTodayTasks.isNotEmpty) {
       final target = nextDailyOccurrence(
-        state.dueTodayNotificationHour,
-        state.dueTodayNotificationMinute,
+        settings.dueTodayNotificationHour,
+        settings.dueTodayNotificationMinute,
         now,
       );
       final title = dueTodayTasks.length == 1
@@ -691,10 +722,10 @@ class NotificationService {
     }
 
     // 3. Plan Your Day (Routine) daily/weekly notification.
-    final selectedDays = state.routineNotificationDays
+    final selectedDays = settings.routineNotificationDays
         .where((d) => d >= DateTime.monday && d <= DateTime.sunday)
         .toSet();
-    if (state.routineNotificationEnabled && selectedDays.isNotEmpty) {
+    if (settings.routineNotificationEnabled && selectedDays.isNotEmpty) {
       final payload = jsonEncode({'type': 'routine'});
       if (_transport.supportsZonedSchedule) {
         if (selectedDays.length == 7) {
@@ -702,8 +733,8 @@ class NotificationService {
             await _transport.cancel(routineWeekdayBaseId + d);
           }
           final target = nextDailyOccurrence(
-            state.routineNotificationHour,
-            state.routineNotificationMinute,
+            settings.routineNotificationHour,
+            settings.routineNotificationMinute,
             now,
           );
           await _transport.schedule(
@@ -724,8 +755,8 @@ class NotificationService {
             if (selectedDays.contains(d)) {
               final target = nextWeeklyOccurrence(
                 d,
-                state.routineNotificationHour,
-                state.routineNotificationMinute,
+                settings.routineNotificationHour,
+                settings.routineNotificationMinute,
                 now,
               );
               await _transport.schedule(
@@ -749,8 +780,8 @@ class NotificationService {
         for (final d in selectedDays) {
           final candidate = nextWeeklyOccurrence(
             d,
-            state.routineNotificationHour,
-            state.routineNotificationMinute,
+            settings.routineNotificationHour,
+            settings.routineNotificationMinute,
             now,
           );
           if (nextTarget == null || candidate.isBefore(nextTarget)) {
@@ -785,7 +816,7 @@ class NotificationService {
     }
 
     // 4. Quick Add persistent notification.
-    if (state.quickAddNotificationEnabled) {
+    if (settings.quickAddNotificationEnabled) {
       if (!_quickAddShown) {
         _quickAddShown = true;
         await _transport.show(
@@ -814,8 +845,9 @@ class NotificationService {
   }
 }
 
-final notificationServiceProvider = Provider<NotificationService>((ref) {
+@Riverpod(keepAlive: true)
+NotificationService notificationService(Ref ref) {
   final service = NotificationService();
   ref.onDispose(service.dispose);
   return service;
-});
+}

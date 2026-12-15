@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../data/state/todo_provider.dart';
 import '../l10n/app_localizations.dart';
 import '../models/task_item.dart';
 import '../models/todo_list.dart';
@@ -18,8 +17,12 @@ import 'tasks_view_widgets.dart';
 class TasksSliverBuilder {
   const TasksSliverBuilder({
     required this.l10n,
-    required this.state,
+    required this.lists,
     required this.currentList,
+    required this.selectedTaskId,
+    required this.isCompletedExpanded,
+    required this.plannedGroupOption,
+    required this.startOfWeek,
     required this.accentColor,
     required this.headerFg,
     required this.isDark,
@@ -46,8 +49,12 @@ class TasksSliverBuilder {
   });
 
   final AppLocalizations l10n;
-  final TodoState state;
+  final List<TodoList> lists;
   final TodoList currentList;
+  final String? selectedTaskId;
+  final bool isCompletedExpanded;
+  final PlannedGroupOption plannedGroupOption;
+  final WeekStart startOfWeek;
   final Color accentColor;
   final Color headerFg;
   final bool isDark;
@@ -82,7 +89,7 @@ class TasksSliverBuilder {
 
   String? _originListNameFor(TaskItem task, {bool force = false}) {
     if (!force && !_showOriginList) return null;
-    return resolveOriginListName(l10n, state.lists, task.listId);
+    return resolveOriginListName(l10n, lists, task.listId);
   }
 
   /// Returns all slivers for [activeTasks] and [completedTasks].
@@ -121,7 +128,7 @@ class TasksSliverBuilder {
     final isDefaultOrder =
         currentList.sortOption == TaskSortOption.defaultOrder;
     if (currentList.smartType == SmartListType.planned && isDefaultOrder) {
-      return switch (state.plannedGroupOption) {
+      return switch (plannedGroupOption) {
         PlannedGroupOption.byDueDate => _buildPlannedBucketSlivers(activeTasks),
         PlannedGroupOption.byList => _buildListBucketSlivers(activeTasks),
         PlannedGroupOption.ungroup => [_buildFlatTaskSliver(activeTasks)],
@@ -162,7 +169,7 @@ class TasksSliverBuilder {
         listName: originListName,
         showMyDayBadge: showMyDayBadge,
         accentColor: accentColor,
-        isSelected: state.selectedTaskId == task.id,
+        isSelected: selectedTaskId == task.id,
         isMultiSelecting: isMultiSelecting,
         isMultiSelected: selectedIds.contains(task.id),
         onTap: () {
@@ -202,7 +209,7 @@ class TasksSliverBuilder {
   }
 
   List<Widget> _buildPlannedBucketSlivers(List<TaskItem> activeTasks) {
-    final groups = groupPlannedTasks(activeTasks, state.startOfWeek);
+    final groups = groupPlannedTasks(activeTasks, startOfWeek);
     return [
       for (final group in groups) ...[
         SliverToBoxAdapter(
@@ -232,7 +239,7 @@ class TasksSliverBuilder {
   }
 
   List<Widget> _buildListBucketSlivers(List<TaskItem> activeTasks) {
-    final groups = groupTasksByList(l10n, activeTasks, state.lists);
+    final groups = groupTasksByList(l10n, activeTasks, lists);
     return [
       for (final group in groups) ...[
         SliverToBoxAdapter(
@@ -327,7 +334,7 @@ class TasksSliverBuilder {
 
   List<Widget> _buildCompletedBucketSlivers(List<TaskItem> completedTasks) {
     final hasCompleted = completedTasks.isNotEmpty;
-    final completedExpanded = state.isCompletedExpanded(currentList.id);
+    final completedExpanded = isCompletedExpanded;
     final showItems = hasCompleted && completedExpanded;
     return [
       SliverToBoxAdapter(

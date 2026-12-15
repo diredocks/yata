@@ -1,40 +1,207 @@
-import 'package:collection/collection.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+part of 'todo_provider.dart';
 
-import '../data/ordering/order_date_time.dart';
-import '../data/state/todo_provider.dart';
-import '../data/tasks/task_mutations.dart';
-import '../data/ordering/list_ordering.dart';
-import '../models/task_item.dart';
-import '../models/todo_list.dart';
-import '../core/utils.dart';
+extension TodoNotifierTasksX on TodoNotifier {
+  void addTask({
+    required String title,
+    String? targetListId,
+    bool isInMyDay = false,
+    bool isImportant = false,
+    DateTime? dueDate,
+    DateTime? reminderAt,
+    RecurrenceType recurrence = RecurrenceType.none,
+    Map<String, dynamic>? rawRecurrence,
+  }) {
+    final trimmed = title.trim();
+    if (trimmed.isEmpty) return;
 
-/// Presenter for `tasksview/TasksViewFragment`, matching `tasksview/TasksViewPresenter`.
-class TasksViewPresenter {
-  TasksViewPresenter(this._ref);
+    final settings = _settingsState;
+    final currentList = _state.selectedList;
+    final resolvedListId =
+        targetListId ?? (currentList.isSmartList ? 'tasks' : currentList.id);
 
-  final Ref _ref;
-
-  TodoNotifier get _store => _ref.read(todoProvider.notifier);
-  TodoState get _state => _ref.read(todoProvider);
-
-  void selectTask(String? taskId) {
-    _store.selectTask(taskId);
-  }
-
-  void setPlannedDueDateFilter(PlannedDueDateFilter filter) {
-    if (_state.plannedDueDateFilter == filter) return;
-    _store.mutateSetting(
-      _state.copyWith(plannedDueDateFilter: filter),
-      persistLocal: () => _store.settings.savePlannedDueDateFilter(filter),
+    final now = DateTime.now();
+    final effectiveDueDate =
+        dueDate ??
+        (currentList.smartType == SmartListType.planned ? now : null);
+    final committedToMyDay =
+        isInMyDay || currentList.smartType == SmartListType.myDay;
+    final orderDateTime = computeNewOrderDateTime(
+      existingOrders: _state.tasks
+          .where((t) => t.listId == resolvedListId)
+          .map((t) => t.orderDateTime),
+      addToTop: settings.addNewTasksOnTop,
+      fallbackNow: now,
     );
+    final committedOrder = committedToMyDay
+        ? computeNewOrderDateTime(
+            existingOrders: _state.tasks
+                .where((t) => t.isInMyDay)
+                .map((t) => t.committedOrder),
+            addToTop: settings.addNewTasksOnTop,
+            fallbackNow: now,
+          )
+        : null;
+    final newTask = syncMyDayFlag(
+      TaskItem(
+        id: nextId('task'),
+        listId: resolvedListId,
+        title: trimmed,
+        createdAt: now.toUtc(),
+        isInMyDay: committedToMyDay,
+        myDayDate: committedToMyDay ? now : null,
+        orderDateTime: orderDateTime,
+        committedOrder: committedOrder,
+        isImportant:
+            isImportant || currentList.smartType == SmartListType.important,
+        dueDate: effectiveDueDate,
+        reminderAt: reminderAt?.toUtc(),
+        recurrence: recurrence,
+        rawRecurrence: normalizeRawRecurrence(rawRecurrence),
+      ),
+      now: now,
+      showDueTodayInMyDay: settings.showDueTodayInMyDay,
+    );
+
+    insertTask(newTask, addToTop: settings.addNewTasksOnTop);
   }
 
-  void setPlannedGroupOption(PlannedGroupOption option) {
-    if (_state.plannedGroupOption == option) return;
-    _store.mutateSetting(
-      _state.copyWith(plannedGroupOption: option),
-      persistLocal: () => _store.settings.savePlannedGroupOption(option),
+  void toggleTaskCompleted(String taskId) {
+    final target = _state.tasks.firstWhereOrNull((t) => t.id == taskId);
+    if (target == null) return;
+    setTaskCompleted(taskId, completed: !target.isCompleted);
+  }
+
+  void setTaskCompleted(String taskId, {required bool completed}) {
+    final target = _state.tasks.firstWhereOrNull((t) => t.id == taskId);
+    if (target == null || target.isCompleted == completed) return;
+
+    final now = DateTime.now();
+    final willSpawn =
+        completed &&
+        target.hasRecurrence &&
+        shouldSpawnRecurringLocally(
+          target,
+          activeAccount: _ref.read(accountProvider).activeAccount,
+        );
+    if (!willSpawn) {
+      mutateTask(
+        taskId,
+        (task) => task.copyWith(
+          isCompleted: completed,
+          completedAt: completed ? now.toUtc() : null,
+        ),
+      );
+      return;
+    }
+
+    final settings = _settingsState;
+    final nextOccurrence = _buildNextRecurringTask(target, now, settings);
+    final updated = [
+      for (final task in _state.tasks)
+        if (task.id == taskId)
+          task.copyWith(isCompleted: true, completedAt: now.toUtc())
+        else
+          task,
+    ];
+    if (settings.addNewTasksOnTop) {
+      updated.insert(0, nextOccurrence);
+    } else {
+      updated.add(nextOccurrence);
+    }
+    mutateEntities(tasks: updated, touchedTaskIds: {taskId, nextOccurrence.id});
+  }
+
+  void toggleTaskImportant(String taskId) {
+    final target = _state.tasks.firstWhereOrNull((t) => t.id == taskId);
+    if (target == null) return;
+
+    final nextImportant = !target.isImportant;
+    if (!nextImportant || !_settingsState.moveStarredTasksToTop) {
+      mutateTask(taskId, (task) => task.copyWith(isImportant: nextImportant));
+      return;
+    }
+
+    final topOrder = computeNewOrderDateTime(
+      existingOrders: _state.tasks
+          .where((t) => t.listId == target.listId && t.id != target.id)
+          .map((t) => t.orderDateTime),
+      addToTop: true,
+    );
+    final topCommitted = target.isInMyDay
+        ? computeNewOrderDateTime(
+            existingOrders: _state.tasks
+                .where((t) => t.isInMyDay && t.id != target.id)
+                .map((t) => t.committedOrder),
+            addToTop: true,
+          )
+        : target.committedOrder;
+    final movedToTop = target.copyWith(
+      isImportant: true,
+      orderDateTime: topOrder,
+      committedOrder: topCommitted,
+    );
+    final updated = [
+      movedToTop,
+      for (final task in _state.tasks)
+        if (task.id != taskId) task,
+    ];
+    mutateEntities(tasks: updated, touchedTaskIds: {taskId});
+  }
+
+  TaskItem _buildNextRecurringTask(
+    TaskItem task,
+    DateTime now,
+    TodoSettingsState settings,
+  ) {
+    final baseDate = task.dueDate ?? DateTime(now.year, now.month, now.day);
+    final nextDue = computeNextDueDate(
+      baseDate,
+      task.recurrence,
+      rawRecurrence: task.rawRecurrence,
+    );
+    DateTime? nextReminder;
+    if (task.reminderAt case final reminderAt?) {
+      final localReminder = reminderAt.toLocal();
+      nextReminder = DateTime(
+        nextDue.year,
+        nextDue.month,
+        nextDue.day,
+        localReminder.hour,
+        localReminder.minute,
+      ).toUtc();
+    }
+    return syncMyDayFlag(
+      TaskItem(
+        id: nextId('task'),
+        listId: task.listId,
+        title: task.title,
+        createdAt: now.toUtc(),
+        orderDateTime: computeNewOrderDateTime(
+          existingOrders: _state.tasks
+              .where((t) => t.listId == task.listId)
+              .map((t) => t.orderDateTime),
+          addToTop: settings.addNewTasksOnTop,
+          fallbackNow: now,
+        ),
+        isImportant: task.isImportant,
+        dueDate: nextDue,
+        reminderAt: nextReminder,
+        recurrence: task.recurrence,
+        rawRecurrence: normalizeRawRecurrence(task.rawRecurrence),
+        note: task.note,
+        noteHtml: task.noteHtml,
+        noteContentType: task.noteContentType,
+        steps: [
+          for (final step in task.steps)
+            TaskStep(
+              id: nextId('step'),
+              title: step.title,
+              orderDateTime: step.orderDateTime,
+            ),
+        ],
+      ),
+      now: now,
+      showDueTodayInMyDay: settings.showDueTodayInMyDay,
     );
   }
 
@@ -43,7 +210,7 @@ class TasksViewPresenter {
     TaskSortOption option, {
     bool? ascending,
   }) {
-    _store.mutateList(
+    mutateList(
       listId,
       (list) => list.copyWith(
         sortOption: option,
@@ -57,7 +224,7 @@ class TasksViewPresenter {
   }
 
   void toggleListSortDirection(String listId) {
-    _store.mutateList(
+    mutateList(
       listId,
       (list) => list.sortOption == TaskSortOption.defaultOrder
           ? list
@@ -78,7 +245,7 @@ class TasksViewPresenter {
   }) {
     final trimmed = title.trim();
     if (trimmed.isEmpty) return;
-    _store.mutateList(
+    mutateList(
       listId,
       (list) => list.isSmartList
           ? list
@@ -102,7 +269,7 @@ class TasksViewPresenter {
     ListThemePhoto? themePhoto,
     String? customBackgroundPath,
   }) {
-    _store.mutateList(
+    mutateList(
       listId,
       (list) => list.copyWith(
         themeColor: themeColor,
@@ -131,7 +298,7 @@ class TasksViewPresenter {
     if (source == null || source.isSmartList) return;
 
     final now = DateTime.now();
-    final newListId = _store.nextId('list');
+    final newListId = nextId('list');
     final siblingOrders = source.groupId != null
         ? _state.lists
               .where((l) => !l.isSmartList && l.groupId == source.groupId)
@@ -162,7 +329,7 @@ class TasksViewPresenter {
     final copiedTasks = [
       for (final task in tasksToCopy)
         task.copyWith(
-          id: _store.nextId('task'),
+          id: nextId('task'),
           listId: newListId,
           createdAt: now.toUtc(),
           remoteId: null,
@@ -172,7 +339,7 @@ class TasksViewPresenter {
           committedOrder: null,
           steps: [
             for (final step in task.steps)
-              step.copyWith(id: _store.nextId('step'), remoteId: null),
+              step.copyWith(id: nextId('step'), remoteId: null),
           ],
         ),
     ];
@@ -182,7 +349,7 @@ class TasksViewPresenter {
       duplicatedList,
     ]);
     final updatedTasks = [...copiedTasks, ..._state.tasks];
-    _store.mutateEntities(
+    mutateEntities(
       lists: updatedLists,
       tasks: updatedTasks,
       touchedListIds: {newListId},
@@ -190,9 +357,9 @@ class TasksViewPresenter {
       selectedListId: newListId,
       clearSelectedTaskId: true,
     );
-    _store.settings.saveSelectedListId(newListId);
-    if (_store.settings.loadLastEnteredListId() != null) {
-      _store.setLastEnteredListId(newListId);
+    unawaited(_settingsStore.saveSelectedListId(newListId));
+    if (_settingsStore.loadLastEnteredListId() != null) {
+      setLastEnteredListId(newListId);
     }
   }
 
@@ -211,39 +378,14 @@ class TasksViewPresenter {
           : 'my_day';
     }
 
-    _store.mutateEntities(
+    mutateEntities(
       lists: updatedLists,
       tasks: updatedTasks,
       deletedListIds: {listId},
       selectedListId: nextSelected,
       clearSelectedTaskId: true,
     );
-    _store.settings.saveSelectedListId(nextSelected);
-  }
-
-  TaskMutations get _mutations => _ref.read(taskMutationsProvider);
-
-  void addTask({
-    required String title,
-    String? targetListId,
-    bool isInMyDay = false,
-    bool isImportant = false,
-    DateTime? dueDate,
-    DateTime? reminderAt,
-    RecurrenceType recurrence = RecurrenceType.none,
-    Map<String, dynamic>? rawRecurrence,
-  }) => _mutations.addTask(
-    title: title,
-    targetListId: targetListId,
-    isInMyDay: isInMyDay,
-    isImportant: isImportant,
-    dueDate: dueDate,
-    reminderAt: reminderAt,
-    recurrence: recurrence,
-    rawRecurrence: rawRecurrence,
-  );
-  void restoreTask(TaskItem task, {int? index}) {
-    _store.restoreTask(task, insertAt: index);
+    unawaited(_settingsStore.saveSelectedListId(nextSelected));
   }
 
   void reorderActiveTasks(
@@ -309,24 +451,11 @@ class TasksViewPresenter {
         else
           list,
     ];
-    _store.mutateEntities(
+    mutateEntities(
       lists: updatedLists,
       tasks: updated,
       touchedListIds: {_state.selectedListId},
       touchedTaskIds: touchedTaskIds,
     );
   }
-
-  void toggleTaskCompleted(String taskId) =>
-      _mutations.toggleTaskCompleted(taskId);
-
-  void setTaskCompleted(String taskId, {required bool completed}) =>
-      _mutations.setTaskCompleted(taskId, completed: completed);
-
-  void toggleTaskImportant(String taskId) =>
-      _mutations.toggleTaskImportant(taskId);
 }
-
-final tasksViewPresenterProvider = Provider<TasksViewPresenter>((ref) {
-  return TasksViewPresenter(ref);
-});

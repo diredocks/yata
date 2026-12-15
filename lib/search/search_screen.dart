@@ -9,7 +9,7 @@ import '../ui/widgets/task_list_tile.dart';
 import '../ui/task_grouping.dart';
 import '../theme/todo_theme.dart';
 import '../ui/widgets/delayed_task_completion.dart';
-import 'search_presenter.dart';
+import 'search_providers.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key, required this.onOpenTask});
@@ -30,7 +30,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   void initState() {
     super.initState();
     _completionController = DelayedTaskCompletionController(
-      onCommit: ref.read(searchPresenterProvider).setTaskCompleted,
+      onCommit: (taskId, {required completed}) => ref
+          .read(todoProvider.notifier)
+          .setTaskCompleted(taskId, completed: completed),
     );
   }
 
@@ -43,14 +45,15 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(todoProvider);
-    final notifier = ref.read(searchPresenterProvider);
+    final lists = ref.watch(todoProvider.select((s) => s.lists));
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
     final trimmed = _query.trim().toLowerCase();
-    final results = notifier.search(_query, showCompleted: _showCompleted);
+    final results = ref.watch(
+      searchTasksProvider(query: _query, showCompleted: _showCompleted),
+    );
 
     final bodyBg = theme.scaffoldBackgroundColor;
     final secondaryText = isDark
@@ -168,7 +171,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   final task = results[index];
                   final listName = resolveOriginListName(
                     l10n,
-                    state.lists,
+                    lists,
                     task.listId,
                   );
                   return TaskListTile(
@@ -191,8 +194,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         },
                       );
                     },
-                    onToggleImportant: () =>
-                        notifier.toggleTaskImportant(task.id),
+                    onToggleImportant: () => ref
+                        .read(todoProvider.notifier)
+                        .toggleTaskImportant(task.id),
                   );
                 },
               ),

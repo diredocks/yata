@@ -313,7 +313,7 @@ void main() {
       );
       addTearDown(h.container.dispose);
 
-      final repo = h.container.read(todoProvider.notifier).repository;
+      final repo = h.container.read(todoRepositoryProvider);
       repo.outbox.enqueueUpsert(
         entityType: SyncEntityType.attachment,
         localId: 'att_pending',
@@ -378,7 +378,7 @@ void main() {
       );
       addTearDown(h.container.dispose);
 
-      final repo = h.container.read(todoProvider.notifier).repository;
+      final repo = h.container.read(todoRepositoryProvider);
       repo.outbox.enqueueUpsert(
         entityType: SyncEntityType.attachment,
         localId: 'att_local_1',

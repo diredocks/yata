@@ -1,21 +1,17 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:yata/detailview/detail_view_presenter.dart';
-import 'package:yata/homeview/home_view_presenter.dart';
 import 'package:yata/models/task_item.dart';
 import 'package:yata/models/todo_list.dart';
 import 'package:yata/data/state/todo_provider.dart';
-import 'package:yata/search/search_presenter.dart';
-import 'package:yata/settings/settings_presenter.dart';
-import 'package:yata/tasksview/task_batch_actions.dart';
-import 'package:yata/tasksview/tasks_view_presenter.dart';
+import 'package:yata/data/state/todo_settings_provider.dart';
+import 'package:yata/search/search_providers.dart';
 import 'package:yata/data/preferences.dart';
 
 Future<ProviderContainer> _createContainer() async {
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
-  return ProviderContainer(
+  return ProviderContainer.test(
     overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
   );
 }
@@ -23,36 +19,34 @@ Future<ProviderContainer> _createContainer() async {
 void main() {
   test('My Day separates explicit commit from due-today auto-population and postponedDay', () async {
     final container = await _createContainer();
-    addTearDown(container.dispose);
 
-    final tasksPresenter = container.read(tasksViewPresenterProvider);
-    final detailPresenter = container.read(detailViewPresenterProvider);
-    final settingsPresenter = container.read(settingsPresenterProvider);
+    final todoNotifier = container.read(todoProvider.notifier);
+    final settingsNotifier = container.read(todoSettingsProvider.notifier);
 
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final tomorrow = today.add(const Duration(days: 1));
 
     // Create a task in Tasks list due today -> auto-populated into My Day
-    container.read(todoProvider.notifier).selectList('tasks');
-    tasksPresenter.addTask(title: 'Due today auto', dueDate: today);
+    todoNotifier.selectList('tasks');
+    todoNotifier.addTask(title: 'Due today auto', dueDate: today);
     final autoTask = container.read(todoProvider).tasks.first;
     expect(autoTask.isInMyDay, isTrue);
     expect(autoTask.myDayDate, isNull);
 
     // Removing from My Day sets postponedDay and keeps it out even if setting is toggled
-    detailPresenter.toggleTaskMyDay(autoTask.id);
+    todoNotifier.toggleTaskMyDay(autoTask.id);
     var updated = container.read(todoProvider).tasks.first;
     expect(updated.isInMyDay, isFalse);
     expect(updated.postponedDay, isNotNull);
 
-    settingsPresenter.setShowDueTodayInMyDay(false);
-    settingsPresenter.setShowDueTodayInMyDay(true);
+    settingsNotifier.setShowDueTodayInMyDay(false);
+    settingsNotifier.setShowDueTodayInMyDay(true);
     updated = container.read(todoProvider).tasks.first;
     expect(updated.isInMyDay, isFalse);
 
     // Explicitly committed task due today stays in My Day when moved to tomorrow
-    tasksPresenter.addTask(
+    todoNotifier.addTask(
       title: 'Explicit + due today',
       isInMyDay: true,
       dueDate: today,
@@ -63,7 +57,7 @@ void main() {
         .firstWhere((t) => t.title == 'Explicit + due today');
     expect(explicitTask.myDayDate, isNotNull);
 
-    detailPresenter.setTaskDueDate(explicitTask.id, tomorrow);
+    todoNotifier.setTaskDueDate(explicitTask.id, tomorrow);
     final movedTask = container
         .read(todoProvider)
         .tasks
@@ -73,16 +67,15 @@ void main() {
 
   test('Recurrence clamps month-end and leap-day dates', () async {
     final container = await _createContainer();
-    addTearDown(container.dispose);
 
-    final tasksPresenter = container.read(tasksViewPresenterProvider);
-    tasksPresenter.addTask(
+    final todoNotifier = container.read(todoProvider.notifier);
+    todoNotifier.addTask(
       title: 'Month end',
       dueDate: DateTime(2026, 1, 31),
       recurrence: RecurrenceType.monthly,
     );
     final monthlyId = container.read(todoProvider).tasks.first.id;
-    tasksPresenter.toggleTaskCompleted(monthlyId);
+    todoNotifier.toggleTaskCompleted(monthlyId);
 
     final nextMonthly = container
         .read(todoProvider)
@@ -90,7 +83,7 @@ void main() {
         .firstWhere((t) => !t.isCompleted && t.title == 'Month end');
     expect(nextMonthly.dueDate, DateTime(2026, 2, 28));
 
-    tasksPresenter.addTask(
+    todoNotifier.addTask(
       title: 'Leap year',
       dueDate: DateTime(2024, 2, 29),
       recurrence: RecurrenceType.yearly,
@@ -100,7 +93,7 @@ void main() {
         .tasks
         .firstWhere((t) => t.title == 'Leap year')
         .id;
-    tasksPresenter.toggleTaskCompleted(yearlyId);
+    todoNotifier.toggleTaskCompleted(yearlyId);
 
     final nextYearly = container
         .read(todoProvider)
@@ -113,80 +106,77 @@ void main() {
     'Sort defaults, toggle direction, and physical moveStarredTasksToTop',
     () async {
       final container = await _createContainer();
-      addTearDown(container.dispose);
 
-      final tasksPresenter = container.read(tasksViewPresenterProvider);
-      container.read(todoProvider.notifier).selectList('tasks');
+      final todoNotifier = container.read(todoProvider.notifier);
+      todoNotifier.selectList('tasks');
 
-      tasksPresenter.addTask(title: 'Alpha');
-      tasksPresenter.addTask(title: 'Beta');
+      todoNotifier.addTask(title: 'Alpha');
+      todoNotifier.addTask(title: 'Beta');
       final alpha = container
           .read(todoProvider)
           .tasks
           .firstWhere((t) => t.title == 'Alpha');
 
       // Starring Alpha moves it to top physically when moveStarredTasksToTop is true
-      tasksPresenter.toggleTaskImportant(alpha.id);
+      todoNotifier.toggleTaskImportant(alpha.id);
       final tasksList = container.read(todoProvider).selectedList;
       var ordered = container.read(todoProvider).tasksForList(tasksList);
       expect(ordered.first.title, 'Alpha');
 
       // Manual reorder can still move Alpha below Beta
-      tasksPresenter.reorderActiveTasks(ordered, 0, 1);
+      todoNotifier.reorderActiveTasks(ordered, 0, 1);
       ordered = container
           .read(todoProvider)
           .tasksForList(container.read(todoProvider).selectedList);
       expect(ordered.first.title, 'Beta');
 
       // Selecting importance defaults to descending (important first), clicking again flips
-      tasksPresenter.setListSortOption('tasks', TaskSortOption.importance);
+      todoNotifier.setListSortOption('tasks', TaskSortOption.importance);
       expect(container.read(todoProvider).selectedList.sortAscending, isFalse);
       ordered = container
           .read(todoProvider)
           .tasksForList(container.read(todoProvider).selectedList);
       expect(ordered.first.title, 'Alpha');
 
-      tasksPresenter.setListSortOption('tasks', TaskSortOption.importance);
+      todoNotifier.setListSortOption('tasks', TaskSortOption.importance);
       expect(container.read(todoProvider).selectedList.sortAscending, isTrue);
     },
   );
 
   test('Smart lists filtering, Completed badge count, groups dedup, duplicate & delete list', () async {
     final container = await _createContainer();
-    addTearDown(container.dispose);
 
-    final homePresenter = container.read(homeViewPresenterProvider);
-    final tasksPresenter = container.read(tasksViewPresenterProvider);
+    final todoNotifier = container.read(todoProvider.notifier);
 
     // Group deduplication
-    final g1 = homePresenter.addGroup('Work');
-    final g2 = homePresenter.addGroup('Work');
-    final g3 = homePresenter.addGroup('Work');
+    final g1 = todoNotifier.addGroup('Work');
+    final g2 = todoNotifier.addGroup('Work');
+    final g3 = todoNotifier.addGroup('Work');
     expect(g1.title, 'Work');
     expect(g2.title, 'Work (1)');
     expect(g3.title, 'Work (2)');
 
     // Custom list creation, duplicate appends (1)/(2), delete falls back to previous list
-    homePresenter.addList('Shopping', ListThemeColor.blue);
+    todoNotifier.addList('Shopping', ListThemeColor.blue);
     final shoppingId = container.read(todoProvider).selectedListId;
-    tasksPresenter.addTask(title: 'Eggs');
-    tasksPresenter.duplicateList(shoppingId);
+    todoNotifier.addTask(title: 'Eggs');
+    todoNotifier.duplicateList(shoppingId);
     final dupList = container.read(todoProvider).selectedList;
     expect(dupList.id, isNot(shoppingId));
     expect(dupList.title, 'Shopping (1)');
 
-    tasksPresenter.duplicateList(shoppingId);
+    todoNotifier.duplicateList(shoppingId);
     final dupList2 = container.read(todoProvider).selectedList;
     expect(dupList2.title, 'Shopping (2)');
-    tasksPresenter.deleteList(dupList2.id);
+    todoNotifier.deleteList(dupList2.id);
     expect(container.read(todoProvider).selectedListId, dupList.id);
 
-    tasksPresenter.deleteList(dupList.id);
+    todoNotifier.deleteList(dupList.id);
     expect(container.read(todoProvider).selectedListId, shoppingId);
 
     // All smart list excludes completed tasks; Completed badge count is always 0
     final eggId = container.read(todoProvider).tasks.first.id;
-    tasksPresenter.toggleTaskCompleted(eggId);
+    todoNotifier.toggleTaskCompleted(eggId);
     final state = container.read(todoProvider);
     final allList = state.lists.firstWhere(
       (l) => l.smartType == SmartListType.all,
@@ -200,33 +190,30 @@ void main() {
 
   test('duplicateList drops completed tasks when they are not kept', () async {
     final container = await _createContainer();
-    addTearDown(container.dispose);
 
-    final homePresenter = container.read(homeViewPresenterProvider);
-    final tasksPresenter = container.read(tasksViewPresenterProvider);
-    final detailPresenter = container.read(detailViewPresenterProvider);
+    final todoNotifier = container.read(todoProvider.notifier);
 
-    homePresenter.addList('Release', ListThemeColor.blue);
+    todoNotifier.addList('Release', ListThemeColor.blue);
     final listId = container.read(todoProvider).selectedListId;
 
-    tasksPresenter.addTask(title: 'Active');
-    tasksPresenter.addTask(title: 'Done');
-    tasksPresenter.addTask(title: 'Partial');
+    todoNotifier.addTask(title: 'Active');
+    todoNotifier.addTask(title: 'Done');
+    todoNotifier.addTask(title: 'Partial');
 
     TaskItem taskByTitle(String title) => container
         .read(todoProvider)
         .tasks
         .firstWhere((t) => t.title == title && t.listId == listId);
 
-    tasksPresenter.setTaskCompleted(taskByTitle('Done').id, completed: true);
-    detailPresenter.addStep(taskByTitle('Partial').id, 'Step A');
-    detailPresenter.toggleStepCompleted(
+    todoNotifier.setTaskCompleted(taskByTitle('Done').id, completed: true);
+    todoNotifier.addStep(taskByTitle('Partial').id, 'Step A');
+    todoNotifier.toggleStepCompleted(
       taskByTitle('Partial').id,
       taskByTitle('Partial').steps.first.id,
     );
 
     // Keeping completed tasks copies them with their completion state.
-    tasksPresenter.duplicateList(listId, keepCompleted: true);
+    todoNotifier.duplicateList(listId, keepCompleted: true);
     final keptList = container.read(todoProvider).selectedList;
     final keptTasks = container.read(todoProvider).tasksForList(keptList);
     expect(
@@ -239,7 +226,7 @@ void main() {
 
     // Dropping completed tasks omits them entirely while leaving the other
     // tasks and their step completion state untouched.
-    tasksPresenter.duplicateList(listId, keepCompleted: false);
+    todoNotifier.duplicateList(listId, keepCompleted: false);
     final droppedList = container.read(todoProvider).selectedList;
     final droppedTasks = container.read(todoProvider).tasksForList(droppedList);
     expect(
@@ -266,25 +253,21 @@ void main() {
     'Steps promote/empty-rename, noteUpdatedAt guard, batchCopy & Search',
     () async {
       final container = await _createContainer();
-      addTearDown(container.dispose);
 
-      final tasksPresenter = container.read(tasksViewPresenterProvider);
-      final actionPresenter = container.read(taskBatchActionsProvider);
-      final detailPresenter = container.read(detailViewPresenterProvider);
-      final searchPresenter = container.read(searchPresenterProvider);
+      final todoNotifier = container.read(todoProvider.notifier);
 
-      container.read(todoProvider.notifier).selectList('tasks');
-      tasksPresenter.addTask(title: 'Parent task');
+      todoNotifier.selectList('tasks');
+      todoNotifier.addTask(title: 'Parent task');
       final parent = container.read(todoProvider).tasks.first;
 
       // Empty rename deletes step
-      detailPresenter.addStep(parent.id, 'Step 1');
+      todoNotifier.addStep(parent.id, 'Step 1');
       final step1Id = container.read(todoProvider).tasks.first.steps.first.id;
-      detailPresenter.renameStep(parent.id, step1Id, '   ');
+      todoNotifier.renameStep(parent.id, step1Id, '   ');
       expect(container.read(todoProvider).tasks.first.steps, isEmpty);
 
       // Completed step cannot be promoted
-      detailPresenter.addStep(parent.id, 'Done step');
+      todoNotifier.addStep(parent.id, 'Done step');
       final doneStepId = container
           .read(todoProvider)
           .tasks
@@ -292,20 +275,20 @@ void main() {
           .steps
           .first
           .id;
-      detailPresenter.toggleStepCompleted(parent.id, doneStepId);
-      detailPresenter.promoteStepToTask(parent.id, doneStepId);
+      todoNotifier.toggleStepCompleted(parent.id, doneStepId);
+      todoNotifier.promoteStepToTask(parent.id, doneStepId);
       expect(container.read(todoProvider).tasks.length, 1);
 
       // Note update with same text does not change noteUpdatedAt
-      detailPresenter.updateTaskNote(parent.id, 'Hello world');
+      todoNotifier.updateTaskNote(parent.id, 'Hello world');
       final firstTime = container.read(todoProvider).tasks.first.noteUpdatedAt;
-      detailPresenter.updateTaskNote(parent.id, 'Hello world');
+      todoNotifier.updateTaskNote(parent.id, 'Hello world');
       final secondTime = container.read(todoProvider).tasks.first.noteUpdatedAt;
       expect(secondTime, firstTime);
 
       // Batch copy preserves completed state
-      tasksPresenter.toggleTaskCompleted(parent.id);
-      actionPresenter.batchCopyToList({parent.id}, 'tasks');
+      todoNotifier.toggleTaskCompleted(parent.id);
+      todoNotifier.batchCopyToList({parent.id}, 'tasks');
       expect(
         container.read(todoProvider).tasks.where((t) => t.isCompleted).length,
         2,
@@ -313,11 +296,17 @@ void main() {
 
       // Search matches multi-word tokens across title/note/steps and respects showCompleted
       expect(
-        searchPresenter.search('parent task', showCompleted: true).length,
+        container
+            .read(
+              searchTasksProvider(query: 'parent task', showCompleted: true),
+            )
+            .length,
         2,
       );
       expect(
-        searchPresenter.search('parent task', showCompleted: false),
+        container.read(
+          searchTasksProvider(query: 'parent task', showCompleted: false),
+        ),
         isEmpty,
       );
     },

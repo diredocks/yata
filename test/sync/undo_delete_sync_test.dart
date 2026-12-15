@@ -7,7 +7,6 @@ import 'package:yata/data/state/todo_provider.dart';
 import 'package:yata/models/task_item.dart';
 import 'package:yata/sync/microsoft/microsoft_todo_api.dart';
 import 'package:yata/sync/sync_provider.dart';
-import 'package:yata/tasksview/tasks_view_presenter.dart';
 
 import '../helpers/microsoft_sync_fakes.dart';
 
@@ -50,8 +49,8 @@ void main() {
         expect(h.repository.outbox.ops.single.kind, SyncOpKind.delete);
 
         h.container
-            .read(tasksViewPresenterProvider)
-            .restoreTask(originalTask, index: 0);
+            .read(todoProvider.notifier)
+            .restoreTask(originalTask, insertAt: 0);
 
         final restored = h.container.read(todoProvider).tasks.single;
         expect(restored.id, originalTask.id);
@@ -137,8 +136,8 @@ void main() {
 
       // 2. Tap Undo with the pre-delete snapshot.
       h.container
-          .read(tasksViewPresenterProvider)
-          .restoreTask(originalTask, index: 0);
+          .read(todoProvider.notifier)
+          .restoreTask(originalTask, insertAt: 0);
 
       final restoredLocal = h.container.read(todoProvider).tasks.single;
       expect(restoredLocal.id, originalTask.id);
@@ -201,8 +200,8 @@ void main() {
 
       // Undo while DELETE rt-inflight-1 is still in flight.
       h.container
-          .read(tasksViewPresenterProvider)
-          .restoreTask(originalTask, index: 0);
+          .read(todoProvider.notifier)
+          .restoreTask(originalTask, insertAt: 0);
 
       final restored = h.container.read(todoProvider).tasks.single;
       expect(restored.remoteId, isNull);

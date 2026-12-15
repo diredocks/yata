@@ -2,6 +2,7 @@ import 'package:collection/collection.dart';
 
 import '../../core/logging/app_logger.dart';
 import '../../data/sync/sync_outbox.dart';
+import '../../data/state/todo_settings_state.dart';
 import '../../data/state/todo_state.dart';
 import '../../models/task_item.dart';
 import '../../models/todo_list.dart';
@@ -9,6 +10,8 @@ import '../../core/network/http_guard.dart';
 import 'microsoft_todo_api.dart';
 
 final _log = appLogFor('SyncEngine');
+
+TodoSettingsState _defaultReadSettings() => const TodoSettingsState();
 
 class OutboxPushOutcome {
   const OutboxPushOutcome({
@@ -56,6 +59,7 @@ class PushContext {
   PushContext({
     required this.todoApi,
     required this.readState,
+    this.readSettings = _defaultReadSettings,
     required this.startOfWeek,
     required this.outbox,
     required this.nowUtc,
@@ -64,6 +68,7 @@ class PushContext {
 
   final MicrosoftTodoApi todoApi;
   final TodoState Function() readState;
+  final TodoSettingsState Function() readSettings;
   final WeekStart startOfWeek;
   final SyncOutboxQueue outbox;
   final DateTime nowUtc;

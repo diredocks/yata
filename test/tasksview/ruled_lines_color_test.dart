@@ -3,11 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yata/data/state/todo_provider.dart';
+import 'package:yata/data/state/todo_settings_provider.dart';
 import 'package:yata/main.dart';
 import 'package:yata/models/todo_list.dart';
-import 'package:yata/settings/settings_presenter.dart';
 import 'package:yata/tasksview/recyclerview/ruled_lines_painter.dart';
-import 'package:yata/tasksview/tasks_view_presenter.dart';
 import 'package:yata/theme/todo_theme.dart';
 import 'package:yata/data/preferences.dart';
 
@@ -46,7 +45,9 @@ void main() {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(YataApp)),
       );
-      container.read(settingsPresenterProvider).setThemeMode(ThemeMode.light);
+      container
+          .read(todoSettingsProvider.notifier)
+          .setThemeMode(ThemeMode.light);
       await tester.pumpAndSettle();
 
       // Open My Day (photo theme by default).
@@ -60,7 +61,7 @@ void main() {
       // Switch to saturated color (blue) in light mode -> still dark lines.
       final listId = container.read(todoProvider).selectedListId;
       container
-          .read(tasksViewPresenterProvider)
+          .read(todoProvider.notifier)
           .changeListTheme(listId, ListThemeColor.blue);
       await tester.pumpAndSettle();
       expect(
@@ -70,7 +71,7 @@ void main() {
 
       // Switch to light pastel color (lightBlue) in light mode -> dark lines.
       container
-          .read(tasksViewPresenterProvider)
+          .read(todoProvider.notifier)
           .changeListTheme(listId, ListThemeColor.lightBlue);
       await tester.pumpAndSettle();
       expect(
@@ -79,7 +80,9 @@ void main() {
       );
 
       // Switch app to dark mode -> light lines for dark background.
-      container.read(settingsPresenterProvider).setThemeMode(ThemeMode.dark);
+      container
+          .read(todoSettingsProvider.notifier)
+          .setThemeMode(ThemeMode.dark);
       await tester.pumpAndSettle();
       expect(
         findRuledLinesPainter(tester).lineColor,

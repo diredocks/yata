@@ -316,7 +316,7 @@ void main() {
       );
       final fakeAuth = FakeAuthClient();
 
-      final container = ProviderContainer(
+      final container = ProviderContainer.test(
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
           microsoftAuthClientProvider.overrideWithValue(fakeAuth),
@@ -324,7 +324,6 @@ void main() {
           realtimeSyncEnabledProvider.overrideWithValue(false),
         ],
       );
-      addTearDown(container.dispose);
 
       await tester.pumpWidget(
         UncontrolledProviderScope(
@@ -358,7 +357,7 @@ void main() {
       final fakeAuth = FakeAuthClient();
       final launchedUrls = <String>[];
 
-      final container = ProviderContainer(
+      final container = ProviderContainer.test(
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
           microsoftAuthClientProvider.overrideWithValue(fakeAuth),
@@ -370,7 +369,6 @@ void main() {
           realtimeSyncEnabledProvider.overrideWithValue(false),
         ],
       );
-      addTearDown(container.dispose);
 
       await tester.pumpWidget(
         UncontrolledProviderScope(

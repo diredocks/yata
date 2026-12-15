@@ -1,7 +1,6 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../data/state/todo_provider.dart';
 import '../l10n/app_localizations.dart';
 import '../models/todo_list.dart';
 import '../theme/todo_theme.dart';
@@ -275,11 +274,11 @@ Future<bool> showTasksConfirmDialog({
 
 Future<String?> pickTargetListSheet({
   required BuildContext context,
-  required TodoState state,
+  required List<TodoList> lists,
   required String sheetTitle,
 }) async {
   final l10n = AppLocalizations.of(context);
-  final selectableLists = state.lists
+  final selectableLists = lists
       .where((l) => !l.isSmartList || l.smartType == SmartListType.tasks)
       .toList();
 

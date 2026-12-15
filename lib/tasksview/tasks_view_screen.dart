@@ -6,7 +6,10 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/account/account_provider.dart';
+import '../data/state/selected_task_provider.dart';
+import '../data/state/todo_derived_providers.dart';
 import '../data/state/todo_provider.dart';
+import '../data/state/todo_settings_provider.dart';
 import '../ui/widgets/task_pickers.dart';
 import '../l10n/app_localizations.dart';
 import '../models/task_item.dart';
@@ -21,11 +24,9 @@ import 'list_export_formatter.dart';
 import 'my_day_suggestions_sheet.dart';
 import '../ui/widgets/list_editor_dialog.dart';
 import 'richentry/task_entry_sheet.dart';
-import 'task_batch_actions.dart';
 import 'tasks_view_bars.dart';
 import 'tasks_view_dialogs.dart';
 import '../ui/task_grouping.dart';
-import 'tasks_view_presenter.dart';
 import 'tasks_view_scroll_body.dart';
 import 'tasks_view_slivers.dart';
 import 'tasks_view_widgets.dart';
@@ -69,7 +70,9 @@ class _TasksViewScreenState extends ConsumerState<TasksViewScreen> {
   void initState() {
     super.initState();
     _completionController = DelayedTaskCompletionController(
-      onCommit: ref.read(tasksViewPresenterProvider).setTaskCompleted,
+      onCommit: (taskId, {required completed}) => ref
+          .read(todoProvider.notifier)
+          .setTaskCompleted(taskId, completed: completed),
     );
   }
 
@@ -227,16 +230,19 @@ class _TasksViewScreenState extends ConsumerState<TasksViewScreen> {
     });
   }
 
-  void _openAddTaskSheet(TodoState state) {
-    final notifier = ref.read(tasksViewPresenterProvider);
+  void _openAddTaskSheet({
+    required List<TodoList> lists,
+    required TodoList currentList,
+    required WeekStart startOfWeek,
+  }) {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => TaskEntrySheet(
-        lists: state.lists,
-        currentList: state.selectedList,
-        startOfWeek: state.startOfWeek,
+        lists: lists,
+        currentList: currentList,
+        startOfWeek: startOfWeek,
         onSubmit:
             ({
               required String title,
@@ -246,21 +252,26 @@ class _TasksViewScreenState extends ConsumerState<TasksViewScreen> {
               RecurrenceType recurrence = RecurrenceType.none,
               Map<String, dynamic>? rawRecurrence,
             }) {
-              notifier.addTask(
-                title: title,
-                targetListId: targetListId,
-                dueDate: dueDate,
-                reminderAt: reminderAt,
-                recurrence: recurrence,
-                rawRecurrence: rawRecurrence,
-              );
+              ref
+                  .read(todoProvider.notifier)
+                  .addTask(
+                    title: title,
+                    targetListId: targetListId,
+                    dueDate: dueDate,
+                    reminderAt: reminderAt,
+                    recurrence: recurrence,
+                    rawRecurrence: rawRecurrence,
+                  );
             },
       ),
     );
   }
 
-  Future<void> _confirmDeleteList(TodoList list, bool confirmRequired) async {
+  Future<void> _confirmDeleteList(TodoList list) async {
     final l10n = AppLocalizations.of(context);
+    final confirmRequired = ref
+        .read(todoSettingsProvider)
+        .confirmBeforeDeleting;
     if (confirmRequired) {
       final confirmed = await showTasksConfirmDialog(
         context: context,
@@ -269,85 +280,85 @@ class _TasksViewScreenState extends ConsumerState<TasksViewScreen> {
         confirmLabel: l10n.delete,
         cancelLabel: l10n.cancel,
       );
-      if (!confirmed) return;
+      if (!confirmed || !mounted) return;
     }
-    ref.read(tasksViewPresenterProvider).deleteList(list.id);
+    ref.read(todoProvider.notifier).deleteList(list.id);
     widget.onBackPressed?.call();
   }
 
   Future<void> _batchPickDueDate(WeekStart startOfWeek) async {
-    final notifier = ref.read(taskBatchActionsProvider);
     final result = await showDueDatePickerSheet(
       context,
       startOfWeek: startOfWeek,
       includeRemoveOption: true,
     );
-    if (result == null) return;
+    if (result == null || !mounted) return;
+    final todoNotifier = ref.read(todoProvider.notifier);
     if (result.cleared) {
-      notifier.batchSetDueDate(_multiSelectedIds, null);
+      todoNotifier.batchSetDueDate(_multiSelectedIds, null);
       _clearSelection();
       return;
     }
     if (result.date != null) {
-      notifier.batchSetDueDate(_multiSelectedIds, result.date);
+      todoNotifier.batchSetDueDate(_multiSelectedIds, result.date);
       _clearSelection();
     }
   }
 
-  Future<void> _batchCopyToList(TodoState state) async {
+  Future<void> _batchCopyToList() async {
     final l10n = AppLocalizations.of(context);
+    final lists = ref.read(todoProvider).lists;
     final picked = await pickTargetListSheet(
       context: context,
-      state: state,
+      lists: lists,
       sheetTitle: l10n.copyTasks,
     );
     if (picked == null || !mounted) return;
-    ref
-        .read(taskBatchActionsProvider)
-        .batchCopyToList(_multiSelectedIds, picked);
+    ref.read(todoProvider.notifier).batchCopyToList(_multiSelectedIds, picked);
     _clearSelection();
   }
 
-  Future<void> _batchMoveToList(TodoState state) async {
+  Future<void> _batchMoveToList() async {
     final l10n = AppLocalizations.of(context);
+    final lists = ref.read(todoProvider).lists;
     final picked = await pickTargetListSheet(
       context: context,
-      state: state,
+      lists: lists,
       sheetTitle: l10n.moveToList,
     );
     if (picked == null || !mounted) return;
-    ref
-        .read(taskBatchActionsProvider)
-        .batchMoveToList(_multiSelectedIds, picked);
+    ref.read(todoProvider.notifier).batchMoveToList(_multiSelectedIds, picked);
     _clearSelection();
   }
 
-  Future<void> _duplicateListWithPrompt(
-    TodoState state,
-    TodoList currentList,
-  ) async {
+  Future<void> _duplicateListWithPrompt(TodoList currentList) async {
     final l10n = AppLocalizations.of(context);
-    final notifier = ref.read(tasksViewPresenterProvider);
-    final hasCompleted = state.tasks.any(
-      (t) => t.listId == currentList.id && t.isCompleted,
-    );
+    final hasCompleted = ref
+        .read(todoProvider)
+        .tasks
+        .any((t) => t.listId == currentList.id && t.isCompleted);
 
     var keepCompleted = false;
     if (hasCompleted) {
       final choice = await promptKeepCompletedOnDuplicate(context);
-      if (choice == null) return;
+      if (choice == null || !mounted) return;
       keepCompleted = choice;
     }
 
-    notifier.duplicateList(currentList.id, keepCompleted: keepCompleted);
+    ref
+        .read(todoProvider.notifier)
+        .duplicateList(currentList.id, keepCompleted: keepCompleted);
     if (!mounted) return;
     _scaffoldMessengerKey.currentState?.showSnackBar(
       SnackBar(content: Text(l10n.duplicateListSuccess)),
     );
   }
 
-  Future<void> _batchDelete(bool confirmRequired) async {
+  Future<void> _batchDelete() async {
     final l10n = AppLocalizations.of(context);
+    final confirmRequired = ref
+        .read(todoSettingsProvider)
+        .confirmBeforeDeleting;
     if (confirmRequired) {
       final confirmed = await showTasksConfirmDialog(
         context: context,
@@ -356,18 +367,16 @@ class _TasksViewScreenState extends ConsumerState<TasksViewScreen> {
         confirmLabel: l10n.delete,
         cancelLabel: l10n.cancel,
       );
-      if (!confirmed) return;
+      if (!confirmed || !mounted) return;
     }
-    ref.read(taskBatchActionsProvider).batchDeleteTasks(_multiSelectedIds);
+    ref.read(todoProvider.notifier).batchDeleteTasks(_multiSelectedIds);
     _clearSelection();
   }
 
   Future<void> _handleMenuAction(
     ListMenuAction action,
-    TodoState state,
     TodoList currentList,
   ) async {
-    final notifier = ref.read(tasksViewPresenterProvider);
     final l10n = AppLocalizations.of(context);
     switch (action) {
       case ListMenuAction.rename:
@@ -381,37 +390,41 @@ class _TasksViewScreenState extends ConsumerState<TasksViewScreen> {
           initialPhoto: currentList.themePhoto,
           initialCustomBackgroundPath: currentList.customBackgroundPath,
         );
-        if (result == null) return;
-        notifier.updateList(
-          currentList.id,
-          title: result.title,
-          emoji: result.emoji,
-          clearEmoji: result.emoji == null,
-          themeColor: result.themeColor,
-          themePhoto: result.themePhoto,
-          clearThemePhoto: result.themePhoto == null,
-          customBackgroundPath: result.customBackgroundPath,
-          clearCustomBackgroundPath: result.customBackgroundPath == null,
-        );
+        if (result == null || !mounted) return;
+        ref
+            .read(todoProvider.notifier)
+            .updateList(
+              currentList.id,
+              title: result.title,
+              emoji: result.emoji,
+              clearEmoji: result.emoji == null,
+              themeColor: result.themeColor,
+              themePhoto: result.themePhoto,
+              clearThemePhoto: result.themePhoto == null,
+              customBackgroundPath: result.customBackgroundPath,
+              clearCustomBackgroundPath: result.customBackgroundPath == null,
+            );
       case ListMenuAction.sort:
         await showTasksSortSheet(
           context: context,
           currentList: currentList,
-          onSelectSortOption: (option) =>
-              notifier.setListSortOption(currentList.id, option),
+          onSelectSortOption: (option) => ref
+              .read(todoProvider.notifier)
+              .setListSortOption(currentList.id, option),
         );
       case ListMenuAction.groupBy:
         await showPlannedGroupSheet(
           context: context,
-          currentOption: state.plannedGroupOption,
-          onSelectGroupOption: notifier.setPlannedGroupOption,
+          currentOption: ref.read(todoSettingsProvider).plannedGroupOption,
+          onSelectGroupOption: (option) => ref
+              .read(todoSettingsProvider.notifier)
+              .setPlannedGroupOption(option),
         );
       case ListMenuAction.reorder:
         if (currentList.sortOption != TaskSortOption.defaultOrder) {
-          notifier.setListSortOption(
-            currentList.id,
-            TaskSortOption.defaultOrder,
-          );
+          ref
+              .read(todoProvider.notifier)
+              .setListSortOption(currentList.id, TaskSortOption.defaultOrder);
         }
         _enterReordering();
       case ListMenuAction.addShortcut:
@@ -422,8 +435,9 @@ class _TasksViewScreenState extends ConsumerState<TasksViewScreen> {
           currentColor: currentList.themeColor,
           currentPhoto: currentList.themePhoto,
           currentCustomBackgroundPath: currentList.customBackgroundPath,
-          onSelectTheme: (color, photo, customBackgroundPath) =>
-              notifier.changeListTheme(
+          onSelectTheme: (color, photo, customBackgroundPath) => ref
+              .read(todoProvider.notifier)
+              .changeListTheme(
                 currentList.id,
                 color,
                 themePhoto: photo,
@@ -431,13 +445,13 @@ class _TasksViewScreenState extends ConsumerState<TasksViewScreen> {
               ),
         );
       case ListMenuAction.sendCopy:
-        await _shareListCopy(state, currentList);
+        await _shareListCopy(currentList);
       case ListMenuAction.duplicate:
-        await _duplicateListWithPrompt(state, currentList);
+        await _duplicateListWithPrompt(currentList);
       case ListMenuAction.printList:
-        await _printList(state, currentList);
+        await _printList(currentList);
       case ListMenuAction.delete:
-        await _confirmDeleteList(currentList, state.confirmBeforeDeleting);
+        await _confirmDeleteList(currentList);
     }
   }
 
@@ -467,13 +481,14 @@ class _TasksViewScreenState extends ConsumerState<TasksViewScreen> {
     }
   }
 
-  Future<void> _shareListCopy(TodoState state, TodoList currentList) async {
+  Future<void> _shareListCopy(TodoList currentList) async {
     final l10n = AppLocalizations.of(context);
     final listTitle = localizedListTitle(l10n, currentList);
     final subject = '${l10n.appTitle} - $listTitle';
     final text = formatListForShare(
       l10n: l10n,
-      state: state,
+      state: ref.read(todoProvider),
+      settings: ref.read(todoSettingsProvider),
       currentList: currentList,
     );
     final shared = await ref
@@ -485,11 +500,12 @@ class _TasksViewScreenState extends ConsumerState<TasksViewScreen> {
     _showSnackBar(l10n.copiedToClipboard);
   }
 
-  Future<void> _printList(TodoState state, TodoList currentList) async {
+  Future<void> _printList(TodoList currentList) async {
     final l10n = AppLocalizations.of(context);
     final html = formatListForPrintHtml(
       l10n: l10n,
-      state: state,
+      state: ref.read(todoProvider),
+      settings: ref.read(todoSettingsProvider),
       currentList: currentList,
     );
     final started = await ref
@@ -510,10 +526,8 @@ class _TasksViewScreenState extends ConsumerState<TasksViewScreen> {
 
   void _handleMultiSelectAction(
     MultiSelectAction action,
-    TodoState state,
     List<TaskItem> allTasks,
   ) {
-    final actionPresenter = ref.read(taskBatchActionsProvider);
     switch (action) {
       case MultiSelectAction.selectOrClearAll:
         final allSelected =
@@ -525,26 +539,29 @@ class _TasksViewScreenState extends ConsumerState<TasksViewScreen> {
           _selectAll(allTasks);
         }
       case MultiSelectAction.important:
-        actionPresenter.batchMarkImportant(_multiSelectedIds);
+        ref.read(todoProvider.notifier).batchMarkImportant(_multiSelectedIds);
         _clearSelection();
       case MultiSelectAction.move:
-        _batchMoveToList(state);
+        _batchMoveToList();
       case MultiSelectAction.copy:
-        _batchCopyToList(state);
+        _batchCopyToList();
       case MultiSelectAction.delete:
-        _batchDelete(state.confirmBeforeDeleting);
+        _batchDelete();
     }
   }
 
-  void _swipeDeleteTask(TaskItem task, List<TaskItem> allStateTasks) {
+  void _swipeDeleteTask(TaskItem task) {
     final l10n = AppLocalizations.of(context);
-    final presenter = ref.read(tasksViewPresenterProvider);
-    final originalIndex = allStateTasks.indexWhere((t) => t.id == task.id);
+    final todoNotifier = ref.read(todoProvider.notifier);
+    final originalIndex = ref
+        .read(todoProvider)
+        .tasks
+        .indexWhere((t) => t.id == task.id);
     _swipedDeleteIds.add(task.id);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _swipedDeleteIds.remove(task.id);
     });
-    ref.read(taskBatchActionsProvider).batchDeleteTasks({task.id});
+    todoNotifier.batchDeleteTasks({task.id});
     final messenger = _scaffoldMessengerKey.currentState;
     messenger?.clearSnackBars();
     messenger?.showSnackBar(
@@ -556,7 +573,7 @@ class _TasksViewScreenState extends ConsumerState<TasksViewScreen> {
           label: l10n.undo,
           onPressed: () {
             _swipedDeleteIds.remove(task.id);
-            presenter.restoreTask(task, index: originalIndex);
+            todoNotifier.restoreTask(task, insertAt: originalIndex);
           },
         ),
       ),
@@ -592,7 +609,7 @@ class _TasksViewScreenState extends ConsumerState<TasksViewScreen> {
     _dragPointerStartY = null;
     _stopDragAutoScroll();
     ref
-        .read(tasksViewPresenterProvider)
+        .read(todoProvider.notifier)
         .reorderActiveTasks(activeTasks, oldIndex, newIndex);
     if (_mode == TasksViewMode.multiSelecting && mounted) {
       _clearSelection();
@@ -632,9 +649,9 @@ class _TasksViewScreenState extends ConsumerState<TasksViewScreen> {
 
   PreferredSizeWidget? _buildAppBar({
     required AppLocalizations l10n,
-    required TodoState state,
     required TodoList currentList,
     required List<TaskItem> allTasks,
+    required WeekStart startOfWeek,
     required bool isDark,
     required SystemUiOverlayStyle overlayStyle,
   }) {
@@ -648,7 +665,6 @@ class _TasksViewScreenState extends ConsumerState<TasksViewScreen> {
       ),
       TasksViewMode.multiSelecting => buildMultiSelectAppBar(
         l10n: l10n,
-        state: state,
         currentList: currentList,
         allTasks: allTasks,
         multiSelectedIds: _multiSelectedIds,
@@ -656,19 +672,34 @@ class _TasksViewScreenState extends ConsumerState<TasksViewScreen> {
         overlayStyle: overlayStyle,
         onClearSelection: _clearSelection,
         onBatchAddToMyDay: () {
-          ref.read(taskBatchActionsProvider).batchAddToMyDay(_multiSelectedIds);
+          ref.read(todoProvider.notifier).batchAddToMyDay(_multiSelectedIds);
           _clearSelection();
         },
-        onBatchPickDueDate: () => _batchPickDueDate(state.startOfWeek),
-        onSelectAction: (action) =>
-            _handleMultiSelectAction(action, state, allTasks),
+        onBatchPickDueDate: () => _batchPickDueDate(startOfWeek),
+        onSelectAction: (action) => _handleMultiSelectAction(action, allTasks),
       ),
     };
   }
 
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(todoProvider);
+    final currentList = ref.watch(selectedListProvider);
+    final (:all, :active, :completed) = ref.watch(selectedListTasksProvider);
+    final selectedTaskId = ref.watch(selectedTaskIdProvider);
+    final lists = ref.watch(todoProvider.select((s) => s.lists));
+    final explicitExpanded = ref.watch(
+      todoProvider.select((s) => s.completedExpandedByList[currentList.id]),
+    );
+    final isCompletedExpanded = explicitExpanded ?? currentList.showCompleted;
+    final viewSettings = ref.watch(
+      todoSettingsProvider.select(
+        (s) => (
+          plannedDueDateFilter: s.plannedDueDateFilter,
+          plannedGroupOption: s.plannedGroupOption,
+          startOfWeek: s.startOfWeek,
+        ),
+      ),
+    );
     final accountId = ref.watch(
       accountProvider.select((s) => s.activeAccount?.id),
     );
@@ -678,14 +709,11 @@ class _TasksViewScreenState extends ConsumerState<TasksViewScreen> {
     final l10n = AppLocalizations.of(context);
     final brightness = Theme.of(context).brightness;
     final isDark = brightness == Brightness.dark;
-    final currentList = state.selectedList;
     final shortcutId = shortcutIdForList(accountId, currentList.id);
     final showShortcut = ref.watch(shortcutSupportedProvider).value ?? false;
     final isShortcutPinned =
         ref.watch(shortcutPinnedProvider(shortcutId)).value ?? false;
     final showPrint = ref.watch(listPrintSupportedProvider).value ?? false;
-    final notifier = ref.read(tasksViewPresenterProvider);
-    final actionPresenter = ref.read(taskBatchActionsProvider);
 
     final baseTitle = localizedListTitle(l10n, currentList);
     final listTitle =
@@ -710,8 +738,6 @@ class _TasksViewScreenState extends ConsumerState<TasksViewScreen> {
             brightness: brightness,
           );
 
-    final allTasks = state.tasksForList(currentList);
-    final (:active, :completed) = splitTasksForDisplay(allTasks, currentList);
     final subtitle = currentList.smartType == SmartListType.myDay
         ? DateFormat.MMMMEEEEd().format(DateTime.now())
         : null;
@@ -734,8 +760,12 @@ class _TasksViewScreenState extends ConsumerState<TasksViewScreen> {
         hasSmartListEmptyState(currentList.smartType);
     final taskSlivers = TasksSliverBuilder(
       l10n: l10n,
-      state: state,
+      lists: lists,
       currentList: currentList,
+      selectedTaskId: selectedTaskId,
+      isCompletedExpanded: isCompletedExpanded,
+      plannedGroupOption: viewSettings.plannedGroupOption,
+      startOfWeek: viewSettings.startOfWeek,
       accentColor: accentColor,
       headerFg: headerFg,
       isDark: isDark,
@@ -753,12 +783,16 @@ class _TasksViewScreenState extends ConsumerState<TasksViewScreen> {
           .setCompletedExpanded(listId, expanded),
       onOpenTask: widget.onOpenTask,
       onToggleSelection: _toggleSelection,
-      onSwipeMyDay: (task) =>
-          actionPresenter.batchSetMyDay({task.id}, !task.isInMyDay),
-      onSwipeDelete: (task) => _swipeDeleteTask(task, state.tasks),
+      onSwipeMyDay: (task) => ref.read(todoProvider.notifier).batchSetMyDay({
+        task.id,
+      }, !task.isInMyDay),
+      onSwipeDelete: _swipeDeleteTask,
       onToggleCompleted: (task) => _toggleTaskCompleted(task, currentList),
-      onToggleImportant: (task) => notifier.toggleTaskImportant(task.id),
-      onReorderActiveTasks: notifier.reorderActiveTasks,
+      onToggleImportant: (task) =>
+          ref.read(todoProvider.notifier).toggleTaskImportant(task.id),
+      onReorderActiveTasks: (visibleTasks, oldIndex, newIndex) => ref
+          .read(todoProvider.notifier)
+          .reorderActiveTasks(visibleTasks, oldIndex, newIndex),
       onDragReorderStart: _handleDragReorderStart,
       onDragReorderComplete: _handleDragReorderComplete,
       onDragReorderEnd: _handleDragReorderEnd,
@@ -789,9 +823,9 @@ class _TasksViewScreenState extends ConsumerState<TasksViewScreen> {
                 backgroundColor: Colors.transparent,
                 appBar: _buildAppBar(
                   l10n: l10n,
-                  state: state,
                   currentList: currentList,
-                  allTasks: allTasks,
+                  allTasks: all,
+                  startOfWeek: viewSettings.startOfWeek,
                   isDark: isDark,
                   overlayStyle: overlayStyle,
                 ),
@@ -801,7 +835,7 @@ class _TasksViewScreenState extends ConsumerState<TasksViewScreen> {
                     children: [
                       TasksViewScrollBody(
                         l10n: l10n,
-                        state: state,
+                        plannedDueDateFilter: viewSettings.plannedDueDateFilter,
                         currentList: currentList,
                         listTitle: listTitle,
                         subtitle: subtitle,
@@ -825,17 +859,22 @@ class _TasksViewScreenState extends ConsumerState<TasksViewScreen> {
                         onBackPressed: widget.onBackPressed,
                         onScrollToTop: _scrollToTop,
                         onSelectMenuAction: (action) =>
-                            _handleMenuAction(action, state, currentList),
-                        onToggleSortDirection: () =>
-                            notifier.toggleListSortDirection(currentList.id),
-                        onClearSort: () => notifier.setListSortOption(
-                          currentList.id,
-                          TaskSortOption.defaultOrder,
-                        ),
+                            _handleMenuAction(action, currentList),
+                        onToggleSortDirection: () => ref
+                            .read(todoProvider.notifier)
+                            .toggleListSortDirection(currentList.id),
+                        onClearSort: () => ref
+                            .read(todoProvider.notifier)
+                            .setListSortOption(
+                              currentList.id,
+                              TaskSortOption.defaultOrder,
+                            ),
                         onOpenPlannedFilter: () => showPlannedFilterSheet(
                           context: context,
-                          currentFilter: state.plannedDueDateFilter,
-                          onSelectFilter: notifier.setPlannedDueDateFilter,
+                          currentFilter: viewSettings.plannedDueDateFilter,
+                          onSelectFilter: (filter) => ref
+                              .read(todoSettingsProvider.notifier)
+                              .setPlannedDueDateFilter(filter),
                         ),
                         onScrollOffsetChanged: (offset) =>
                             setState(() => _scrollOffset = offset),
@@ -872,7 +911,11 @@ class _TasksViewScreenState extends ConsumerState<TasksViewScreen> {
                   currentList: currentList,
                   l10n: l10n,
                   brightness: brightness,
-                  onPressed: () => _openAddTaskSheet(state),
+                  onPressed: () => _openAddTaskSheet(
+                    lists: lists,
+                    currentList: currentList,
+                    startOfWeek: viewSettings.startOfWeek,
+                  ),
                 ),
               ),
             ],

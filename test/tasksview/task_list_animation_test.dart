@@ -6,7 +6,6 @@ import 'package:yata/data/state/todo_provider.dart';
 import 'package:yata/main.dart';
 import 'package:yata/models/task_item.dart';
 import 'package:yata/tasksview/recyclerview/animated_task_sliver_list.dart';
-import 'package:yata/tasksview/tasks_view_presenter.dart';
 import 'package:yata/data/preferences.dart';
 
 TaskItem _makeTask(String id, String title) {
@@ -108,7 +107,7 @@ void main() {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(YataApp)),
       );
-      final presenter = container.read(tasksViewPresenterProvider);
+      final presenter = container.read(todoProvider.notifier);
       presenter.addTask(title: 'Done task');
       await tester.pumpAndSettle();
 
@@ -317,7 +316,7 @@ void main() {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(YataApp)),
       );
-      final presenter = container.read(tasksViewPresenterProvider);
+      final presenter = container.read(todoProvider.notifier);
 
       // 0 -> 1: first task animates in with SizeTransition + FadeTransition.
       presenter.addTask(title: 'First short-list task');
@@ -381,7 +380,7 @@ void main() {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(YataApp)),
       );
-      final presenter = container.read(tasksViewPresenterProvider);
+      final presenter = container.read(todoProvider.notifier);
       presenter.addTask(title: 'Alpha task');
       presenter.addTask(title: 'Beta task');
       await tester.pumpAndSettle();
@@ -457,7 +456,7 @@ void main() {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(YataApp)),
       );
-      final presenter = container.read(tasksViewPresenterProvider);
+      final presenter = container.read(todoProvider.notifier);
       presenter.addTask(title: 'Bottom task');
       presenter.addTask(title: 'Top task');
       await tester.pumpAndSettle();
@@ -532,7 +531,7 @@ void main() {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(YataApp)),
       );
-      final presenter = container.read(tasksViewPresenterProvider);
+      final presenter = container.read(todoProvider.notifier);
       presenter.addTask(title: 'Task 1');
       presenter.addTask(title: 'Task 2');
       presenter.addTask(title: 'Task 3');

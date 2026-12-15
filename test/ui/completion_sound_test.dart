@@ -5,14 +5,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yata/main.dart';
 import 'package:yata/data/state/todo_provider.dart';
+import 'package:yata/data/state/todo_settings_provider.dart';
 import 'package:yata/ui/completion_sound_service.dart';
-import 'package:yata/settings/settings_presenter.dart';
-import 'package:yata/tasksview/tasks_view_presenter.dart';
 import 'package:yata/ui/widgets/task_checkbox.dart';
 import 'package:yata/data/preferences.dart';
 
 class _FakeCompletionSoundService extends CompletionSoundService {
-  _FakeCompletionSoundService(super.ref);
+  _FakeCompletionSoundService();
 
   int playAttempts = 0;
 
@@ -53,16 +52,14 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     final recordingPlayer = _RecordingAudioPlayer();
 
-    final container = ProviderContainer(
+    final container = ProviderContainer.test(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
         completionSoundServiceProvider.overrideWith(
-          (ref) =>
-              CompletionSoundService(ref, playerFactory: () => recordingPlayer),
+          (ref) => CompletionSoundService(playerFactory: () => recordingPlayer),
         ),
       ],
     );
-    addTearDown(container.dispose);
 
     await container.read(completionSoundServiceProvider).playIfEnabled();
 
@@ -97,7 +94,7 @@ void main() {
           overrides: [
             sharedPreferencesProvider.overrideWithValue(prefs),
             completionSoundServiceProvider.overrideWith((ref) {
-              fakeSound = _FakeCompletionSoundService(ref);
+              fakeSound = _FakeCompletionSoundService();
               return fakeSound;
             }),
           ],
@@ -109,9 +106,9 @@ void main() {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(YataApp)),
       );
-      expect(container.read(todoProvider).playCompletionSound, isTrue);
+      expect(container.read(todoSettingsProvider).playCompletionSound, isTrue);
 
-      container.read(tasksViewPresenterProvider).addTask(title: 'Sound task');
+      container.read(todoProvider.notifier).addTask(title: 'Sound task');
       await tester.pumpAndSettle();
 
       // Complete task in task list -> triggers sound once
@@ -134,11 +131,13 @@ void main() {
       await tester.tap(find.text('Play completion sound'));
       await tester.pumpAndSettle();
 
-      expect(container.read(todoProvider).playCompletionSound, isFalse);
+      expect(container.read(todoSettingsProvider).playCompletionSound, isFalse);
       expect(prefs.getBool('yata.acct.test.play_completion_sound'), isFalse);
 
-      // Re-enable via presenter and confirm persistence
-      container.read(settingsPresenterProvider).setPlayCompletionSound(true);
+      // Re-enable via notifier and confirm persistence
+      container
+          .read(todoSettingsProvider.notifier)
+          .setPlayCompletionSound(true);
       expect(prefs.getBool('yata.acct.test.play_completion_sound'), isTrue);
     },
   );

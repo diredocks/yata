@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yata/data/state/todo_provider.dart';
 import 'package:yata/main.dart';
-import 'package:yata/tasksview/tasks_view_presenter.dart';
 import 'package:yata/data/preferences.dart';
 
 void main() {
@@ -32,7 +31,7 @@ void main() {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(YataApp)),
       );
-      final presenter = container.read(tasksViewPresenterProvider);
+      final presenter = container.read(todoProvider.notifier);
       presenter.addTask(title: 'Done in My Day', targetListId: 'my_day');
       presenter.addTask(title: 'Done in Tasks', targetListId: 'tasks');
       await tester.pumpAndSettle();

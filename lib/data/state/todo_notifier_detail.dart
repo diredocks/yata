@@ -1,35 +1,10 @@
-import 'package:collection/collection.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+part of 'todo_provider.dart';
 
-import '../data/ordering/order_date_time.dart';
-import '../data/tasks/recurrence.dart';
-import '../data/tasks/task_mutations.dart';
-import '../data/state/todo_provider.dart';
-import '../models/task_item.dart';
-import '../core/utils.dart';
-import '../data/tasks/due_date.dart';
-import '../data/tasks/my_day.dart';
-
-/// Presenter for `detailview/DetailViewFragment`, matching `detailview/DetailViewPresenter`.
-class DetailViewPresenter {
-  DetailViewPresenter(this._ref);
-
-  final Ref _ref;
-
-  TodoNotifier get _store => _ref.read(todoProvider.notifier);
-  TodoState get _state => _ref.read(todoProvider);
-
-  void toggleTaskCompleted(String taskId) {
-    _ref.read(taskMutationsProvider).toggleTaskCompleted(taskId);
-  }
-
-  void toggleTaskImportant(String taskId) {
-    _ref.read(taskMutationsProvider).toggleTaskImportant(taskId);
-  }
-
+extension TodoNotifierDetailX on TodoNotifier {
   void toggleTaskMyDay(String taskId) {
     final now = DateTime.now();
-    _store.mutateTask(taskId, (task) {
+    final settings = _settingsState;
+    mutateTask(taskId, (task) {
       final adding = !task.isInMyDay;
       final dueToday =
           task.dueDate != null && isSameCalendarDay(task.dueDate!, now);
@@ -38,7 +13,7 @@ class DetailViewPresenter {
               existingOrders: _state.tasks
                   .where((t) => t.isInMyDay)
                   .map((t) => t.committedOrder),
-              addToTop: _state.addNewTasksOnTop,
+              addToTop: settings.addNewTasksOnTop,
               fallbackNow: now,
             )
           : null;
@@ -51,7 +26,7 @@ class DetailViewPresenter {
               : (!adding && dueToday ? now : task.postponedDay),
         ),
         now: now,
-        showDueTodayInMyDay: _state.showDueTodayInMyDay,
+        showDueTodayInMyDay: settings.showDueTodayInMyDay,
       );
     });
   }
@@ -59,7 +34,7 @@ class DetailViewPresenter {
   void updateTaskTitle(String taskId, String title) {
     final trimmed = title.trim();
     if (trimmed.isEmpty) return;
-    _store.mutateTask(taskId, (task) => task.copyWith(title: trimmed));
+    mutateTask(taskId, (task) => task.copyWith(title: trimmed));
   }
 
   void updateTaskNote(
@@ -74,7 +49,7 @@ class DetailViewPresenter {
     final resolvedHtml = resolvedType.toLowerCase() == 'html'
         ? (noteHtml ?? '')
         : '';
-    _store.mutateTask(taskId, (task) {
+    mutateTask(taskId, (task) {
       if (task.note == note &&
           task.noteHtml == resolvedHtml &&
           task.noteContentType == resolvedType) {
@@ -90,24 +65,25 @@ class DetailViewPresenter {
   }
 
   void moveTaskToList(String taskId, String targetListId) {
-    _store.mutateTask(taskId, (task) => task.copyWith(listId: targetListId));
+    mutateTask(taskId, (task) => task.copyWith(listId: targetListId));
   }
 
   void setTaskDueDate(String taskId, DateTime? dueDate) {
     final now = DateTime.now();
-    _store.mutateTask(
+    final showDueTodayInMyDay = _settingsState.showDueTodayInMyDay;
+    mutateTask(
       taskId,
       (task) => applyDueDate(
         task,
         dueDate,
         now: now,
-        showDueTodayInMyDay: _state.showDueTodayInMyDay,
+        showDueTodayInMyDay: showDueTodayInMyDay,
       ),
     );
   }
 
   void setTaskReminder(String taskId, DateTime? reminderAt) {
-    _store.mutateTask(
+    mutateTask(
       taskId,
       (task) => task.copyWith(reminderAt: reminderAt?.toUtc()),
     );
@@ -119,13 +95,14 @@ class DetailViewPresenter {
     Map<String, dynamic>? rawRecurrence,
   }) {
     final now = DateTime.now();
-    _store.mutateTask(
+    final showDueTodayInMyDay = _settingsState.showDueTodayInMyDay;
+    mutateTask(
       taskId,
       (task) => applyRecurrence(
         task,
         recurrence,
         now: now,
-        showDueTodayInMyDay: _state.showDueTodayInMyDay,
+        showDueTodayInMyDay: showDueTodayInMyDay,
         fallbackDueDate: defaultDueDateForRecurrence(
           recurrence,
           reminderAt: task.reminderAt,
@@ -136,20 +113,20 @@ class DetailViewPresenter {
   }
 
   void deleteTask(String taskId) {
-    _store.deleteTasks({taskId});
+    deleteTasks({taskId});
   }
 
-  String nextAttachmentId() => _store.nextId('att');
+  String nextAttachmentId() => nextId('att');
 
   void addAttachment(String taskId, TaskAttachment attachment) {
-    _store.mutateTask(
+    mutateTask(
       taskId,
       (task) => task.copyWith(attachments: [...task.attachments, attachment]),
     );
   }
 
   void updateAttachment(String taskId, TaskAttachment attachment) {
-    _store.mutateTask(
+    mutateTask(
       taskId,
       (task) => task.copyWith(
         attachments: [
@@ -161,7 +138,7 @@ class DetailViewPresenter {
   }
 
   void deleteAttachment(String taskId, String attachmentId) {
-    _store.mutateTask(
+    mutateTask(
       taskId,
       (task) => task.copyWith(
         attachments: task.attachments
@@ -174,13 +151,13 @@ class DetailViewPresenter {
   void addStep(String taskId, String title) {
     final trimmed = title.trim();
     if (trimmed.isEmpty) return;
-    _store.mutateTask(
+    mutateTask(
       taskId,
       (task) => task.copyWith(
         steps: [
           ...task.steps,
           TaskStep(
-            id: _store.nextId('step'),
+            id: nextId('step'),
             title: trimmed,
             orderDateTime: computeNewOrderDateTime(
               existingOrders: task.steps.map((s) => s.orderDateTime),
@@ -193,7 +170,7 @@ class DetailViewPresenter {
   }
 
   void toggleStepCompleted(String taskId, String stepId) {
-    _store.mutateTask(
+    mutateTask(
       taskId,
       (task) => task.copyWith(
         steps: [
@@ -208,7 +185,7 @@ class DetailViewPresenter {
   }
 
   void deleteStep(String taskId, String stepId) {
-    _store.mutateTask(
+    mutateTask(
       taskId,
       (task) => task.copyWith(
         steps: task.steps.where((s) => s.id != stepId).toList(),
@@ -238,7 +215,7 @@ class DetailViewPresenter {
       );
     }
 
-    _store.mutateTask(taskId, (t) => t.copyWith(steps: reordered));
+    mutateTask(taskId, (t) => t.copyWith(steps: reordered));
   }
 
   void renameStep(String taskId, String stepId, String newTitle) {
@@ -247,7 +224,7 @@ class DetailViewPresenter {
       deleteStep(taskId, stepId);
       return;
     }
-    _store.mutateTask(
+    mutateTask(
       taskId,
       (task) => task.copyWith(
         steps: [
@@ -259,6 +236,7 @@ class DetailViewPresenter {
   }
 
   void promoteStepToTask(String taskId, String stepId) {
+    final addNewTasksOnTop = _settingsState.addNewTasksOnTop;
     TaskItem? promoted;
     final updated = <TaskItem>[];
     for (final task in _state.tasks) {
@@ -273,7 +251,7 @@ class DetailViewPresenter {
       }
       final nowUtc = DateTime.now().toUtc();
       promoted = TaskItem(
-        id: _store.nextId('task'),
+        id: nextId('task'),
         listId: task.listId,
         title: step.title,
         createdAt: nowUtc,
@@ -281,7 +259,7 @@ class DetailViewPresenter {
           existingOrders: _state.tasks
               .where((t) => t.listId == task.listId)
               .map((t) => t.orderDateTime),
-          addToTop: _state.addNewTasksOnTop,
+          addToTop: addNewTasksOnTop,
           fallbackNow: nowUtc,
         ),
         isCompleted: false,
@@ -291,18 +269,11 @@ class DetailViewPresenter {
       );
     }
     if (promoted == null) return;
-    if (_state.addNewTasksOnTop) {
+    if (addNewTasksOnTop) {
       updated.insert(0, promoted);
     } else {
       updated.add(promoted);
     }
-    _store.mutateEntities(
-      tasks: updated,
-      touchedTaskIds: {taskId, promoted.id},
-    );
+    mutateEntities(tasks: updated, touchedTaskIds: {taskId, promoted.id});
   }
 }
-
-final detailViewPresenterProvider = Provider<DetailViewPresenter>((ref) {
-  return DetailViewPresenter(ref);
-});

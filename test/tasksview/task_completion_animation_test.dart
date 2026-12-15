@@ -3,10 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lottie/lottie.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:yata/detailview/detail_view_presenter.dart';
 import 'package:yata/main.dart';
 import 'package:yata/data/state/todo_provider.dart';
-import 'package:yata/tasksview/tasks_view_presenter.dart';
 import 'package:yata/ui/widgets/task_checkbox.dart';
 import 'package:yata/data/preferences.dart';
 
@@ -35,7 +33,7 @@ void main() {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(YataApp)),
       );
-      final presenter = container.read(tasksViewPresenterProvider);
+      final presenter = container.read(todoProvider.notifier);
       presenter.addTask(title: 'Animated list task');
       await tester.pumpAndSettle();
 
@@ -81,9 +79,7 @@ void main() {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(YataApp)),
       );
-      container
-          .read(tasksViewPresenterProvider)
-          .addTask(title: 'Cancelable task');
+      container.read(todoProvider.notifier).addTask(title: 'Cancelable task');
       await tester.pumpAndSettle();
 
       final listCheckbox = find.byType(TaskCheckbox).first;
@@ -124,12 +120,12 @@ void main() {
     final container = ProviderScope.containerOf(
       tester.element(find.byType(YataApp)),
     );
-    final presenter = container.read(tasksViewPresenterProvider);
+    final presenter = container.read(todoProvider.notifier);
     presenter.addTask(title: 'Task with step');
     await tester.pumpAndSettle();
 
     final taskId = container.read(todoProvider).tasks.first.id;
-    container.read(detailViewPresenterProvider).addStep(taskId, 'Step 1');
+    container.read(todoProvider.notifier).addStep(taskId, 'Step 1');
     await tester.pumpAndSettle();
 
     // Open detail panel

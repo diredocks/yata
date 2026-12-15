@@ -10,22 +10,20 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yata/data/account/account_provider.dart';
 import 'package:yata/auth/microsoft_auth_service.dart';
 import 'package:yata/core/error/app_error.dart';
+import 'package:yata/data/db/todo_repository.dart';
 import 'package:yata/data/sync/sync_dirty_fields.dart';
 import 'package:yata/data/sync/sync_outbox.dart';
 import 'package:yata/data/state/todo_provider.dart';
-import 'package:yata/homeview/home_view_presenter.dart';
+import 'package:yata/data/state/todo_settings_provider.dart';
 import 'package:yata/models/account.dart';
 import 'package:yata/models/task_item.dart';
 import 'package:yata/models/todo_list.dart';
-import 'package:yata/settings/settings_presenter.dart';
 import 'package:yata/sync/microsoft/microsoft_todo_api.dart';
 import 'package:yata/sync/microsoft/substrate_pull_engine.dart';
 import 'package:yata/sync/microsoft/substrate_push_engine.dart';
 import 'package:yata/sync/microsoft/substrate_sync_mappers.dart';
 import 'package:yata/sync/microsoft/todo_wire_codecs.dart';
 import 'package:yata/sync/sync_provider.dart';
-import 'package:yata/tasksview/task_batch_actions.dart';
-import 'package:yata/tasksview/tasks_view_presenter.dart';
 
 import '../helpers/microsoft_sync_fakes.dart';
 
@@ -159,9 +157,10 @@ void main() {
       await h.container.read(syncProvider.notifier).syncNow();
 
       var state = h.container.read(todoProvider);
-      expect(state.confirmBeforeDeleting, isFalse);
-      expect(state.plannedDueDateFilter, PlannedDueDateFilter.today);
-      expect(state.plannedGroupOption, PlannedGroupOption.byList);
+      final settings = h.container.read(todoSettingsProvider);
+      expect(settings.confirmBeforeDeleting, isFalse);
+      expect(settings.plannedDueDateFilter, PlannedDueDateFilter.today);
+      expect(settings.plannedGroupOption, PlannedGroupOption.byList);
 
       final myDay = state.lists.firstWhere((l) => l.id == 'my_day');
       expect(myDay.themePhoto, ListThemePhoto.tvTower);
@@ -252,7 +251,7 @@ void main() {
           ],
         );
 
-        h.container.read(homeViewPresenterProvider).deleteGroup('grp_1');
+        h.container.read(todoProvider.notifier).deleteGroup('grp_1');
 
         await h.container.read(syncProvider.notifier).syncNow();
         expect(h.container.read(syncProvider).status, SyncStatus.success);
@@ -417,7 +416,7 @@ void main() {
           .tasksForList(h.container.read(todoProvider).selectedList);
       expect(initialOrdered.first.id, 't_1');
       h.container
-          .read(tasksViewPresenterProvider)
+          .read(todoProvider.notifier)
           .reorderActiveTasks(initialOrdered, 0, 1);
 
       final syncFuture = h.container.read(syncProvider.notifier).syncNow();
@@ -449,13 +448,13 @@ void main() {
         final h = await createSyncTestHarness();
 
         h.container
-            .read(settingsPresenterProvider)
+            .read(todoSettingsProvider.notifier)
             .setConfirmBeforeDeleting(false);
         h.container
-            .read(tasksViewPresenterProvider)
+            .read(todoSettingsProvider.notifier)
             .setPlannedDueDateFilter(PlannedDueDateFilter.thisWeek);
         h.container
-            .read(tasksViewPresenterProvider)
+            .read(todoSettingsProvider.notifier)
             .setPlannedGroupOption(PlannedGroupOption.byList);
 
         final originalTask = TaskItem(
@@ -469,8 +468,8 @@ void main() {
             TaskStep(id: 's_1', title: 'Step 1', remoteId: 'rs-src'),
           ],
         );
-        h.container.read(todoProvider.notifier).addTask(originalTask);
-        h.container.read(taskBatchActionsProvider).batchCopyToList({
+        h.container.read(todoProvider.notifier).insertTask(originalTask);
+        h.container.read(todoProvider.notifier).batchCopyToList({
           't_src',
         }, 'tasks');
         final copied = h.container
@@ -566,16 +565,16 @@ void main() {
           userId: 'cid1',
         ),
       );
-      final c2 = ProviderContainer(
+      final c2 = ProviderContainer.test(
         overrides: [
           sharedPreferencesProvider.overrideWithValue(s2.prefs),
+          todoDatabaseProvider.overrideWithValue(sharedFallbackTodoDatabase),
           microsoftAuthClientProvider.overrideWithValue(failingAuth),
           realtimeSyncEnabledProvider.overrideWithValue(false),
           periodicSyncEnabledProvider.overrideWithValue(false),
           startupSyncEnabledProvider.overrideWithValue(false),
         ],
       );
-      addTearDown(c2.dispose);
 
       await c2.read(syncProvider.notifier).syncNow();
       expect(c2.read(syncProvider).status, SyncStatus.requiresRelogin);
@@ -792,7 +791,7 @@ void main() {
 
       // 1) Non-recurring completion produces NO follow-up folder pull.
       h.container
-          .read(tasksViewPresenterProvider)
+          .read(todoProvider.notifier)
           .setTaskCompleted('t_normal', completed: true);
       h.api.callLog.clear();
 
@@ -813,7 +812,7 @@ void main() {
 
       // 2) Recurring task completion flags its folder for a selective pull.
       h.container
-          .read(tasksViewPresenterProvider)
+          .read(todoProvider.notifier)
           .setTaskCompleted('t_rec', completed: true);
       h.api.callLog.clear();
 
@@ -884,7 +883,7 @@ void main() {
             );
 
         h.container
-            .read(tasksViewPresenterProvider)
+            .read(todoProvider.notifier)
             .setTaskCompleted('t_1', completed: true);
 
         final todoNotifier = h.container.read(todoProvider.notifier);
@@ -978,7 +977,7 @@ void main() {
           ],
         );
 
-        h.container.read(tasksViewPresenterProvider).deleteList('list_copy_1');
+        h.container.read(todoProvider.notifier).deleteList('list_copy_1');
 
         h.api.callLog.clear();
 
@@ -1033,7 +1032,7 @@ void main() {
         ],
       );
 
-      h.container.read(tasksViewPresenterProvider).duplicateList('list_src');
+      h.container.read(todoProvider.notifier).duplicateList('list_src');
 
       var createdCount = 0;
       var failedOnce = false;
@@ -1117,7 +1116,7 @@ void main() {
         ],
       );
 
-      h.container.read(tasksViewPresenterProvider).duplicateList('list_src');
+      h.container.read(todoProvider.notifier).duplicateList('list_src');
       final dupList = h.container
           .read(todoProvider)
           .lists
@@ -1125,7 +1124,7 @@ void main() {
 
       h.api.onCreateFolder = (payload) async {
         // Simulate user deleting the duplicated list while createFolder is in flight.
-        h.container.read(tasksViewPresenterProvider).deleteList(dupList.id);
+        h.container.read(todoProvider.notifier).deleteList(dupList.id);
         return RemoteTodoFolder(
           id: 'rf-dup-gone',
           name: payload['Name'] as String,

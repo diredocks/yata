@@ -1,7 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../data/state/todo_provider.dart';
 import '../l10n/app_localizations.dart';
 import '../models/todo_list.dart';
 import '../theme/todo_theme.dart';
@@ -14,7 +13,7 @@ class TasksViewScrollBody extends StatelessWidget {
   const TasksViewScrollBody({
     super.key,
     required this.l10n,
-    required this.state,
+    required this.plannedDueDateFilter,
     required this.currentList,
     required this.listTitle,
     required this.subtitle,
@@ -50,7 +49,7 @@ class TasksViewScrollBody extends StatelessWidget {
   });
 
   final AppLocalizations l10n;
-  final TodoState state;
+  final PlannedDueDateFilter plannedDueDateFilter;
   final TodoList currentList;
   final String listTitle;
   final String? subtitle;
@@ -238,7 +237,7 @@ class TasksViewScrollBody extends StatelessWidget {
               TasksPlannedFilterBanner(
                 l10n: l10n,
                 currentList: currentList,
-                currentFilter: state.plannedDueDateFilter,
+                currentFilter: plannedDueDateFilter,
                 headerFg: headerFg,
                 onTap: onOpenPlannedFilter,
               ),

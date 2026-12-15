@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/state/todo_derived_providers.dart';
 import '../data/state/todo_provider.dart';
 import '../l10n/app_localizations.dart';
 import '../models/task_item.dart';
@@ -10,9 +11,7 @@ import '../theme/todo_theme.dart';
 import '../ui/widgets/task_checkbox.dart';
 import 'my_day_suggestions.dart';
 import 'recyclerview/animated_task_sliver_list.dart';
-import 'task_batch_actions.dart';
 import '../ui/task_grouping.dart';
-import 'tasks_view_presenter.dart';
 
 /// Bottom-center floating pill button matching `suggestions_entry_point`
 /// in `tasksview_layout.xml`, using the same color scheme as the add FAB.
@@ -181,9 +180,8 @@ class _MyDaySuggestionsSheetBody extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final state = ref.watch(todoProvider);
-    final actionPresenter = ref.read(taskBatchActionsProvider);
-    final buckets = computeMyDaySuggestions(state.tasks);
+    final lists = ref.watch(todoProvider.select((s) => s.lists));
+    final buckets = ref.watch(myDaySuggestionsProvider);
     final tasksByBucket = <SuggestionBucketType, List<TaskItem>>{
       for (final bucket in buckets) bucket.type: bucket.tasks,
     };
@@ -193,15 +191,16 @@ class _MyDaySuggestionsSheetBody extends ConsumerWidget {
       subtitle: _subtitleFor(
         l10n,
         task,
-        resolveOriginListName(l10n, state.lists, task.listId),
+        resolveOriginListName(l10n, lists, task.listId),
       ),
       accentColor: accentColor,
       isDark: isDark,
       addTooltip: l10n.addToMyDay,
       onTap: () => onOpenTask(task),
-      onAddToMyDay: () => actionPresenter.batchSetMyDay({task.id}, true),
+      onAddToMyDay: () =>
+          ref.read(todoProvider.notifier).batchSetMyDay({task.id}, true),
       onToggleComplete: () =>
-          ref.read(tasksViewPresenterProvider).toggleTaskCompleted(task.id),
+          ref.read(todoProvider.notifier).toggleTaskCompleted(task.id),
     );
 
     return SafeArea(

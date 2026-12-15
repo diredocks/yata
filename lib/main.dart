@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'data/account/account_local_storage.dart';
 import 'data/account/account_provider.dart';
 import 'data/state/todo_provider.dart';
+import 'data/state/todo_settings_provider.dart';
 import 'data/db/todo_repository.dart';
 import 'l10n/app_localizations.dart';
 import 'onboarding/landing_screen.dart';
@@ -87,10 +88,10 @@ class _YataAppState extends ConsumerState<YataApp> with WidgetsBindingObserver {
     );
     final themeMode = activeAccount == null
         ? ThemeMode.system
-        : ref.watch(todoProvider.select((s) => s.themeMode));
+        : ref.watch(todoSettingsProvider.select((s) => s.themeMode));
     final useDynamicColor = activeAccount == null
         ? true
-        : ref.watch(todoProvider.select((s) => s.useDynamicColor));
+        : ref.watch(todoSettingsProvider.select((s) => s.useDynamicColor));
 
     return DynamicColorBuilder(
       builder: (lightDynamic, darkDynamic) {

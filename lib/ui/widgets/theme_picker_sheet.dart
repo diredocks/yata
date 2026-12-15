@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/state/todo_provider.dart';
+import '../../data/state/todo_settings_provider.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/todo_list.dart';
 import '../../data/lists/custom_background_service.dart';
@@ -21,16 +22,19 @@ Future<String?> pickAndSaveCustomBackground({
   Future<XFile?> Function()? pickImage,
 }) async {
   final l10n = AppLocalizations.of(context);
+  final accountKey = ref.read(todoSettingsStoreProvider).accountKey;
+  final bgService = ref.read(customBackgroundServiceProvider);
   try {
     final picked = await (pickImage != null
         ? pickImage()
         : ImagePicker().pickImage(source: ImageSource.gallery));
-    if (picked == null) return null;
-    final accountKey = ref.read(todoSettingsStoreProvider).accountKey;
-    final saved = await ref
-        .read(customBackgroundServiceProvider)
-        .savePickedImage(picked, accountKey: accountKey);
-    ref.read(todoProvider.notifier).addCustomBackground(saved);
+    if (picked == null || !context.mounted) return null;
+    final saved = await bgService.savePickedImage(
+      picked,
+      accountKey: accountKey,
+    );
+    if (!context.mounted) return null;
+    ref.read(todoSettingsProvider.notifier).addCustomBackground(saved);
     return saved.filePath;
   } on CustomBackgroundTooLargeException {
     if (context.mounted) {
@@ -91,8 +95,8 @@ Future<bool> confirmAndDeleteCustomBackground({
       ],
     ),
   );
-  if (confirmed != true) return false;
-  ref.read(todoProvider.notifier).deleteCustomBackground(background);
+  if (confirmed != true || !context.mounted) return false;
+  ref.read(todoSettingsProvider.notifier).deleteCustomBackground(background);
   return true;
 }
 
@@ -121,7 +125,7 @@ Future<void> showThemePickerBottomSheet({
       return Consumer(
         builder: (context, ref, _) {
           final customBackgrounds = ref.watch(
-            todoProvider.select((s) => s.customBackgrounds),
+            todoSettingsProvider.select((s) => s.customBackgrounds),
           );
           return StatefulBuilder(
             builder: (context, setModalState) {

@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../data/state/todo_provider.dart';
 import '../l10n/app_localizations.dart';
 import '../models/task_item.dart';
 import '../models/todo_list.dart';
@@ -172,7 +171,6 @@ PreferredSizeWidget buildReorderingAppBar({
 
 PreferredSizeWidget buildMultiSelectAppBar({
   required AppLocalizations l10n,
-  required TodoState state,
   required TodoList currentList,
   required List<TaskItem> allTasks,
   required Set<String> multiSelectedIds,
@@ -183,7 +181,7 @@ PreferredSizeWidget buildMultiSelectAppBar({
   required VoidCallback onBatchPickDueDate,
   required ValueChanged<MultiSelectAction> onSelectAction,
 }) {
-  final selectedTasks = state.tasks
+  final selectedTasks = allTasks
       .where((t) => multiSelectedIds.contains(t.id))
       .toList();
   final canBatchAddToMyDay =

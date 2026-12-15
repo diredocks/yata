@@ -1,12 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../data/state/todo_provider.dart';
+import '../data/state/todo_settings_provider.dart';
 import '../l10n/app_localizations.dart';
 import '../models/todo_list.dart';
 import '../notifications/notification_service.dart';
 import '../theme/todo_theme.dart';
-import 'settings_presenter.dart';
 
 /// Secondary settings screen for "Plan your day reminders" (`RoutineSettingsActivity`).
 class RoutineSettingsScreen extends ConsumerWidget {
@@ -25,8 +24,7 @@ class RoutineSettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(todoProvider);
-    final presenter = ref.read(settingsPresenterProvider);
+    final state = ref.watch(todoSettingsProvider);
     final l10n = AppLocalizations.of(context);
     final materialL10n = MaterialLocalizations.of(context);
     final theme = Theme.of(context);
@@ -57,7 +55,9 @@ class RoutineSettingsScreen extends ConsumerWidget {
             title: Text(l10n.turnOnReminder),
             value: state.routineNotificationEnabled,
             onChanged: (value) async {
-              presenter.setRoutineNotificationEnabled(value);
+              ref
+                  .read(todoSettingsProvider.notifier)
+                  .setRoutineNotificationEnabled(value);
               if (value) {
                 await ref
                     .read(notificationServiceProvider)
@@ -84,11 +84,10 @@ class RoutineSettingsScreen extends ConsumerWidget {
                     minute: state.routineNotificationMinute,
                   ),
                 );
-                if (picked != null) {
-                  presenter.setRoutineNotificationTime(
-                    picked.hour,
-                    picked.minute,
-                  );
+                if (picked != null && context.mounted) {
+                  ref
+                      .read(todoSettingsProvider.notifier)
+                      .setRoutineNotificationTime(picked.hour, picked.minute);
                 }
               },
               child: Padding(
@@ -131,7 +130,9 @@ class RoutineSettingsScreen extends ConsumerWidget {
                         } else {
                           next.add(weekday);
                         }
-                        presenter.setRoutineNotificationDays(next.toList());
+                        ref
+                            .read(todoSettingsProvider.notifier)
+                            .setRoutineNotificationDays(next.toList());
                       },
                     ),
                 ],

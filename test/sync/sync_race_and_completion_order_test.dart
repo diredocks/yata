@@ -37,10 +37,12 @@ void main() {
     final repo = TodoRepository.forAccount(prefs);
     await repo.saveTasks([initialTask]);
 
-    final container = ProviderContainer(
-      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+    final container = ProviderContainer.test(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        todoDatabaseProvider.overrideWithValue(sharedFallbackTodoDatabase),
+      ],
     );
-    addTearDown(container.dispose);
 
     final notifier = container.read(todoProvider.notifier);
     final snapshot = container.read(todoProvider);
@@ -264,7 +266,7 @@ void main() {
       title: '5',
       createdAt: DateTime.utc(2026, 11, 25, 8),
     );
-    todoNotifier.addTask(task5);
+    todoNotifier.insertTask(task5);
 
     final syncFuture = h.container
         .read(syncProvider.notifier)

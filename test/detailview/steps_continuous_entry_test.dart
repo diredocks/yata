@@ -2,8 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:yata/data/state/todo_provider.dart';
 import 'package:yata/main.dart';
-import 'package:yata/tasksview/tasks_view_presenter.dart';
 import 'package:yata/data/preferences.dart';
 
 void main() {
@@ -31,7 +31,7 @@ void main() {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(YataApp)),
       );
-      container.read(tasksViewPresenterProvider).addTask(title: 'Parent task');
+      container.read(todoProvider.notifier).addTask(title: 'Parent task');
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('My Day'));

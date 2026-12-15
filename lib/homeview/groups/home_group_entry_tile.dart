@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../data/state/todo_provider.dart';
 import '../../models/todo_list.dart';
 import '../../theme/todo_theme.dart';
 import '../home_list_tile.dart';
@@ -16,7 +15,8 @@ class HomeGroupEntryTile extends StatelessWidget {
     required this.group,
     required this.memberLists,
     required this.orderedCustomLists,
-    required this.state,
+    required this.selectedListId,
+    required this.activeCounts,
     required this.isSidebar,
     required this.onToggleExpanded,
     required this.onSetGroupLists,
@@ -30,7 +30,8 @@ class HomeGroupEntryTile extends StatelessWidget {
   final ListGroup group;
   final List<TodoList> memberLists;
   final List<TodoList> orderedCustomLists;
-  final TodoState state;
+  final String selectedListId;
+  final Map<String, int> activeCounts;
   final bool isSidebar;
   final VoidCallback onToggleExpanded;
   final void Function(Set<String> ids) onSetGroupLists;
@@ -120,8 +121,8 @@ class HomeGroupEntryTile extends StatelessWidget {
       emoji: list.emoji,
       icon: iconForSmartList(list.smartType),
       iconColor: TodoColors.listAccentFor(list, brightness: theme.brightness),
-      count: state.activeCountForList(list),
-      isSelected: isSidebar && state.selectedListId == list.id,
+      count: activeCounts[list.id] ?? 0,
+      isSelected: isSidebar && selectedListId == list.id,
       isGrouped: true,
       onTap: () => onSelectList(list),
     );

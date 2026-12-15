@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/ordering/todo_sorting.dart';
+import '../data/state/todo_settings_state.dart';
 import '../data/state/todo_state.dart';
 import '../l10n/app_localizations.dart';
 import '../models/task_item.dart';
@@ -205,6 +206,7 @@ class WidgetPendingOp {
 
 Map<String, dynamic> buildCanonicalPayload(
   TodoState state, {
+  TodoSettingsState settings = const TodoSettingsState(),
   required String? accountId,
   required String accountName,
   required HomeWidgetStrings strings,
@@ -217,7 +219,11 @@ Map<String, dynamic> buildCanonicalPayload(
   final serializedLists = <Map<String, dynamic>>[];
 
   for (final list in state.lists) {
-    final tasksInList = state.tasksForList(list);
+    final tasksInList = state.tasksForList(
+      list,
+      plannedDueDateFilter: settings.plannedDueDateFilter,
+      startOfWeek: settings.startOfWeek,
+    );
     final List<TaskItem> orderedTasks;
     if (list.smartType == SmartListType.completed) {
       orderedTasks = tasksInList;
@@ -273,7 +279,7 @@ Map<String, dynamic> buildCanonicalPayload(
     'todayLabel': strings.today,
     'tomorrowLabel': strings.tomorrow,
     'yesterdayLabel': strings.yesterday,
-    'moveStarredToTop': state.moveStarredTasksToTop,
+    'moveStarredToTop': settings.moveStarredTasksToTop,
     'lists': serializedLists,
     'tasks': serializedTasks,
     'listTaskIds': listTaskIds,

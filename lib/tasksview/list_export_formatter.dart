@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:intl/intl.dart';
 
+import '../data/state/todo_settings_state.dart';
 import '../data/state/todo_state.dart';
 import '../ui/widgets/task_pickers.dart';
 import '../l10n/app_localizations.dart';
@@ -21,17 +22,22 @@ typedef ExportTaskGroup = ({
 List<ExportTaskGroup> buildExportTaskGroups({
   required AppLocalizations l10n,
   required TodoState state,
+  TodoSettingsState settings = const TodoSettingsState(),
   required TodoList currentList,
 }) {
-  final allTasks = state.tasksForList(currentList);
+  final allTasks = state.tasksForList(
+    currentList,
+    plannedDueDateFilter: settings.plannedDueDateFilter,
+    startOfWeek: settings.startOfWeek,
+  );
   final (:active, :completed) = splitTasksForDisplay(allTasks, currentList);
   final groups = <ExportTaskGroup>[];
 
   if (currentList.smartType == SmartListType.planned &&
       currentList.sortOption == TaskSortOption.defaultOrder) {
-    switch (state.plannedGroupOption) {
+    switch (settings.plannedGroupOption) {
       case PlannedGroupOption.byDueDate:
-        for (final group in groupPlannedTasks(active, state.startOfWeek)) {
+        for (final group in groupPlannedTasks(active, settings.startOfWeek)) {
           groups.add((
             header: plannedBucketLabel(l10n, group.bucket),
             isListBucket: false,
@@ -73,6 +79,7 @@ List<ExportTaskGroup> buildExportTaskGroups({
 String formatListForShare({
   required AppLocalizations l10n,
   required TodoState state,
+  TodoSettingsState settings = const TodoSettingsState(),
   required TodoList currentList,
   DateTime? now,
 }) {
@@ -80,6 +87,7 @@ String formatListForShare({
   final groups = buildExportTaskGroups(
     l10n: l10n,
     state: state,
+    settings: settings,
     currentList: currentList,
   );
   final buffer = StringBuffer()
@@ -136,6 +144,7 @@ String formatListForShare({
 String formatListForPrintHtml({
   required AppLocalizations l10n,
   required TodoState state,
+  TodoSettingsState settings = const TodoSettingsState(),
   required TodoList currentList,
   DateTime? now,
 }) {
@@ -147,6 +156,7 @@ String formatListForPrintHtml({
   final groups = buildExportTaskGroups(
     l10n: l10n,
     state: state,
+    settings: settings,
     currentList: currentList,
   );
 

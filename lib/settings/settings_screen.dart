@@ -6,11 +6,11 @@ import 'package:material_ui/material_ui.dart';
 import '../data/account/account_provider.dart';
 import '../account/manage_accounts_screen.dart';
 import '../data/state/todo_provider.dart';
+import '../data/state/todo_settings_provider.dart';
 import '../l10n/app_localizations.dart';
 import '../notifications/notification_service.dart';
 import '../sync/sync_provider.dart';
 import 'settings_account_header.dart';
-import 'settings_presenter.dart';
 import 'settings_sections.dart';
 
 export 'settings_sections.dart' show appPackageInfoProvider;
@@ -58,7 +58,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
 
     if (allowInitialPrompt && !_checkedInitialPrompt) {
       _checkedInitialPrompt = true;
-      final settings = ref.read(todoProvider.notifier).settings;
+      final settings = ref.read(todoSettingsStoreProvider);
       if (!status.notificationsEnabled &&
           !settings.notificationPermissionPrompted) {
         await settings.saveNotificationPermissionPrompted(true);
@@ -125,7 +125,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
       ),
     );
 
-    if (confirmed != true) return;
+    if (confirmed != true || !mounted) return;
     await ref.read(accountProvider.notifier).signOut(accountId);
     if (!mounted) return;
     if (ref.read(accountProvider).accounts.isEmpty) {
@@ -150,12 +150,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
 
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(todoProvider);
+    final settingsState = ref.watch(todoSettingsProvider);
     final syncState = ref.watch(syncProvider);
     final activeAccount = ref.watch(
       accountProvider.select((s) => s.activeAccount),
     );
-    final presenter = ref.read(settingsPresenterProvider);
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
 
@@ -184,20 +183,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
             ),
           ...buildGeneralSettingsTiles(
             context: context,
-            state: state,
-            presenter: presenter,
+            ref: ref,
+            state: settingsState,
           ),
           const Divider(),
           ...buildSmartListsSettingsTiles(
             context: context,
-            state: state,
-            presenter: presenter,
+            ref: ref,
+            state: settingsState,
           ),
           const Divider(),
           ...buildNotificationsSettingsTiles(
             context: context,
-            state: state,
-            presenter: presenter,
+            ref: ref,
+            state: settingsState,
             permissionStatus: _permissionStatus,
             onRequestOrOpenSettings: _requestOrOpenNotificationSettings,
             onEnsurePermission: _ensureNotificationPermission,

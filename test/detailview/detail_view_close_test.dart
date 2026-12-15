@@ -3,10 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yata/data/state/todo_provider.dart';
-import 'package:yata/detailview/detail_view_presenter.dart';
 import 'package:yata/detailview/detail_view_screen.dart';
 import 'package:yata/main.dart';
-import 'package:yata/tasksview/tasks_view_presenter.dart';
 import 'package:yata/tasksview/tasks_view_screen.dart';
 import 'package:yata/data/preferences.dart';
 
@@ -35,7 +33,7 @@ Future<ProviderContainer> _openTaskDetail(
   final container = ProviderScope.containerOf(
     tester.element(find.byType(YataApp)),
   );
-  container.read(tasksViewPresenterProvider).addTask(title: title);
+  container.read(todoProvider.notifier).addTask(title: title);
   await tester.pumpAndSettle();
 
   await tester.tap(find.text('My Day'));
@@ -58,7 +56,7 @@ void main() {
         .tasks
         .firstWhere((task) => task.title == 'Synced task')
         .id;
-    container.read(detailViewPresenterProvider).deleteTask(taskId);
+    container.read(todoProvider.notifier).deleteTask(taskId);
     await tester.pumpAndSettle();
 
     expect(find.byType(DetailViewScreen), findsNothing);
@@ -77,7 +75,7 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.arrow_back));
     await tester.pump();
-    container.read(detailViewPresenterProvider).deleteTask(taskId);
+    container.read(todoProvider.notifier).deleteTask(taskId);
     await tester.pumpAndSettle();
 
     expect(find.byType(TasksViewScreen), findsOneWidget);
@@ -98,7 +96,7 @@ void main() {
         .tasks
         .firstWhere((task) => task.title == 'Sheet task')
         .id;
-    container.read(detailViewPresenterProvider).deleteTask(taskId);
+    container.read(todoProvider.notifier).deleteTask(taskId);
     await tester.pumpAndSettle();
 
     expect(find.byType(DetailViewScreen), findsNothing);

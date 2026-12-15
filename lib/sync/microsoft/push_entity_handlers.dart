@@ -25,7 +25,11 @@ class EntityPushHandlers {
   final PushContext ctx;
 
   AsyncAppResult<Unit> pushSetting(SyncOutboxOp op) async {
-    final wireValue = extractSettingValueForKey(ctx.readState(), op.localId);
+    final wireValue = extractSettingValueForKey(
+      ctx.readState(),
+      op.localId,
+      settings: ctx.readSettings(),
+    );
     if (wireValue != null) {
       final result = await ctx.todoApi.patchSetting(op.localId, wireValue);
       if (result.isError()) return Failure(result.exceptionOrNull()!);

@@ -1,11 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:result_dart/result_dart.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../auth/browser_launcher.dart';
 import '../../auth/microsoft_auth_service.dart';
 import '../../auth/msa_webview_launcher.dart';
 import '../../core/error/app_error.dart';
+import '../../core/utils.dart';
 import 'account_local_storage.dart';
 import '../attachments/attachment_storage.dart';
 import '../preferences.dart';
@@ -15,45 +17,52 @@ import '../../models/account.dart';
 import '../../sync/microsoft/microsoft_todo_api.dart';
 
 part 'account_provider.freezed.dart';
+part 'account_provider.g.dart';
 
-final accountLocalStorageProvider = Provider<AccountLocalStorage>((ref) {
+typedef ExternalUrlLauncher = Future<bool> Function(String url);
+
+@Riverpod(keepAlive: true)
+AccountLocalStorage accountLocalStorage(Ref ref) {
   return AccountLocalStorage(ref.watch(sharedPreferencesProvider));
-});
+}
 
-final authTokenStorageProvider = Provider<AuthTokenStorage>((ref) {
+@Riverpod(keepAlive: true)
+AuthTokenStorage authTokenStorage(Ref ref) {
   return AuthTokenStorage(ref.watch(sharedPreferencesProvider));
-});
+}
 
-final microsoftAuthClientProvider = Provider<MicrosoftAuthClient>((ref) {
+@Riverpod(keepAlive: true)
+MicrosoftAuthClient microsoftAuthClient(Ref ref) {
   return HttpMicrosoftAuthClient();
-});
+}
 
-final msaInteractiveSignInProvider = Provider<MsaInteractiveSignInClient>((
-  ref,
-) {
+@Riverpod(keepAlive: true)
+MsaInteractiveSignInClient msaInteractiveSignIn(Ref ref) {
   return PlatformMsaInteractiveSignInClient();
-});
+}
 
-final externalUrlLauncherProvider = Provider<Future<bool> Function(String url)>(
-  (ref) => launchExternalUrl,
-);
+@Riverpod(keepAlive: true)
+ExternalUrlLauncher externalUrlLauncher(Ref ref) => launchExternalUrl;
 
-final microsoftTodoApiProvider = Provider<MicrosoftTodoApi>((ref) {
+@Riverpod(keepAlive: true)
+MicrosoftTodoApi microsoftTodoApi(Ref ref) {
   final authClient = ref.watch(microsoftAuthClientProvider);
   final tokenStorage = ref.watch(authTokenStorageProvider);
   final repository = ref.watch(todoRepositoryProvider);
-  ref.watch(
-    accountProvider.select(
-      (s) => (
-        id: s.activeAccount?.id,
-        isMicrosoft: s.activeAccount is MicrosoftAccount,
-      ),
-    ),
+  final sessionIdentity = ref.watch(
+    accountProvider.select((s) {
+      final active = s.activeAccount;
+      return active is MicrosoftAccount
+          ? (id: active.id, microsoftUserId: active.microsoftUserId)
+          : null;
+    }),
   );
-  final activeAccount = ref.read(accountProvider).activeAccount;
   return HttpMicrosoftTodoApi(
     contextResolver: ({bool forceRefreshToken = false}) async {
-      if (activeAccount is! MicrosoftAccount) {
+      final liveAccount = ref.mounted
+          ? ref.read(accountProvider).activeAccount
+          : null;
+      if (sessionIdentity == null || liveAccount is! MicrosoftAccount) {
         return const Failure(
           AppError.auth(
             message: 'No active Microsoft account',
@@ -64,13 +73,13 @@ final microsoftTodoApiProvider = Provider<MicrosoftTodoApi>((ref) {
       return resolveSubstrateContext(
         authClient: authClient,
         tokenStorage: tokenStorage,
-        account: activeAccount,
+        account: liveAccount,
         repository: repository,
         forceRefreshToken: forceRefreshToken,
       );
     },
   );
-});
+}
 
 @freezed
 abstract class AccountState with _$AccountState {
@@ -90,19 +99,11 @@ abstract class AccountState with _$AccountState {
   }
 }
 
-class AccountNotifier extends Notifier<AccountState> {
-  int _idCounter = 0;
-
-  AccountLocalStorage get _storage => ref.read(accountLocalStorageProvider);
-
-  String _nextAccountId() {
-    _idCounter += 1;
-    return 'acct_${DateTime.now().microsecondsSinceEpoch}_$_idCounter';
-  }
-
+@Riverpod(keepAlive: true)
+class AccountNotifier extends _$AccountNotifier {
   @override
   AccountState build() {
-    final snapshot = _storage.load();
+    final snapshot = ref.watch(accountLocalStorageProvider).load();
     return AccountState(
       accounts: snapshot.accounts,
       activeAccountId: snapshot.activeAccountId,
@@ -115,26 +116,29 @@ class AccountNotifier extends Notifier<AccountState> {
     required String fallbackName,
     required String fallbackEmail,
   }) async {
+    final storage = ref.read(accountLocalStorageProvider);
     final parsed = Account.parseLoginInput(
       rawInput,
       fallbackName: fallbackName,
       fallbackEmail: fallbackEmail,
     );
     final account = LocalAccount(
-      id: _nextAccountId(),
+      id: generateLocalId('acct'),
       displayName: parsed.displayName,
       email: parsed.email,
     );
 
     final nextAccounts = [...state.accounts, account];
     state = AccountState(accounts: nextAccounts, activeAccountId: account.id);
-    await _storage.saveAccounts(nextAccounts);
-    await _storage.saveActiveAccountId(account.id);
+    await storage.saveAccounts(nextAccounts);
+    if (!ref.mounted) return account;
+    await storage.saveActiveAccountId(account.id);
     return account;
   }
 
   /// Signs into a Microsoft account (reusing existing account if same Microsoft user ID).
   Future<MicrosoftAccount> signInMicrosoft(MicrosoftSignInResult result) async {
+    final storage = ref.read(accountLocalStorageProvider);
     final tokenStorage = ref.read(authTokenStorageProvider);
     final existingIndex = state.accounts.indexWhere(
       (a) => a is MicrosoftAccount && a.microsoftUserId == result.profile.id,
@@ -154,7 +158,7 @@ class AccountNotifier extends Notifier<AccountState> {
       nextAccounts = [...state.accounts]..[existingIndex] = account;
     } else {
       account = MicrosoftAccount(
-        id: _nextAccountId(),
+        id: generateLocalId('acct'),
         displayName: result.profile.displayName,
         email: result.profile.email,
         microsoftUserId: result.profile.id,
@@ -164,9 +168,11 @@ class AccountNotifier extends Notifier<AccountState> {
     }
 
     await tokenStorage.saveTokens(account.id, result.tokens);
+    if (!ref.mounted) return account;
     state = AccountState(accounts: nextAccounts, activeAccountId: account.id);
-    await _storage.saveAccounts(nextAccounts);
-    await _storage.saveActiveAccountId(account.id);
+    await storage.saveAccounts(nextAccounts);
+    if (!ref.mounted) return account;
+    await storage.saveActiveAccountId(account.id);
     return account;
   }
 
@@ -187,7 +193,7 @@ class AccountNotifier extends Notifier<AccountState> {
     );
     final nextAccounts = [...state.accounts]..[idx] = updated;
     state = state.copyWith(accounts: nextAccounts);
-    await _storage.saveAccounts(nextAccounts);
+    await ref.read(accountLocalStorageProvider).saveAccounts(nextAccounts);
   }
 
   Future<void> updateMicrosoftProfile(
@@ -208,7 +214,7 @@ class AccountNotifier extends Notifier<AccountState> {
     );
     final nextAccounts = [...state.accounts]..[idx] = updated;
     state = state.copyWith(accounts: nextAccounts);
-    await _storage.saveAccounts(nextAccounts);
+    await ref.read(accountLocalStorageProvider).saveAccounts(nextAccounts);
   }
 
   TodoRepository _repositoryFor(String accountId) => TodoRepository.forAccount(
@@ -221,29 +227,32 @@ class AccountNotifier extends Notifier<AccountState> {
     if (state.activeAccountId == accountId) return;
     if (!state.accounts.any((a) => a.id == accountId)) return;
 
+    final storage = ref.read(accountLocalStorageProvider);
     await _repositoryFor(accountId).preload();
+    if (!ref.mounted) return;
     state = state.copyWith(activeAccountId: accountId);
-    await _storage.saveActiveAccountId(accountId);
+    await storage.saveActiveAccountId(accountId);
   }
 
   Future<void> signOut(String accountId) async {
+    final storage = ref.read(accountLocalStorageProvider);
+    final attachmentStorage = ref.read(attachmentStorageProvider);
     await ref.read(authTokenStorageProvider).clearTokens(accountId);
-    await _storage.deleteAccountData(accountId);
+    if (!ref.mounted) return;
+    await storage.deleteAccountData(accountId);
+    if (!ref.mounted) return;
     await _repositoryFor(accountId).deleteAccountRecords();
+    if (!ref.mounted) return;
     final remaining = state.accounts.where((a) => a.id != accountId).toList();
     final nextActiveId = state.activeAccountId == accountId
         ? (remaining.isNotEmpty ? remaining.first.id : null)
         : state.activeAccountId;
 
     state = AccountState(accounts: remaining, activeAccountId: nextActiveId);
-    await _storage.saveAccounts(remaining);
-    await _storage.saveActiveAccountId(nextActiveId);
-    await ref
-        .read(attachmentStorageProvider)
-        .deleteAccountAttachments(accountId);
+    await storage.saveAccounts(remaining);
+    if (!ref.mounted) return;
+    await storage.saveActiveAccountId(nextActiveId);
+    if (!ref.mounted) return;
+    await attachmentStorage.deleteAccountAttachments(accountId);
   }
 }
-
-final accountProvider = NotifierProvider<AccountNotifier, AccountState>(
-  AccountNotifier.new,
-);

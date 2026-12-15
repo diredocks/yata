@@ -1,23 +1,6 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+part of 'todo_provider.dart';
 
-import '../data/ordering/order_date_time.dart';
-import '../data/state/todo_provider.dart';
-import '../models/todo_list.dart';
-import '../data/ordering/list_ordering.dart';
-
-/// Presenter for `homeview/HomeViewFragment`, matching `homeview/HomeViewPresenter`.
-class HomeViewPresenter {
-  HomeViewPresenter(this._ref);
-
-  final Ref _ref;
-
-  TodoNotifier get _store => _ref.read(todoProvider.notifier);
-  TodoState get _state => _ref.read(todoProvider);
-
-  void selectList(String listId) {
-    _store.selectList(listId);
-  }
-
+extension TodoNotifierHomeX on TodoNotifier {
   void addList(
     String title,
     ListThemeColor themeColor, {
@@ -37,7 +20,7 @@ class HomeViewPresenter {
             ..._state.groups.map((g) => g.orderDateTime),
           ];
     final newList = TodoList(
-      id: _store.nextId('list'),
+      id: nextId('list'),
       title: title,
       groupId: groupId,
       emoji: emoji,
@@ -51,13 +34,13 @@ class HomeViewPresenter {
       ),
     );
     final updated = sortListsPreservingSmartLists([..._state.lists, newList]);
-    _store.mutateEntities(
+    mutateEntities(
       lists: updated,
       touchedListIds: {newList.id},
       selectedListId: newList.id,
       clearSelectedTaskId: true,
     );
-    _store.settings.saveSelectedListId(newList.id);
+    unawaited(_settingsStore.saveSelectedListId(newList.id));
   }
 
   void toggleGroupExpanded(String groupId) {
@@ -69,7 +52,7 @@ class HomeViewPresenter {
           group,
     ];
     // Local-only UI state; no outbox mutation needed.
-    _store.mutateEntities(groups: updated);
+    mutateEntities(groups: updated);
   }
 
   String _deduplicateGroupTitle(String title, {String? excludeGroupId}) {
@@ -94,7 +77,7 @@ class HomeViewPresenter {
       ..._state.groups.map((g) => g.orderDateTime),
     ];
     final newGroup = ListGroup(
-      id: _store.nextId('group'),
+      id: nextId('group'),
       title: _deduplicateGroupTitle(trimmed),
       isExpanded: true,
       orderDateTime: computeNewOrderDateTime(
@@ -103,7 +86,7 @@ class HomeViewPresenter {
       ),
     );
     final updated = sortGroupsByOrder([..._state.groups, newGroup]);
-    _store.mutateEntities(groups: updated, touchedGroupIds: {newGroup.id});
+    mutateEntities(groups: updated, touchedGroupIds: {newGroup.id});
     return newGroup;
   }
 
@@ -114,7 +97,7 @@ class HomeViewPresenter {
       for (final group in _state.groups)
         if (group.id == groupId) group.copyWith(title: deduped) else group,
     ];
-    _store.mutateEntities(groups: updated, touchedGroupIds: {groupId});
+    mutateEntities(groups: updated, touchedGroupIds: {groupId});
   }
 
   void deleteGroup(String groupId) {
@@ -130,7 +113,7 @@ class HomeViewPresenter {
         else
           list,
     ];
-    _store.mutateEntities(
+    mutateEntities(
       groups: updatedGroups,
       lists: updatedLists,
       deletedGroupIds: {groupId},
@@ -157,7 +140,7 @@ class HomeViewPresenter {
         else
           list,
     ];
-    _store.mutateEntities(lists: updated, touchedListIds: touchedListIds);
+    mutateEntities(lists: updated, touchedListIds: touchedListIds);
   }
 
   void reorderTopLevelEntries(
@@ -207,7 +190,7 @@ class HomeViewPresenter {
                 list,
           ]);
 
-    _store.mutateEntities(
+    mutateEntities(
       groups: updatedGroups,
       lists: updatedLists,
       touchedGroupIds: groupOrderUpdates.keys.toSet(),
@@ -247,13 +230,9 @@ class HomeViewPresenter {
         else
           list,
     ]);
-    _store.mutateEntities(
+    mutateEntities(
       lists: updatedLists,
       touchedListIds: listOrderUpdates.keys.toSet(),
     );
   }
 }
-
-final homeViewPresenterProvider = Provider<HomeViewPresenter>((ref) {
-  return HomeViewPresenter(ref);
-});

@@ -16,6 +16,7 @@ import 'package:yata/core/result/app_result.dart';
 import 'package:yata/data/sync/sync_outbox.dart';
 import 'package:yata/data/db/todo_repository.dart';
 import 'package:yata/data/lists/todo_settings_store.dart';
+import 'package:yata/data/state/todo_provider.dart';
 import 'package:yata/models/account.dart';
 import 'package:yata/models/default_lists.dart';
 import 'package:yata/models/task_item.dart';
@@ -800,6 +801,7 @@ Future<SyncTestHarness> createSyncTestHarness({
   final container = ProviderContainer(
     overrides: [
       sharedPreferencesProvider.overrideWithValue(session.prefs),
+      todoDatabaseProvider.overrideWithValue(sharedFallbackTodoDatabase),
       microsoftAuthClientProvider.overrideWithValue(effectiveAuth),
       microsoftTodoApiProvider.overrideWithValue(effectiveApi),
       realtimeSyncEnabledProvider.overrideWithValue(realtimeSyncEnabled),

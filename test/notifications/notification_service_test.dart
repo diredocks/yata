@@ -7,6 +7,7 @@ import 'package:timezone/timezone.dart' as tz;
 import 'package:yata/data/lists/todo_settings_store.dart';
 import 'package:yata/models/default_lists.dart';
 import 'package:yata/data/state/todo_provider.dart';
+import 'package:yata/data/state/todo_settings_state.dart';
 import 'package:yata/l10n/app_localizations.dart';
 import 'package:yata/models/task_item.dart';
 import 'package:yata/notifications/notification_service.dart';
@@ -173,8 +174,16 @@ class _ShownCall {
   final String? payload;
 }
 
-TodoState _makeState({
-  List<TaskItem> tasks = const [],
+TodoState _makeState({List<TaskItem> tasks = const []}) {
+  return TodoState(
+    lists: defaultSmartLists(),
+    groups: const [],
+    tasks: tasks,
+    selectedListId: 'my_day',
+  );
+}
+
+TodoSettingsState _makeSettings({
   bool remindersEnabled = true,
   bool pinReminders = false,
   bool dueTodayNotificationsEnabled = false,
@@ -185,11 +194,7 @@ TodoState _makeState({
   int routineNotificationMinute = 30,
   bool quickAddNotificationEnabled = false,
 }) {
-  return TodoState(
-    lists: defaultSmartLists(),
-    groups: const [],
-    tasks: tasks,
-    selectedListId: 'my_day',
+  return TodoSettingsState(
     remindersEnabled: remindersEnabled,
     pinReminders: pinReminders,
     dueTodayNotificationsEnabled: dueTodayNotificationsEnabled,
@@ -237,10 +242,8 @@ void main() {
       );
 
       await service.syncWithState(
-        _makeState(
-          tasks: [activeTask, completedTask, pastTask],
-          pinReminders: true,
-        ),
+        _makeState(tasks: [activeTask, completedTask, pastTask]),
+        settings: _makeSettings(pinReminders: true),
         strings: _enStrings,
       );
 
@@ -252,7 +255,8 @@ void main() {
 
       // Disabling reminders cancels the scheduled notification.
       await service.syncWithState(
-        _makeState(tasks: [activeTask], remindersEnabled: false),
+        _makeState(tasks: [activeTask]),
+        settings: _makeSettings(remindersEnabled: false),
         strings: _enStrings,
       );
       expect(transport.scheduled, isEmpty);
@@ -274,8 +278,8 @@ void main() {
     );
 
     await service.syncWithState(
-      _makeState(
-        tasks: [dueTodayTask],
+      _makeState(tasks: [dueTodayTask]),
+      settings: _makeSettings(
         dueTodayNotificationsEnabled: true,
         dueTodayNotificationHour: 9,
         dueTodayNotificationMinute: 15,
@@ -310,8 +314,8 @@ void main() {
 
     // Turning off Quick Add cancels the persistent notification.
     await service.syncWithState(
-      _makeState(
-        tasks: [dueTodayTask],
+      _makeState(tasks: [dueTodayTask]),
+      settings: _makeSettings(
         dueTodayNotificationsEnabled: false,
         routineNotificationEnabled: false,
         quickAddNotificationEnabled: false,

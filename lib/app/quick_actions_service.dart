@@ -2,11 +2,13 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:quick_actions/quick_actions.dart';
 import 'package:result_dart/result_dart.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../core/result/app_result.dart';
+
+part 'quick_actions_service.g.dart';
 
 /// App-icon quick actions supported by Yata.
 enum QuickActionType {
@@ -58,15 +60,16 @@ class PlatformQuickActionsTransport implements QuickActionsTransport {
   Future<void> clearShortcutItems() => _quickActions.clearShortcutItems();
 }
 
-final quickActionsTransportProvider = Provider<QuickActionsTransport>(
-  (_) => const PlatformQuickActionsTransport(),
-);
+@Riverpod(keepAlive: true)
+QuickActionsTransport quickActionsTransport(Ref ref) =>
+    const PlatformQuickActionsTransport();
 
-final quickActionsServiceProvider = Provider<QuickActionsService>((ref) {
+@Riverpod(keepAlive: true)
+QuickActionsService quickActionsService(Ref ref) {
   final service = QuickActionsService(ref.watch(quickActionsTransportProvider));
   ref.onDispose(service.dispose);
   return service;
-});
+}
 
 /// Registers and dispatches launcher quick actions for searching and adding tasks.
 class QuickActionsService {

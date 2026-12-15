@@ -3,11 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:yata/detailview/detail_view_presenter.dart';
+import 'package:yata/data/state/selected_task_provider.dart';
 import 'package:yata/main.dart';
 import 'package:yata/models/task_item.dart';
 import 'package:yata/data/state/todo_provider.dart';
-import 'package:yata/tasksview/tasks_view_presenter.dart';
+import 'package:yata/data/state/todo_settings_provider.dart';
 import 'package:yata/data/preferences.dart';
 
 void main() {
@@ -140,7 +140,7 @@ void main() {
         tester.element(find.byType(YataApp)),
       );
       container
-          .read(tasksViewPresenterProvider)
+          .read(todoProvider.notifier)
           .addTask(
             title: 'Daily standup',
             recurrence: RecurrenceType.daily,
@@ -156,7 +156,7 @@ void main() {
       expect(find.text('Add to My Day'), findsNothing);
 
       final taskId = container.read(todoProvider).tasks.first.id;
-      container.read(tasksViewPresenterProvider).toggleTaskCompleted(taskId);
+      container.read(todoProvider.notifier).toggleTaskCompleted(taskId);
       await tester.pumpAndSettle();
 
       final tasks = container.read(todoProvider).tasks;
@@ -190,7 +190,7 @@ void main() {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(YataApp)),
       );
-      final notifier = container.read(tasksViewPresenterProvider);
+      final notifier = container.read(todoProvider.notifier);
 
       // Add two tasks in My Day and verify reorder mode UI + reorderActiveTasks
       notifier.addTask(title: 'First task');
@@ -259,7 +259,10 @@ void main() {
       await tester.tap(find.text('Completed'));
       await tester.pumpAndSettle();
 
-      expect(container.read(todoProvider).showSmartListCompleted, isTrue);
+      expect(
+        container.read(todoSettingsProvider).showSmartListCompleted,
+        isTrue,
+      );
     },
   );
 
@@ -287,7 +290,7 @@ void main() {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(YataApp)),
       );
-      final notifier = container.read(tasksViewPresenterProvider);
+      final notifier = container.read(todoProvider.notifier);
 
       notifier.addTask(title: 'Beta task', dueDate: DateTime.now());
       notifier.addTask(title: 'Alpha task');
@@ -308,9 +311,8 @@ void main() {
           .read(todoProvider)
           .tasks
           .firstWhere((t) => t.title == 'Alpha task');
-      final detailPresenter = container.read(detailViewPresenterProvider);
-      detailPresenter.addStep(alphaTask.id, 'Sub-item');
-      notifier.selectTask(alphaTask.id);
+      notifier.addStep(alphaTask.id, 'Sub-item');
+      container.read(selectedTaskIdProvider.notifier).select(alphaTask.id);
       await tester.pumpAndSettle();
 
       expect(find.text('Sub-item'), findsOneWidget);
@@ -321,7 +323,7 @@ void main() {
           .steps
           .first
           .id;
-      detailPresenter.promoteStepToTask(alphaTask.id, stepId);
+      notifier.promoteStepToTask(alphaTask.id, stepId);
       await tester.pumpAndSettle();
 
       expect(

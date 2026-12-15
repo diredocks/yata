@@ -4,10 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/state/todo_provider.dart';
+import '../data/state/todo_settings_provider.dart';
 import '../l10n/app_localizations.dart';
 import '../notifications/notification_service.dart';
 import '../theme/todo_theme.dart';
-import 'settings_presenter.dart';
 
 /// Secondary settings screen for "Reminder Settings" (`RemindersSettingsActivity`).
 class ReminderSettingsScreen extends ConsumerStatefulWidget {
@@ -59,7 +59,7 @@ class _ReminderSettingsScreenState extends ConsumerState<ReminderSettingsScreen>
 
     if (allowInitialPrompt && !_checkedInitialPrompt) {
       _checkedInitialPrompt = true;
-      final settings = ref.read(todoProvider.notifier).settings;
+      final settings = ref.read(todoSettingsStoreProvider);
       if (_needsExactAlarmPermission(status) &&
           !settings.reminderPermissionPrompted) {
         await settings.saveReminderPermissionPrompted(true);
@@ -97,9 +97,7 @@ class _ReminderSettingsScreenState extends ConsumerState<ReminderSettingsScreen>
 
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(todoProvider);
-    final presenter = ref.read(settingsPresenterProvider);
-    final service = ref.read(notificationServiceProvider);
+    final state = ref.watch(todoSettingsProvider);
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
@@ -124,9 +122,13 @@ class _ReminderSettingsScreenState extends ConsumerState<ReminderSettingsScreen>
             subtitle: Text(l10n.remindersEnabledSummary),
             value: effectiveRemindersEnabled,
             onChanged: (value) async {
-              presenter.setRemindersEnabled(value);
+              ref
+                  .read(todoSettingsProvider.notifier)
+                  .setRemindersEnabled(value);
               if (value) {
-                await service.requestPermissions();
+                await ref
+                    .read(notificationServiceProvider)
+                    .requestPermissions();
                 await _refreshPermissionStatus(allowInitialPrompt: false);
                 if (mounted && _needsExactAlarmPermission(_status)) {
                   await _showExactAlarmPromptDialog();
@@ -140,7 +142,8 @@ class _ReminderSettingsScreenState extends ConsumerState<ReminderSettingsScreen>
             subtitle: Text(l10n.pinRemindersSummary),
             value: state.pinReminders,
             onChanged: effectiveRemindersEnabled
-                ? presenter.setPinReminders
+                ? (v) =>
+                      ref.read(todoSettingsProvider.notifier).setPinReminders(v)
                 : null,
           ),
           const Divider(),
@@ -164,7 +167,9 @@ class _ReminderSettingsScreenState extends ConsumerState<ReminderSettingsScreen>
               enabled: effectiveRemindersEnabled,
               trailing: const Icon(Icons.open_in_new, size: 18),
               onTap: effectiveRemindersEnabled
-                  ? () => service.openExactAlarmSettings()
+                  ? () => ref
+                        .read(notificationServiceProvider)
+                        .openExactAlarmSettings()
                   : null,
             ),
           SwitchListTile(
@@ -173,7 +178,9 @@ class _ReminderSettingsScreenState extends ConsumerState<ReminderSettingsScreen>
             subtitle: Text(l10n.accurateRemindersSummary),
             value: state.accurateReminders,
             onChanged: effectiveRemindersEnabled
-                ? presenter.setAccurateReminders
+                ? (v) => ref
+                      .read(todoSettingsProvider.notifier)
+                      .setAccurateReminders(v)
                 : null,
           ),
           if (_status.isAndroid)
@@ -183,7 +190,9 @@ class _ReminderSettingsScreenState extends ConsumerState<ReminderSettingsScreen>
               subtitle: Text(l10n.ignoreBatteryOptimizationSummary),
               value: _status.ignoringBatteryOptimizations,
               onChanged: effectiveRemindersEnabled
-                  ? (_) => service.openBatteryOptimizationSettings()
+                  ? (_) => ref
+                        .read(notificationServiceProvider)
+                        .openBatteryOptimizationSettings()
                   : null,
             ),
           if (_status.isAndroid && _status.androidSdkInt >= 28)
@@ -193,7 +202,9 @@ class _ReminderSettingsScreenState extends ConsumerState<ReminderSettingsScreen>
               subtitle: Text(l10n.removeBackgroundRestrictionSummary),
               value: !_status.backgroundRestricted,
               onChanged: effectiveRemindersEnabled
-                  ? (_) => service.openAppDetailsSettings()
+                  ? (_) => ref
+                        .read(notificationServiceProvider)
+                        .openAppDetailsSettings()
                   : null,
             ),
         ],

@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yata/data/sync/sync_outbox.dart';
+import 'package:yata/data/state/outbox_mutation_version_provider.dart';
 import 'package:yata/data/state/todo_provider.dart';
+import 'package:yata/data/state/todo_settings_provider.dart';
 import 'package:yata/models/task_item.dart';
 import 'package:yata/models/todo_list.dart';
 import 'package:yata/sync/microsoft/microsoft_todo_api.dart';
@@ -234,9 +236,9 @@ void main() {
       await pumpEventQueue();
       expect(h.api.callLog, contains('GET realtime'));
 
-      final initialMutationVersion = h.container
-          .read(todoProvider)
-          .mutationVersion;
+      final initialMutationVersion = h.container.read(
+        outboxMutationVersionProvider,
+      );
 
       h.api.realtimeController.add(
         RealtimeEvent(
@@ -313,7 +315,10 @@ void main() {
       expect(updatedT3.changeKey, 'ck-3-new');
 
       expect(taskFetches, 0);
-      expect(todoState.mutationVersion, initialMutationVersion);
+      expect(
+        h.container.read(outboxMutationVersionProvider),
+        initialMutationVersion,
+      );
       expect(h.repository.outbox.pendingLocalIds(SyncEntityType.task), {'t_3'});
     });
 
@@ -524,9 +529,9 @@ void main() {
 
       h.container.read(syncProvider);
       await pumpEventQueue();
-      final initialMutationVersion = h.container
-          .read(todoProvider)
-          .mutationVersion;
+      final initialMutationVersion = h.container.read(
+        outboxMutationVersionProvider,
+      );
 
       h.api.realtimeController.add(
         RealtimeEvent(
@@ -590,8 +595,14 @@ void main() {
         todoState.lists.where((l) => !l.isSmartList).map((l) => l.id).toList(),
         ['l_2', 'l_1', 'l_ungroup'],
       );
-      expect(todoState.confirmBeforeDeleting, isFalse);
-      expect(todoState.mutationVersion, initialMutationVersion);
+      expect(
+        h.container.read(todoSettingsProvider).confirmBeforeDeleting,
+        isFalse,
+      );
+      expect(
+        h.container.read(outboxMutationVersionProvider),
+        initialMutationVersion,
+      );
 
       await h.container
           .read(syncProvider.notifier)
@@ -799,7 +810,10 @@ void main() {
       expect(folder.groupId, group.id);
       expect(task.listId, folder.id);
       expect(task.title, 'Batch Task');
-      expect(state.confirmBeforeDeleting, isFalse);
+      expect(
+        h.container.read(todoSettingsProvider).confirmBeforeDeleting,
+        isFalse,
+      );
     });
   });
 }

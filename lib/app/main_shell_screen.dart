@@ -4,25 +4,26 @@ import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../data/account/account_provider.dart';
+import '../data/state/selected_task_provider.dart';
 import '../data/state/todo_provider.dart';
-import '../detailview/detail_view_presenter.dart';
+import '../data/state/todo_settings_provider.dart';
 import '../detailview/detail_view_screen.dart';
 import '../homeview/home_view_screen.dart';
 import '../l10n/app_localizations.dart';
 import '../models/task_item.dart';
 import '../models/todo_list.dart';
 import '../notifications/notification_service.dart';
+import '../notifications/notification_sync_provider.dart';
 import '../notifications/snooze_reminder_sheet.dart';
 import '../search/search_screen.dart';
 import '../settings/settings_screen.dart';
 import '../sync/remote_deletion_provider.dart';
 import '../sync/sync_provider.dart';
 import '../tasksview/richentry/task_entry_sheet.dart';
-import '../data/tasks/task_mutations.dart';
 import '../tasksview/tasks_view_screen.dart';
 import '../ui/app_toast.dart';
 import '../homewidget/home_widget_sync.dart';
+import 'app_session_coordinator.dart';
 import 'quick_actions_service.dart';
 
 class MainShellScreen extends ConsumerStatefulWidget {
@@ -60,13 +61,25 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen>
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final state = ref.read(todoProvider);
       final l10n = AppLocalizations.of(context);
-      final strings = NotificationStrings.fromLocalizations(l10n);
-      unawaited(notificationService.syncWithState(state, strings: strings));
+      ref
+          .read(notificationSyncProvider.notifier)
+          .updateStrings(NotificationStrings.fromLocalizations(l10n));
       _restoreLastEnteredListIfNeeded();
       unawaited(_bootstrapAndStartSync());
       unawaited(_initQuickActions());
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final strings = NotificationStrings.fromLocalizations(
+      AppLocalizations.of(context),
+    );
+    Future.microtask(() {
+      if (!mounted) return;
+      ref.read(notificationSyncProvider.notifier).updateStrings(strings);
     });
   }
 
@@ -187,6 +200,7 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen>
   }
 
   void _openQuickAddSheet(TodoState state, TodoList currentList) {
+    final startOfWeek = ref.read(todoSettingsProvider).startOfWeek;
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -194,7 +208,7 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen>
       builder: (_) => TaskEntrySheet(
         lists: state.lists,
         currentList: currentList,
-        startOfWeek: state.startOfWeek,
+        startOfWeek: startOfWeek,
         alwaysShowListPicker: true,
         onSubmit:
             ({
@@ -206,7 +220,7 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen>
               Map<String, dynamic>? rawRecurrence,
             }) {
               ref
-                  .read(taskMutationsProvider)
+                  .read(todoProvider.notifier)
                   .addTask(
                     title: title,
                     targetListId: targetListId,
@@ -240,7 +254,7 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen>
         final taskId = event.taskId;
         if (taskId != null) {
           ref
-              .read(taskMutationsProvider)
+              .read(todoProvider.notifier)
               .setTaskCompleted(taskId, completed: true);
         }
       case NotificationActionType.snoozeTask:
@@ -259,7 +273,7 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen>
         );
         if (duration != null && mounted) {
           ref
-              .read(detailViewPresenterProvider)
+              .read(todoProvider.notifier)
               .setTaskReminder(taskId, DateTime.now().toUtc().add(duration));
         }
       case NotificationActionType.openTask:
@@ -381,7 +395,7 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen>
 
   void _handleOpenTask(TaskItem task, bool isWide) {
     if (isWide) {
-      ref.read(todoProvider.notifier).selectTask(task.id);
+      ref.read(selectedTaskIdProvider.notifier).select(task.id);
     } else {
       Navigator.of(context).push(buildDetailViewRoute(taskId: task.id));
     }
@@ -390,43 +404,27 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen>
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    ref.listen<String?>(accountProvider.select((s) => s.activeAccountId), (
-      previous,
-      next,
-    ) {
-      if (previous != null && next != null && previous != next) {
-        ref.read(todoProvider.notifier).setLastEnteredListId(null);
-      }
-      if (previous != next) {
-        ref
-            .read(syncProvider.notifier)
-            .syncOnSessionStart(accountChanged: true);
-      }
-    });
-    ref.listen<TodoState>(todoProvider, (_, next) {
-      unawaited(
-        ref
-            .read(notificationServiceProvider)
-            .syncWithState(
-              next,
-              strings: NotificationStrings.fromLocalizations(l10n),
-            ),
-      );
-    });
-    ref.listen<RemoteDeletionNotice?>(remoteDeletionProvider, (_, notice) {
-      if (notice == null || notice.listIds.isEmpty || !mounted) return;
-      // The notice arrives before the state change, so this is still the list
-      // that was on screen.
-      final viewedListId = MediaQuery.sizeOf(context).width >= 600
-          ? ref.read(todoProvider).selectedListId
-          : _activeTasksListId;
-      if (viewedListId == null || !notice.listIds.contains(viewedListId)) {
-        return;
-      }
-      showAppToast(context, l10n.listNoLongerExists);
-      _closeActiveTasksView();
-    });
-    final state = ref.watch(todoProvider);
+    ref.watch(appSessionCoordinatorProvider);
+    ref.watch(notificationSyncProvider);
+    ref.listen<({int seq, Set<String> listIds})>(
+      remoteDeletionProvider.select(
+        (s) => (seq: s.sequence, listIds: s.latestListIds),
+      ),
+      (_, notice) {
+        if (notice.listIds.isEmpty || !mounted) return;
+        // The notice arrives before the state change, so this is still the list
+        // that was on screen.
+        final viewedListId = MediaQuery.sizeOf(context).width >= 600
+            ? ref.read(todoProvider).selectedListId
+            : _activeTasksListId;
+        if (viewedListId == null || !notice.listIds.contains(viewedListId)) {
+          return;
+        }
+        showAppToast(context, l10n.listNoLongerExists);
+        _closeActiveTasksView();
+      },
+    );
+    final selectedTaskId = ref.watch(selectedTaskIdProvider);
     final width = MediaQuery.sizeOf(context).width;
     final isWide = width >= 600;
     final isExtraWide = width >= 960;
@@ -439,7 +437,7 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen>
       );
     }
 
-    final showDetail = isExtraWide && state.selectedTaskId != null;
+    final showDetail = isExtraWide && selectedTaskId != null;
 
     // Wide layout (tablet / desktop, inspired by activity_main_duo.xml)
     return Scaffold(
@@ -484,11 +482,11 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen>
                         SizedBox(
                           width: 360,
                           child: DetailViewScreen(
-                            key: ValueKey(state.selectedTaskId),
-                            taskId: state.selectedTaskId!,
+                            key: ValueKey(selectedTaskId),
+                            taskId: selectedTaskId,
                             onClose: () => ref
-                                .read(todoProvider.notifier)
-                                .selectTask(null),
+                                .read(selectedTaskIdProvider.notifier)
+                                .clear(),
                           ),
                         ),
                       ],

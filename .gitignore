@@ -37,6 +37,10 @@ build/
 # Generated localization output (run `flutter gen-l10n` to regenerate)
 /lib/l10n/app_localizations*.dart
 
+# Generated Dart code (run `flutter pub run build_runner build` to regenerate)
+*.g.dart
+*.freezed.dart
+
 # Symbolication related
 app.*.symbols
 

@@ -7,7 +7,6 @@ import 'package:yata/models/todo_list.dart';
 import 'package:yata/sync/microsoft/microsoft_todo_api.dart';
 import 'package:yata/sync/sync_dispatcher.dart';
 import 'package:yata/sync/sync_provider.dart';
-import 'package:yata/tasksview/tasks_view_presenter.dart';
 
 import '../helpers/microsoft_sync_fakes.dart';
 
@@ -168,9 +167,7 @@ void main() {
       await pumpEventQueue();
       api.callLog.clear();
 
-      h.container
-          .read(tasksViewPresenterProvider)
-          .toggleTaskCompleted('task_0_0');
+      h.container.read(todoProvider.notifier).toggleTaskCompleted('task_0_0');
       await _waitForSync(h);
 
       expect(api.callLog, ['PATCH tasks/rt_0_0(ifMatch=ck_0_0)']);
@@ -194,9 +191,7 @@ void main() {
       await pumpEventQueue();
       api.callLog.clear();
 
-      h.container
-          .read(tasksViewPresenterProvider)
-          .toggleTaskCompleted('task_0_0');
+      h.container.read(todoProvider.notifier).toggleTaskCompleted('task_0_0');
       await _waitForSync(h);
 
       expect(api.callLog, [
@@ -217,7 +212,7 @@ void main() {
     await pumpEventQueue();
     api.callLog.clear();
 
-    final presenter = h.container.read(tasksViewPresenterProvider);
+    final presenter = h.container.read(todoProvider.notifier);
     final state = h.container.read(todoProvider);
     final visible = state
         .tasksForList(state.lists.firstWhere((l) => l.id == 'list_0'))
@@ -240,7 +235,7 @@ void main() {
     await pumpEventQueue();
     api.callLog.clear();
 
-    final presenter = h.container.read(tasksViewPresenterProvider);
+    final presenter = h.container.read(todoProvider.notifier);
     presenter.toggleTaskCompleted('task_0_0');
     presenter.toggleTaskCompleted('task_0_1');
     presenter.toggleTaskCompleted('task_0_2');
@@ -271,9 +266,7 @@ void main() {
     api.callLog.clear();
 
     final sw = Stopwatch()..start();
-    h.container
-        .read(tasksViewPresenterProvider)
-        .toggleTaskCompleted('task_0_0');
+    h.container.read(todoProvider.notifier).toggleTaskCompleted('task_0_0');
     while (sw.elapsed < const Duration(seconds: 10)) {
       await Future<void>.delayed(const Duration(milliseconds: 10));
       if (!h.container.read(syncProvider).isSyncing && api.callLog.isNotEmpty) {

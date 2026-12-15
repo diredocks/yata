@@ -13,3 +13,6 @@ analyzer:
 linter:
   rules:
     prefer_single_quotes: true
+
+plugins:
+  riverpod_lint: ^3.2.0

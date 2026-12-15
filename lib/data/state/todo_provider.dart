@@ -1,71 +1,74 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:collection/collection.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../account/account_provider.dart';
+import '../../core/utils.dart';
 import '../../models/default_lists.dart';
 import '../../models/task_item.dart';
 import '../../models/todo_list.dart';
 import '../../sync/microsoft/substrate_push_engine.dart';
+import '../../sync/microsoft/substrate_time_codecs.dart';
 import '../../sync/remote_deletion_provider.dart';
 import '../../sync/sync_store.dart';
-import '../lists/custom_background_service.dart';
-import '../preferences.dart';
-import '../sync/sync_outbox.dart';
+import '../account/account_provider.dart';
 import '../db/todo_database.dart';
 import '../db/todo_repository.dart';
 import '../lists/todo_settings_store.dart';
-import '../lists/todo_settings_sync.dart';
-import 'todo_state.dart';
-import '../../core/utils.dart';
+import '../ordering/list_ordering.dart';
+import '../ordering/order_date_time.dart';
+import '../preferences.dart';
+import '../sync/sync_outbox.dart';
+import '../sync/todo_sync_reconciler.dart';
+import '../tasks/due_date.dart';
 import '../tasks/my_day.dart';
+import '../tasks/recurrence.dart';
+import 'outbox_mutation_version_provider.dart';
+import 'selected_task_provider.dart';
+import 'todo_settings_provider.dart';
+import 'todo_state.dart';
 
 export 'todo_state.dart';
-import '../sync/todo_sync_reconciler.dart';
 
-final todoDatabaseProvider = Provider<TodoDatabase?>((ref) {
-  if (!kIsWeb && Platform.environment.containsKey('FLUTTER_TEST')) {
-    return null;
-  }
-  final db = TodoDatabase();
-  ref.onDispose(() => unawaited(db.close()));
-  return db;
-});
+part 'todo_notifier_batch.dart';
+part 'todo_notifier_detail.dart';
+part 'todo_notifier_home.dart';
+part 'todo_notifier_tasks.dart';
+part 'todo_provider.g.dart';
 
-final todoSettingsStoreProvider = Provider<TodoSettingsStore>((ref) {
+@Riverpod(keepAlive: true)
+TodoDatabase todoDatabase(Ref ref) => sharedFallbackTodoDatabase;
+
+@Riverpod(keepAlive: true)
+TodoSettingsStore todoSettingsStore(Ref ref) {
   return TodoSettingsStore(
     ref.watch(sharedPreferencesProvider),
     accountId: ref.watch(accountProvider.select((s) => s.activeAccountId)),
   );
-});
+}
 
-final todoRepositoryProvider = Provider<TodoRepository>((ref) {
+@Riverpod(keepAlive: true)
+TodoRepository todoRepository(Ref ref) {
   return TodoRepository.forSession(
-    ref.watch(todoDatabaseProvider) ?? sharedFallbackTodoDatabase,
+    ref.watch(todoDatabaseProvider),
     ref.watch(todoSettingsStoreProvider),
   );
-});
+}
 
-final customBackgroundServiceProvider = Provider<CustomBackgroundService>((
-  ref,
-) {
-  return CustomBackgroundService();
-});
+@Riverpod(keepAlive: true)
+class TodoNotifier extends _$TodoNotifier {
+  String nextId(String prefix) => generateLocalId(prefix);
 
-class TodoNotifier extends Notifier<TodoState> {
-  int _idCounter = 0;
+  TodoRepository get _repository => ref.read(todoRepositoryProvider);
 
-  String nextId(String prefix) {
-    _idCounter += 1;
-    return '${prefix}_${DateTime.now().microsecondsSinceEpoch}_$_idCounter';
-  }
+  TodoSettingsStore get _settingsStore => ref.read(todoSettingsStoreProvider);
 
-  TodoRepository get repository => ref.read(todoRepositoryProvider);
+  TodoSettingsState get _settingsState => ref.read(todoSettingsProvider);
 
-  TodoSettingsStore get settings => ref.read(todoSettingsStoreProvider);
+  TodoState get _state => state;
+
+  Ref get _ref => ref;
 
   @override
   TodoState build() {
@@ -79,11 +82,16 @@ class TodoNotifier extends Notifier<TodoState> {
       now: now,
       showDueTodayInMyDay: settings.showDueTodayInMyDay,
     );
-    if (synced.changed) {
-      repository.saveTasks(synced.tasks);
-    }
-    if (settings.lastMyDayResetDate != todayKey) {
-      settingsStore.saveLastMyDayResetDate(todayKey);
+    if (synced.changed || settings.lastMyDayResetDate != todayKey) {
+      Future.microtask(() {
+        if (!ref.mounted) return;
+        if (synced.changed) {
+          unawaited(repository.saveTasks(synced.tasks));
+        }
+        if (settings.lastMyDayResetDate != todayKey) {
+          unawaited(settingsStore.saveLastMyDayResetDate(todayKey));
+        }
+      });
     }
 
     return TodoState(
@@ -91,55 +99,46 @@ class TodoNotifier extends Notifier<TodoState> {
       groups: repository.readCachedGroups(),
       tasks: synced.tasks,
       selectedListId: settings.selectedListId,
-      themeMode: settings.themeMode,
-      addNewTasksOnTop: settings.addNewTasksOnTop,
-      moveStarredTasksToTop: settings.moveStarredTasksToTop,
-      playCompletionSound: settings.playCompletionSound,
-      confirmBeforeDeleting: settings.confirmBeforeDeleting,
-      showDueTodayInMyDay: settings.showDueTodayInMyDay,
-      startOfWeek: settings.startOfWeek,
-      showSmartListImportant: settings.showSmartListImportant,
-      showSmartListPlanned: settings.showSmartListPlanned,
-      showSmartListAll: settings.showSmartListAll,
-      showSmartListCompleted: settings.showSmartListCompleted,
-      autoHideEmptySmartLists: settings.autoHideEmptySmartLists,
-      plannedDueDateFilter: settings.plannedDueDateFilter,
-      plannedGroupOption: settings.plannedGroupOption,
-      useDynamicColor: settings.useDynamicColor,
-      remindersEnabled: settings.remindersEnabled,
-      pinReminders: settings.pinReminders,
-      accurateReminders: settings.accurateReminders,
-      dueTodayNotificationsEnabled: settings.dueTodayNotificationsEnabled,
-      dueTodayNotificationHour: settings.dueTodayNotificationHour,
-      dueTodayNotificationMinute: settings.dueTodayNotificationMinute,
-      routineNotificationEnabled: settings.routineNotificationEnabled,
-      routineNotificationHour: settings.routineNotificationHour,
-      routineNotificationMinute: settings.routineNotificationMinute,
-      routineNotificationDays: settings.routineNotificationDays,
-      quickAddNotificationEnabled: settings.quickAddNotificationEnabled,
       completedExpandedByList: settings.completedExpandedByList,
-      customBackgrounds: settings.customBackgrounds,
     );
   }
 
-  void addCustomBackground(CustomBackground background) {
-    final updated = [
-      background,
-      ...state.customBackgrounds.where((b) => b.id != background.id),
-    ];
-    state = state.copyWith(customBackgrounds: updated);
-    unawaited(settings.saveCustomBackgrounds(updated));
+  void _bumpOutboxVersion() {
+    ref.read(outboxMutationVersionProvider.notifier).bump();
   }
 
-  void deleteCustomBackground(CustomBackground background) {
-    final updatedBackgrounds = state.customBackgrounds
-        .where(
-          (b) => b.id != background.id && b.filePath != background.filePath,
-        )
-        .toList(growable: false);
+  Map<String, String> _listRemoteById() => {
+    for (final l in state.lists)
+      if (l.remoteId != null) l.id: l.remoteId!,
+  };
+
+  /// Recomputes `isInMyDay` flags across tasks when `showDueTodayInMyDay`
+  /// changes without enqueuing task outbox ops.
+  void resyncMyDayFlags({required bool showDueTodayInMyDay}) {
+    final now = DateTime.now();
+    var changed = false;
+    final updatedTasks = [
+      for (final task in state.tasks)
+        () {
+          final synced = syncMyDayFlag(
+            task,
+            now: now,
+            showDueTodayInMyDay: showDueTodayInMyDay,
+          );
+          changed |= !identical(synced, task);
+          return synced;
+        }(),
+    ];
+    if (!changed) return;
+    state = state.copyWith(tasks: updatedTasks);
+    unawaited(_repository.persistSyncBatch(fullTasks: updatedTasks));
+  }
+
+  /// Clears references to a deleted custom background file from all lists.
+  void clearCustomBackgroundFromLists(String filePath) {
     final updatedLists = [
       for (final list in state.lists)
-        if (list.customBackgroundPath == background.filePath)
+        if (list.customBackgroundPath == filePath)
           list.copyWith(customBackgroundPath: null)
         else
           list,
@@ -148,55 +147,9 @@ class TodoNotifier extends Notifier<TodoState> {
       state.lists,
       updatedLists,
     );
-    state = state.copyWith(
-      customBackgrounds: updatedBackgrounds,
-      lists: listsChanged ? updatedLists : state.lists,
-    );
-    unawaited(settings.saveCustomBackgrounds(updatedBackgrounds));
-    if (listsChanged) {
-      unawaited(repository.saveLists(updatedLists));
-    }
-    unawaited(
-      ref.read(customBackgroundServiceProvider).deleteFile(background.filePath),
-    );
-  }
-
-  Map<String, String> _listRemoteById() => {
-    for (final l in state.lists)
-      if (l.remoteId != null) l.id: l.remoteId!,
-  };
-
-  /// Updates one or more settings in O(1) without diffing entity collections,
-  /// optionally persisting derived task updates (such as My Day flags) without
-  /// enqueuing task outbox ops.
-  void mutateSetting(
-    TodoState nextState, {
-    List<TaskItem>? derivedTasks,
-    Future<void> Function()? persistLocal,
-  }) {
-    final changedKeys = detectGlobalSettingChanges(state, nextState);
-    final outbox = repository.outbox;
-    for (final key in changedKeys) {
-      outbox.enqueueSetting(key);
-    }
-    final syncNeeded = changedKeys.isNotEmpty;
-    state = nextState.copyWith(
-      tasks: derivedTasks ?? nextState.tasks,
-      mutationVersion: syncNeeded
-          ? state.mutationVersion + 1
-          : state.mutationVersion,
-    );
-    if (syncNeeded || derivedTasks != null) {
-      unawaited(
-        repository.persistSyncBatch(
-          fullTasks: derivedTasks,
-          saveOutbox: syncNeeded,
-        ),
-      );
-    }
-    if (persistLocal != null) {
-      unawaited(persistLocal());
-    }
+    if (!listsChanged) return;
+    state = state.copyWith(lists: updatedLists);
+    unawaited(_repository.saveLists(updatedLists));
   }
 
   /// Updates a single task by [taskId] in O(1) and persists the touched row
@@ -211,8 +164,8 @@ class TodoNotifier extends Notifier<TodoState> {
     final prev = state.tasks[index];
     final next = transform(prev);
     if (identical(prev, next) || prev == next) {
-      if (clearSelectedTaskId && state.selectedTaskId != null) {
-        state = state.copyWith(selectedTaskId: null);
+      if (clearSelectedTaskId) {
+        ref.read(selectedTaskIdProvider.notifier).clear();
       }
       return;
     }
@@ -221,21 +174,21 @@ class TodoNotifier extends Notifier<TodoState> {
       prev: prev,
       next: next,
       nowUtc: DateTime.now().toUtc(),
-      outbox: repository.outbox,
+      outbox: _repository.outbox,
       prevListRemoteById: _listRemoteById(),
     );
     final nextTasks = List<TaskItem>.of(state.tasks);
     nextTasks[index] = tracked.task;
 
-    state = state.copyWith(
-      tasks: nextTasks,
-      selectedTaskId: clearSelectedTaskId ? null : state.selectedTaskId,
-      mutationVersion: tracked.syncNeeded
-          ? state.mutationVersion + 1
-          : state.mutationVersion,
-    );
+    state = state.copyWith(tasks: nextTasks);
+    if (clearSelectedTaskId) {
+      ref.read(selectedTaskIdProvider.notifier).clear();
+    }
+    if (tracked.syncNeeded) {
+      _bumpOutboxVersion();
+    }
     unawaited(
-      repository.persistSyncBatch(
+      _repository.persistSyncBatch(
         upsertTasks: [tracked.task],
         saveOutbox: tracked.syncNeeded,
       ),
@@ -244,7 +197,7 @@ class TodoNotifier extends Notifier<TodoState> {
 
   /// Inserts a single new task and persists it with its outbox op in one
   /// atomic SQLite transaction.
-  void addTask(TaskItem task, {bool addToTop = false, int? insertAt}) {
+  void insertTask(TaskItem task, {bool addToTop = false, int? insertAt}) {
     _insertTask(task, addToTop: addToTop, insertAt: insertAt);
   }
 
@@ -256,7 +209,7 @@ class TodoNotifier extends Notifier<TodoState> {
   /// recreate the task cleanly instead of triggering Delete-Wins on a 404 PATCH.
   void restoreTask(TaskItem task, {int? insertAt}) {
     if (state.tasks.any((t) => t.id == task.id)) return;
-    final cancelledPendingDelete = repository.outbox.cancelPendingDeletes(
+    final cancelledPendingDelete = _repository.outbox.cancelPendingDeletes(
       SyncEntityType.task,
       task.id,
     );
@@ -282,7 +235,7 @@ class TodoNotifier extends Notifier<TodoState> {
       prev: null,
       next: task,
       nowUtc: DateTime.now().toUtc(),
-      outbox: repository.outbox,
+      outbox: _repository.outbox,
       prevListRemoteById: _listRemoteById(),
     );
     final nextTasks = List<TaskItem>.of(state.tasks);
@@ -293,14 +246,12 @@ class TodoNotifier extends Notifier<TodoState> {
     } else {
       nextTasks.add(tracked.task);
     }
-    state = state.copyWith(
-      tasks: nextTasks,
-      mutationVersion: tracked.syncNeeded
-          ? state.mutationVersion + 1
-          : state.mutationVersion,
-    );
+    state = state.copyWith(tasks: nextTasks);
+    if (tracked.syncNeeded) {
+      _bumpOutboxVersion();
+    }
     unawaited(
-      repository.persistSyncBatch(
+      _repository.persistSyncBatch(
         fullTasks: (addToTop || insertAt != null) ? nextTasks : null,
         upsertTasks: (addToTop || insertAt != null) ? const [] : [tracked.task],
         saveOutbox: forceSaveOutbox || tracked.syncNeeded,
@@ -335,7 +286,7 @@ class TodoNotifier extends Notifier<TodoState> {
   /// outbox ops in one atomic SQLite transaction.
   void deleteTasks(Set<String> taskIds) {
     if (taskIds.isEmpty) return;
-    final outbox = repository.outbox;
+    final outbox = _repository.outbox;
     final removedIds = <String>[];
     final remaining = <TaskItem>[];
     for (final task in state.tasks) {
@@ -352,15 +303,11 @@ class TodoNotifier extends Notifier<TodoState> {
     }
     if (removedIds.isEmpty) return;
 
-    final clearSelected =
-        state.selectedTaskId != null && taskIds.contains(state.selectedTaskId);
-    state = state.copyWith(
-      tasks: remaining,
-      selectedTaskId: clearSelected ? null : state.selectedTaskId,
-      mutationVersion: state.mutationVersion + 1,
-    );
+    state = state.copyWith(tasks: remaining);
+    ref.read(selectedTaskIdProvider.notifier).clearIfContained(taskIds);
+    _bumpOutboxVersion();
     unawaited(
-      repository.persistSyncBatch(deleteTaskIds: removedIds, saveOutbox: true),
+      _repository.persistSyncBatch(deleteTaskIds: removedIds, saveOutbox: true),
     );
   }
 
@@ -379,7 +326,7 @@ class TodoNotifier extends Notifier<TodoState> {
       prev: prev,
       next: next,
       nowUtc: DateTime.now().toUtc(),
-      outbox: repository.outbox,
+      outbox: _repository.outbox,
     );
     final nextLists = List<TodoList>.of(state.lists);
     nextLists[index] = tracked.list;
@@ -388,12 +335,12 @@ class TodoNotifier extends Notifier<TodoState> {
       lists: nextLists,
       completedExpandedByList:
           completedExpandedByList ?? state.completedExpandedByList,
-      mutationVersion: tracked.syncNeeded
-          ? state.mutationVersion + 1
-          : state.mutationVersion,
     );
+    if (tracked.syncNeeded) {
+      _bumpOutboxVersion();
+    }
     unawaited(
-      repository.persistSyncBatch(
+      _repository.persistSyncBatch(
         lists: nextLists,
         saveOutbox: tracked.syncNeeded,
       ),
@@ -420,7 +367,7 @@ class TodoNotifier extends Notifier<TodoState> {
     bool clearSelectedTaskId = false,
   }) {
     final nowUtc = DateTime.now().toUtc();
-    final outbox = repository.outbox;
+    final outbox = _repository.outbox;
     var syncNeeded = false;
 
     var nextGroups = groups ?? state.groups;
@@ -549,13 +496,17 @@ class TodoNotifier extends Notifier<TodoState> {
       lists: nextLists,
       tasks: nextTasks,
       selectedListId: selectedListId ?? state.selectedListId,
-      selectedTaskId: clearSelectedTaskId ? null : state.selectedTaskId,
-      mutationVersion: syncNeeded
-          ? state.mutationVersion + 1
-          : state.mutationVersion,
     );
+    if (clearSelectedTaskId) {
+      ref.read(selectedTaskIdProvider.notifier).clear();
+    } else if (tasks != null) {
+      ref.read(selectedTaskIdProvider.notifier).clearIfMissingFrom(nextTasks);
+    }
+    if (syncNeeded) {
+      _bumpOutboxVersion();
+    }
     unawaited(
-      repository.persistSyncBatch(
+      _repository.persistSyncBatch(
         groups: groups != null ? nextGroups : null,
         lists: lists != null ? nextLists : null,
         fullTasks: tasks != null ? nextTasks : null,
@@ -565,7 +516,7 @@ class TodoNotifier extends Notifier<TodoState> {
   }
 
   SyncStore get _syncStore =>
-      SyncStore(repository: repository, settings: settings);
+      SyncStore(repository: _repository, settings: _settingsStore);
 
   /// Commits server-assigned IDs/metadata and acknowledges pushed Outbox ops
   /// immediately after a Push pass, without waiting for Pull.
@@ -576,6 +527,9 @@ class TodoNotifier extends Notifier<TodoState> {
     );
     _publishSyncRemovals(result.nextState);
     state = result.nextState;
+    ref
+        .read(selectedTaskIdProvider.notifier)
+        .clearIfMissingFrom(result.nextState.tasks);
     await result.persisted;
   }
 
@@ -600,7 +554,7 @@ class TodoNotifier extends Notifier<TodoState> {
   }
 
   /// Applies pulled or realtime remote snapshots/patches without bumping
-  /// [TodoState.mutationVersion] or enqueuing to Outbox.
+  /// outbox mutation version or enqueuing to Outbox.
   Future<void> applyRemoteState({
     List<ListGroup>? groups,
     List<TodoList>? lists,
@@ -609,6 +563,7 @@ class TodoNotifier extends Notifier<TodoState> {
   }) async {
     final result = _syncStore.applyRemoteState(
       currentState: state,
+      currentSettings: _settingsState,
       groups: groups,
       lists: lists,
       tasks: tasks,
@@ -618,16 +573,23 @@ class TodoNotifier extends Notifier<TodoState> {
     // selection.
     _publishSyncRemovals(result.nextState);
     state = result.nextState;
+    ref
+        .read(selectedTaskIdProvider.notifier)
+        .clearIfMissingFrom(result.nextState.tasks);
+    ref
+        .read(todoSettingsProvider.notifier)
+        .applyRemoteSettings(result.nextSettings);
     await result.persisted;
   }
 
   void selectList(String listId) {
-    state = state.copyWith(selectedListId: listId, selectedTaskId: null);
-    settings.saveSelectedListId(listId);
+    state = state.copyWith(selectedListId: listId);
+    ref.read(selectedTaskIdProvider.notifier).clear();
+    unawaited(_settingsStore.saveSelectedListId(listId));
   }
 
   void setLastEnteredListId(String? listId) {
-    settings.saveLastEnteredListId(listId);
+    unawaited(_settingsStore.saveLastEnteredListId(listId));
   }
 
   void setCompletedExpanded(String listId, bool expanded) {
@@ -648,14 +610,6 @@ class TodoNotifier extends Notifier<TodoState> {
     } else {
       state = state.copyWith(completedExpandedByList: nextExpanded);
     }
-    settings.saveCompletedExpandedByList(nextExpanded);
-  }
-
-  void selectTask(String? taskId) {
-    state = state.copyWith(selectedTaskId: taskId);
+    unawaited(_settingsStore.saveCompletedExpandedByList(nextExpanded));
   }
 }
-
-final todoProvider = NotifierProvider<TodoNotifier, TodoState>(
-  TodoNotifier.new,
-);

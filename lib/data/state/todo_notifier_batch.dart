@@ -1,20 +1,6 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+part of 'todo_provider.dart';
 
-import '../models/task_item.dart';
-import '../data/ordering/order_date_time.dart';
-import '../data/state/todo_provider.dart';
-import '../core/utils.dart';
-import '../data/tasks/due_date.dart';
-import '../data/tasks/my_day.dart';
-
-class TaskBatchActions {
-  TaskBatchActions(this._ref);
-
-  final Ref _ref;
-
-  TodoNotifier get _store => _ref.read(todoProvider.notifier);
-  TodoState get _state => _ref.read(todoProvider);
-
+extension TodoNotifierBatchX on TodoNotifier {
   void _mapSelectedTasks(
     Set<String> taskIds,
     TaskItem Function(TaskItem task) transform,
@@ -23,17 +9,18 @@ class TaskBatchActions {
       for (final task in _state.tasks)
         if (taskIds.contains(task.id)) transform(task) else task,
     ];
-    _store.mutateEntities(tasks: updated, touchedTaskIds: taskIds);
+    mutateEntities(tasks: updated, touchedTaskIds: taskIds);
   }
 
   void batchSetMyDay(Set<String> taskIds, bool value) {
     final now = DateTime.now();
+    final settings = _settingsState;
     final committedOrder = value
         ? computeNewOrderDateTime(
             existingOrders: _state.tasks
                 .where((t) => t.isInMyDay)
                 .map((t) => t.committedOrder),
-            addToTop: _state.addNewTasksOnTop,
+            addToTop: settings.addNewTasksOnTop,
             fallbackNow: now,
           )
         : null;
@@ -51,7 +38,7 @@ class TaskBatchActions {
                     : task.postponedDay),
         ),
         now: now,
-        showDueTodayInMyDay: _state.showDueTodayInMyDay,
+        showDueTodayInMyDay: settings.showDueTodayInMyDay,
       );
     });
   }
@@ -61,6 +48,7 @@ class TaskBatchActions {
   }
 
   void batchMarkImportant(Set<String> taskIds) {
+    final moveStarredTasksToTop = _settingsState.moveStarredTasksToTop;
     final movedToTop = <TaskItem>[];
     final rest = <TaskItem>[];
     final maxOrderByList = <String, DateTime>{};
@@ -88,7 +76,7 @@ class TaskBatchActions {
         continue;
       }
       var next = task.copyWith(isImportant: true);
-      if (_state.moveStarredTasksToTop && !task.isImportant) {
+      if (moveStarredTasksToTop && !task.isImportant) {
         bumpIndex += 1;
         final existingListMax = maxOrderByList[task.listId];
         final bumpedOrder = computeNewOrderDateTime(
@@ -118,19 +106,17 @@ class TaskBatchActions {
         rest.add(next);
       }
     }
-    _store.mutateEntities(
-      tasks: [...movedToTop, ...rest],
-      touchedTaskIds: taskIds,
-    );
+    mutateEntities(tasks: [...movedToTop, ...rest], touchedTaskIds: taskIds);
   }
 
   void batchCopyToList(Set<String> taskIds, String targetListId) {
     final now = DateTime.now();
+    final addNewTasksOnTop = _settingsState.addNewTasksOnTop;
     final baseOrder = computeNewOrderDateTime(
       existingOrders: _state.tasks
           .where((t) => t.listId == targetListId)
           .map((t) => t.orderDateTime),
-      addToTop: _state.addNewTasksOnTop,
+      addToTop: addNewTasksOnTop,
       fallbackNow: now,
     );
     var copyIndex = 0;
@@ -139,11 +125,11 @@ class TaskBatchActions {
         if (taskIds.contains(task.id))
           () {
             final stepOffset = Duration(seconds: copyIndex++);
-            final order = _state.addNewTasksOnTop
+            final order = addNewTasksOnTop
                 ? baseOrder.add(stepOffset)
                 : baseOrder.subtract(stepOffset);
             return task.copyWith(
-              id: _store.nextId('task'),
+              id: nextId('task'),
               listId: targetListId,
               createdAt: now.toUtc(),
               remoteId: null,
@@ -154,7 +140,7 @@ class TaskBatchActions {
               steps: [
                 for (final step in task.steps)
                   TaskStep(
-                    id: _store.nextId('step'),
+                    id: nextId('step'),
                     title: step.title,
                     isCompleted: step.isCompleted,
                     orderDateTime: step.orderDateTime,
@@ -164,10 +150,10 @@ class TaskBatchActions {
           }(),
     ];
     if (copies.isEmpty) return;
-    final updated = _state.addNewTasksOnTop
+    final updated = addNewTasksOnTop
         ? [...copies, ..._state.tasks]
         : [..._state.tasks, ...copies];
-    _store.mutateEntities(
+    mutateEntities(
       tasks: updated,
       touchedTaskIds: {for (final c in copies) c.id},
     );
@@ -175,13 +161,14 @@ class TaskBatchActions {
 
   void batchSetDueDate(Set<String> taskIds, DateTime? dueDate) {
     final now = DateTime.now();
+    final showDueTodayInMyDay = _settingsState.showDueTodayInMyDay;
     _mapSelectedTasks(
       taskIds,
       (task) => applyDueDate(
         task,
         dueDate,
         now: now,
-        showDueTodayInMyDay: _state.showDueTodayInMyDay,
+        showDueTodayInMyDay: showDueTodayInMyDay,
       ),
     );
   }
@@ -191,10 +178,6 @@ class TaskBatchActions {
   }
 
   void batchDeleteTasks(Set<String> taskIds) {
-    _store.deleteTasks(taskIds);
+    deleteTasks(taskIds);
   }
 }
-
-final taskBatchActionsProvider = Provider<TaskBatchActions>((ref) {
-  return TaskBatchActions(ref);
-});

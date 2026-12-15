@@ -13,6 +13,7 @@ import '../data/account/account_local_storage.dart';
 import '../data/account/account_provider.dart';
 import '../data/preferences.dart';
 import '../data/state/todo_provider.dart';
+import '../data/state/todo_settings_provider.dart';
 import '../data/db/todo_repository.dart';
 import '../data/lists/todo_settings_store.dart';
 import '../homewidget/home_widget_service.dart';
@@ -21,6 +22,7 @@ import '../models/default_lists.dart';
 import '../sync/background_sync_bridge.dart';
 import '../sync/microsoft/microsoft_todo_api.dart';
 import '../sync/microsoft/substrate_push_engine.dart';
+import '../sync/sync_dispatcher.dart';
 import '../sync/sync_provider.dart';
 import '../sync/sync_store.dart';
 import '../data/db/todo_database.dart';
@@ -95,8 +97,10 @@ Future<BackgroundPassOutcome> runBackgroundOutboxPass({
 
   final store = SyncStore(repository: repository, settings: settings);
   var didCommitAny = false;
+  final snapshot = _buildSnapshotState(repository, settings);
   final result = await SubstratePushEngine(todoApi).pushOutbox(
-    readState: () => _buildSnapshotState(repository, settings),
+    readState: () => snapshot.state,
+    readSettings: () => snapshot.settings,
     outbox: repository.outbox,
     nowUtc: DateTime.now().toUtc(),
     onItemCommitted: (itemOutcome) async {
@@ -226,22 +230,20 @@ Future<({bool shouldRetry, bool hasPendingTransfers})> _runHeadlessSyncPass({
   return (shouldRetry: shouldRetry, hasPendingTransfers: hasPendingTransfers);
 }
 
-TodoState _buildSnapshotState(
+({TodoState state, TodoSettingsState settings}) _buildSnapshotState(
   TodoRepository repository,
   TodoSettingsStore settings,
 ) {
   final loaded = settings.load();
-  return TodoState(
-    lists: normalizeSmartLists(repository.readCachedLists()),
-    groups: repository.readCachedGroups(),
-    tasks: repository.readCachedTasks(),
-    selectedListId: loaded.selectedListId,
-    startOfWeek: loaded.startOfWeek,
-    showDueTodayInMyDay: loaded.showDueTodayInMyDay,
-    addNewTasksOnTop: loaded.addNewTasksOnTop,
-    moveStarredTasksToTop: loaded.moveStarredTasksToTop,
-    confirmBeforeDeleting: loaded.confirmBeforeDeleting,
-    completedExpandedByList: loaded.completedExpandedByList,
+  return (
+    state: TodoState(
+      lists: normalizeSmartLists(repository.readCachedLists()),
+      groups: repository.readCachedGroups(),
+      tasks: repository.readCachedTasks(),
+      selectedListId: loaded.selectedListId,
+      completedExpandedByList: loaded.completedExpandedByList,
+    ),
+    settings: TodoSettingsState.fromStore(loaded),
   );
 }
 
@@ -254,7 +256,23 @@ Future<void> _runWidgetPass({
   final strings = await HomeWidgetService.resolveSystemStrings();
   final result = await WidgetEventProcessor(
     widgetService: HomeWidgetService(const FlutterHomeWidgetTransport()),
-    read: container.read,
+    host: WidgetEventHost(
+      readActiveAccount: () => container.read(accountProvider).activeAccount,
+      readTodoState: () => container.read(todoProvider),
+      readTodoSettings: () => container.read(todoSettingsProvider),
+      readRepository: () => container.read(todoRepositoryProvider),
+      setTaskCompleted: (taskId, {required completed}) => container
+          .read(todoProvider.notifier)
+          .setTaskCompleted(taskId, completed: completed),
+      toggleTaskImportant: (taskId) =>
+          container.read(todoProvider.notifier).toggleTaskImportant(taskId),
+      runCloudSync: () => container
+          .read(syncProvider.notifier)
+          .syncNow(reason: SyncReason.homeWidget),
+      scheduleBackgroundedAppCloudSync: () => container
+          .read(syncProvider.notifier)
+          .scheduleDebouncedSync(delay: const Duration(milliseconds: 400)),
+    ),
     strings: strings,
     isBackground: true,
     isAppForeground: false,

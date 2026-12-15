@@ -1,19 +1,22 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../data/state/todo_provider.dart';
+import '../data/state/todo_settings_provider.dart';
 import '../l10n/app_localizations.dart';
 import '../models/todo_list.dart';
 import '../notifications/notification_service.dart';
 import '../theme/todo_theme.dart';
 import 'reminder_settings_screen.dart';
 import 'routine_settings_screen.dart';
-import 'settings_presenter.dart';
 
-final appPackageInfoProvider = FutureProvider<PackageInfo>((ref) {
+part 'settings_sections.g.dart';
+
+@Riverpod(keepAlive: true)
+Future<PackageInfo> appPackageInfo(Ref ref) {
   return PackageInfo.fromPlatform();
-});
+}
 
 /// Section title header used across [SettingsScreen].
 class SettingsSectionHeader extends StatelessWidget {
@@ -91,8 +94,8 @@ String _weekStartLabel(AppLocalizations l10n, WeekStart start) {
 /// Builds the General settings tiles as direct [ListView] children.
 List<Widget> buildGeneralSettingsTiles({
   required BuildContext context,
-  required TodoState state,
-  required SettingsPresenter presenter,
+  required WidgetRef ref,
+  required TodoSettingsState state,
 }) {
   final l10n = AppLocalizations.of(context);
   return [
@@ -101,31 +104,36 @@ List<Widget> buildGeneralSettingsTiles({
       secondary: const Icon(Icons.vertical_align_top),
       title: Text(l10n.addNewTasksOnTop),
       value: state.addNewTasksOnTop,
-      onChanged: presenter.setAddNewTasksOnTop,
+      onChanged: (v) =>
+          ref.read(todoSettingsProvider.notifier).setAddNewTasksOnTop(v),
     ),
     SwitchListTile(
       secondary: const Icon(Icons.star_outline),
       title: Text(l10n.moveStarredTasksToTop),
       value: state.moveStarredTasksToTop,
-      onChanged: presenter.setMoveStarredTasksToTop,
+      onChanged: (v) =>
+          ref.read(todoSettingsProvider.notifier).setMoveStarredTasksToTop(v),
     ),
     SwitchListTile(
       secondary: const Icon(Icons.volume_up_outlined),
       title: Text(l10n.playCompletionSound),
       value: state.playCompletionSound,
-      onChanged: presenter.setPlayCompletionSound,
+      onChanged: (v) =>
+          ref.read(todoSettingsProvider.notifier).setPlayCompletionSound(v),
     ),
     SwitchListTile(
       secondary: const Icon(Icons.delete_outline),
       title: Text(l10n.confirmBeforeDeleting),
       value: state.confirmBeforeDeleting,
-      onChanged: presenter.setConfirmBeforeDeleting,
+      onChanged: (v) =>
+          ref.read(todoSettingsProvider.notifier).setConfirmBeforeDeleting(v),
     ),
     SwitchListTile(
       secondary: const Icon(Icons.wb_sunny_outlined),
       title: Text(l10n.showDueTodayInMyDay),
       value: state.showDueTodayInMyDay,
-      onChanged: presenter.setShowDueTodayInMyDay,
+      onChanged: (v) =>
+          ref.read(todoSettingsProvider.notifier).setShowDueTodayInMyDay(v),
     ),
     ListTile(
       leading: const Icon(Icons.palette_outlined),
@@ -139,8 +147,8 @@ List<Widget> buildGeneralSettingsTiles({
           currentValue: state.themeMode,
           labelFor: (mode) => _themeLabel(l10n, mode),
         );
-        if (selected != null) {
-          presenter.setThemeMode(selected);
+        if (selected != null && context.mounted) {
+          ref.read(todoSettingsProvider.notifier).setThemeMode(selected);
         }
       },
     ),
@@ -149,7 +157,8 @@ List<Widget> buildGeneralSettingsTiles({
       title: Text(l10n.useDynamicColor),
       subtitle: Text(l10n.useDynamicColorSummary),
       value: state.useDynamicColor,
-      onChanged: presenter.setUseDynamicColor,
+      onChanged: (v) =>
+          ref.read(todoSettingsProvider.notifier).setUseDynamicColor(v),
     ),
     ListTile(
       leading: const Icon(Icons.calendar_view_week_outlined),
@@ -163,8 +172,8 @@ List<Widget> buildGeneralSettingsTiles({
           currentValue: state.startOfWeek,
           labelFor: (option) => _weekStartLabel(l10n, option),
         );
-        if (selected != null) {
-          presenter.setStartOfWeek(selected);
+        if (selected != null && context.mounted) {
+          ref.read(todoSettingsProvider.notifier).setStartOfWeek(selected);
         }
       },
     ),
@@ -174,8 +183,8 @@ List<Widget> buildGeneralSettingsTiles({
 /// Builds the Smart Lists visibility toggle tiles as direct [ListView] children.
 List<Widget> buildSmartListsSettingsTiles({
   required BuildContext context,
-  required TodoState state,
-  required SettingsPresenter presenter,
+  required WidgetRef ref,
+  required TodoSettingsState state,
 }) {
   final l10n = AppLocalizations.of(context);
   final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -194,31 +203,40 @@ List<Widget> buildSmartListsSettingsTiles({
           icon: Icons.star_outline,
           title: l10n.important,
           value: state.showSmartListImportant,
-          onChanged: presenter.setShowSmartListImportant,
+          onChanged: (v) => ref
+              .read(todoSettingsProvider.notifier)
+              .setShowSmartListImportant(v),
         ),
         (
           icon: Icons.calendar_today_outlined,
           title: l10n.planned,
           value: state.showSmartListPlanned,
-          onChanged: presenter.setShowSmartListPlanned,
+          onChanged: (v) => ref
+              .read(todoSettingsProvider.notifier)
+              .setShowSmartListPlanned(v),
         ),
         (
           icon: Icons.all_inclusive,
           title: l10n.all,
           value: state.showSmartListAll,
-          onChanged: presenter.setShowSmartListAll,
+          onChanged: (v) =>
+              ref.read(todoSettingsProvider.notifier).setShowSmartListAll(v),
         ),
         (
           icon: Icons.check_circle_outline,
           title: l10n.completedList,
           value: state.showSmartListCompleted,
-          onChanged: presenter.setShowSmartListCompleted,
+          onChanged: (v) => ref
+              .read(todoSettingsProvider.notifier)
+              .setShowSmartListCompleted(v),
         ),
         (
           icon: Icons.visibility_off_outlined,
           title: l10n.autoHideEmptySmartLists,
           value: state.autoHideEmptySmartLists,
-          onChanged: presenter.setAutoHideEmptySmartLists,
+          onChanged: (v) => ref
+              .read(todoSettingsProvider.notifier)
+              .setAutoHideEmptySmartLists(v),
         ),
       ];
 
@@ -237,8 +255,8 @@ List<Widget> buildSmartListsSettingsTiles({
 /// Builds the Notifications settings tiles as direct [ListView] children.
 List<Widget> buildNotificationsSettingsTiles({
   required BuildContext context,
-  required TodoState state,
-  required SettingsPresenter presenter,
+  required WidgetRef ref,
+  required TodoSettingsState state,
   required NotificationPermissionStatus permissionStatus,
   required VoidCallback onRequestOrOpenSettings,
   required Future<void> Function() onEnsurePermission,
@@ -261,7 +279,9 @@ List<Widget> buildNotificationsSettingsTiles({
         subtitle: Text(l10n.quickAddNotificationSummary),
         value: state.quickAddNotificationEnabled,
         onChanged: (value) async {
-          presenter.setQuickAddNotificationEnabled(value);
+          ref
+              .read(todoSettingsProvider.notifier)
+              .setQuickAddNotificationEnabled(value);
           if (value) await onEnsurePermission();
         },
       ),
@@ -289,7 +309,9 @@ List<Widget> buildNotificationsSettingsTiles({
         title: Text(l10n.dueTodayNotifications),
         value: state.dueTodayNotificationsEnabled,
         onChanged: (value) async {
-          presenter.setDueTodayNotificationsEnabled(value);
+          ref
+              .read(todoSettingsProvider.notifier)
+              .setDueTodayNotificationsEnabled(value);
           if (value) await onEnsurePermission();
         },
       ),
@@ -311,8 +333,10 @@ List<Widget> buildNotificationsSettingsTiles({
                 minute: state.dueTodayNotificationMinute,
               ),
             );
-            if (picked != null) {
-              presenter.setDueTodayNotificationTime(picked.hour, picked.minute);
+            if (picked != null && context.mounted) {
+              ref
+                  .read(todoSettingsProvider.notifier)
+                  .setDueTodayNotificationTime(picked.hour, picked.minute);
             }
           },
         ),

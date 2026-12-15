@@ -8,7 +8,6 @@ import 'package:yata/main.dart';
 import 'package:yata/data/account/account_provider.dart';
 import 'package:yata/data/state/todo_provider.dart';
 import 'package:yata/data/attachments/attachment_storage.dart';
-import 'package:yata/tasksview/tasks_view_presenter.dart';
 import 'package:yata/data/preferences.dart';
 
 void main() {
@@ -55,7 +54,7 @@ void main() {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(YataApp)),
       );
-      container.read(tasksViewPresenterProvider).addTask(title: 'Alice task');
+      container.read(todoProvider.notifier).addTask(title: 'Alice task');
       await tester.pumpAndSettle();
       expect(container.read(todoProvider).tasks.length, 1);
 
@@ -80,7 +79,7 @@ void main() {
       expect(find.text('bob@example.com'), findsWidgets);
       expect(container.read(todoProvider).tasks, isEmpty);
 
-      container.read(tasksViewPresenterProvider).addTask(title: 'Bob task');
+      container.read(todoProvider.notifier).addTask(title: 'Bob task');
       await tester.pumpAndSettle();
       expect(container.read(todoProvider).tasks.single.title, 'Bob task');
 

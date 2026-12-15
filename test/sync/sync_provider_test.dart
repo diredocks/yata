@@ -578,10 +578,7 @@ void main() {
 
       await deleteCompleted.future.timeout(const Duration(seconds: 2));
       await pumpEventQueue();
-      expect(
-        h.container.read(todoProvider.notifier).repository.outbox.isEmpty,
-        isTrue,
-      );
+      expect(h.container.read(todoRepositoryProvider).outbox.isEmpty, isTrue);
 
       // Now let full pull finish reconciling the stale snapshot containing rt-1.
       folder2Release.complete();
@@ -649,10 +646,7 @@ void main() {
 
       await deleteCompleted.future.timeout(const Duration(seconds: 2));
       await pumpEventQueue();
-      expect(
-        h.container.read(todoProvider.notifier).repository.outbox.isEmpty,
-        isTrue,
-      );
+      expect(h.container.read(todoRepositoryProvider).outbox.isEmpty, isTrue);
 
       // Finish the delta pull; stale workingTasks must not resurrect t_1.
       pullRelease.complete();

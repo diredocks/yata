@@ -41,10 +41,11 @@ jobs:
           npm --prefix editor_web ci
           npm --prefix editor_web run build
 
-      - name: Get dependencies and generate l10n
+      - name: Get dependencies and generate code
         run: |
           flutter pub get
           flutter gen-l10n
+          flutter pub run build_runner build
 
       - name: Analyze and test
         run: |

@@ -14,7 +14,6 @@ import 'package:yata/data/sync/sync_outbox.dart';
 import 'package:yata/data/state/todo_provider.dart';
 import 'package:yata/data/db/todo_repository.dart';
 import 'package:yata/data/lists/todo_settings_store.dart';
-import 'package:yata/detailview/detail_view_presenter.dart';
 import 'package:yata/models/account.dart';
 import 'package:yata/models/default_lists.dart';
 import 'package:yata/models/task_item.dart';
@@ -190,9 +189,7 @@ void main() {
         taskDeltaLinks: const {'rf-default': 'dl-t-1'},
       );
 
-      h.container
-          .read(detailViewPresenterProvider)
-          .addStep('t_zombie', 'New Step');
+      h.container.read(todoProvider.notifier).addStep('t_zombie', 'New Step');
       expect(h.repository.outbox.ops, hasLength(1));
 
       await h.container.read(syncProvider.notifier).syncNow();
@@ -259,7 +256,7 @@ void main() {
         taskDeltaLinks: const {'rf-default': 'dl-t-1'},
       );
       hDeletedTask.container
-          .read(detailViewPresenterProvider)
+          .read(todoProvider.notifier)
           .toggleStepCompleted('t_gone', 's_1');
       await hDeletedTask.container.read(syncProvider.notifier).syncNow();
       expect(
@@ -300,7 +297,7 @@ void main() {
         taskDeltaLinks: const {'rf-default': 'dl-t-1'},
       );
       hStepOnlyGone.container
-          .read(detailViewPresenterProvider)
+          .read(todoProvider.notifier)
           .toggleStepCompleted('t_live', 's_deleted');
 
       await hStepOnlyGone.container.read(syncProvider.notifier).syncNow();
@@ -957,7 +954,7 @@ void main() {
 
       // Concurrent edit during full pull creates an op with seq > preSeq.
       h.container
-          .read(detailViewPresenterProvider)
+          .read(todoProvider.notifier)
           .updateTaskTitle('t_concurrent', 'Edited Mid-Pull Updated');
 
       releasePull.complete();
@@ -1059,7 +1056,7 @@ void main() {
       returnRemoteTombstone = false;
       h.container
           .read(todoProvider.notifier)
-          .addTask(
+          .insertTask(
             TaskItem(
               id: 't_live_2',
               listId: 'tasks',

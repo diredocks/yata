@@ -14,14 +14,15 @@ import '../core/result/app_result.dart';
 import '../l10n/app_localizations.dart';
 import '../models/task_item.dart';
 import '../models/todo_list.dart';
+import '../data/state/todo_derived_providers.dart';
 import '../data/state/todo_provider.dart';
+import '../data/state/todo_settings_provider.dart';
 import '../sync/remote_deletion_provider.dart';
 import '../ui/app_toast.dart';
 import '../ui/completion_sound_service.dart';
 import '../theme/todo_theme.dart';
 import 'attachments/attachment_service.dart';
 import 'attachments/attachments_card_view.dart';
-import 'detail_view_presenter.dart';
 import 'details/detail_cards.dart';
 import 'header/details_header_view.dart';
 import 'note/note_card_view.dart';
@@ -89,11 +90,9 @@ class _DetailViewScreenState extends ConsumerState<DetailViewScreen> {
     );
     if (result == null || !mounted) return;
     if (result.cleared) {
-      ref.read(detailViewPresenterProvider).setTaskDueDate(task.id, null);
+      ref.read(todoProvider.notifier).setTaskDueDate(task.id, null);
     } else if (result.date != null) {
-      ref
-          .read(detailViewPresenterProvider)
-          .setTaskDueDate(task.id, result.date);
+      ref.read(todoProvider.notifier).setTaskDueDate(task.id, result.date);
     }
   }
 
@@ -104,12 +103,11 @@ class _DetailViewScreenState extends ConsumerState<DetailViewScreen> {
       initialReminder: task.reminderAt,
     );
     if (picked != null && mounted) {
-      ref.read(detailViewPresenterProvider).setTaskReminder(task.id, picked);
+      ref.read(todoProvider.notifier).setTaskReminder(task.id, picked);
     }
   }
 
   Future<void> _pickRecurrence(TaskItem task) async {
-    final notifier = ref.read(detailViewPresenterProvider);
     final picked = await showRecurrencePickerSheet(
       context,
       initialRecurrence: task.recurrence,
@@ -118,18 +116,21 @@ class _DetailViewScreenState extends ConsumerState<DetailViewScreen> {
     );
 
     if (picked != null && mounted) {
-      notifier.setTaskRecurrence(
-        task.id,
-        picked.recurrence,
-        rawRecurrence: picked.rawRecurrence,
-      );
+      ref
+          .read(todoProvider.notifier)
+          .setTaskRecurrence(
+            task.id,
+            picked.recurrence,
+            rawRecurrence: picked.rawRecurrence,
+          );
     }
   }
 
   Future<void> _confirmDeleteStep(TaskItem task, String stepId) async {
     final l10n = AppLocalizations.of(context);
-    final notifier = ref.read(detailViewPresenterProvider);
-    final confirmRequired = ref.read(todoProvider).confirmBeforeDeleting;
+    final confirmRequired = ref
+        .read(todoSettingsProvider)
+        .confirmBeforeDeleting;
 
     if (confirmRequired) {
       final stepTitle =
@@ -151,10 +152,10 @@ class _DetailViewScreenState extends ConsumerState<DetailViewScreen> {
           ],
         ),
       );
-      if (confirmed != true) return;
+      if (confirmed != true || !mounted) return;
     }
 
-    notifier.deleteStep(task.id, stepId);
+    ref.read(todoProvider.notifier).deleteStep(task.id, stepId);
   }
 
   Future<({String sourcePath, String fileName})?> _pickAttachmentSource(
@@ -185,6 +186,8 @@ class _DetailViewScreenState extends ConsumerState<DetailViewScreen> {
     required String sourcePath,
     required String fileName,
   }) async {
+    final service = ref.read(attachmentServiceProvider);
+    final attachmentId = ref.read(todoProvider.notifier).nextAttachmentId();
     final resolvedName = AttachmentStorage.sanitizeFileName(
       fileName.isNotEmpty ? fileName : p.basename(sourcePath),
     );
@@ -201,16 +204,12 @@ class _DetailViewScreenState extends ConsumerState<DetailViewScreen> {
       return Failure(fileSizeResult.exceptionOrNull()!);
     }
 
-    final service = ref.read(attachmentServiceProvider);
     if (exceedsTaskSizeLimit(task, fileSizeResult.getOrThrow())) {
       return const Failure(
         AppError.validation(message: 'Attachment total exceeds 25 MB limit'),
       );
     }
 
-    final attachmentId = ref
-        .read(detailViewPresenterProvider)
-        .nextAttachmentId();
     return guardAsync(() async {
       final staged = await service.stageLocalFile(
         attachmentId: attachmentId,
@@ -232,7 +231,7 @@ class _DetailViewScreenState extends ConsumerState<DetailViewScreen> {
     if (choice == null || !mounted) return;
 
     final picked = await _pickAttachmentSource(choice);
-    if (picked == null) return;
+    if (picked == null || !mounted) return;
 
     final stageResult = await _stagePickedAttachment(
       task: task,
@@ -260,7 +259,7 @@ class _DetailViewScreenState extends ConsumerState<DetailViewScreen> {
 
     final staged = stageResult.getOrThrow();
     ref
-        .read(detailViewPresenterProvider)
+        .read(todoProvider.notifier)
         .addAttachment(
           task.id,
           TaskAttachment(
@@ -279,7 +278,7 @@ class _DetailViewScreenState extends ConsumerState<DetailViewScreen> {
   Future<void> _tapAttachment(TaskItem task, TaskAttachment attachment) async {
     final l10n = AppLocalizations.of(context);
     final service = ref.read(attachmentServiceProvider);
-    final notifier = ref.read(detailViewPresenterProvider);
+    final notifier = ref.read(todoProvider.notifier);
 
     if (attachment.isLinkOnly) {
       final res = await service.openAttachment(attachment);
@@ -356,15 +355,14 @@ class _DetailViewScreenState extends ConsumerState<DetailViewScreen> {
       ),
     );
     if (confirmed != true || !mounted) return;
-    ref
-        .read(detailViewPresenterProvider)
-        .deleteAttachment(task.id, attachment.id);
+    ref.read(todoProvider.notifier).deleteAttachment(task.id, attachment.id);
   }
 
   Future<void> _confirmDelete(TaskItem task) async {
     final l10n = AppLocalizations.of(context);
-    final notifier = ref.read(detailViewPresenterProvider);
-    final confirmRequired = ref.read(todoProvider).confirmBeforeDeleting;
+    final confirmRequired = ref
+        .read(todoSettingsProvider)
+        .confirmBeforeDeleting;
 
     if (confirmRequired) {
       final confirmed = await showDialog<bool>(
@@ -384,44 +382,40 @@ class _DetailViewScreenState extends ConsumerState<DetailViewScreen> {
           ],
         ),
       );
-      if (confirmed != true) return;
+      if (confirmed != true || !mounted) return;
     }
 
-    notifier.deleteTask(task.id);
+    ref.read(todoProvider.notifier).deleteTask(task.id);
   }
 
   @override
   Widget build(BuildContext context) {
-    ref.listen<bool>(
-      todoProvider.select(
-        (state) => state.tasks.any((task) => task.id == widget.taskId),
+    ref.listen<bool>(taskByIdProvider(widget.taskId).select((t) => t != null), (
+      _,
+      exists,
+    ) {
+      if (exists) return;
+      if (ref.read(remoteDeletionProvider).wasTaskRemoved(widget.taskId)) {
+        showAppToast(context, AppLocalizations.of(context).taskNoLongerExists);
+      }
+      _close();
+    });
+    final task = ref.watch(taskByIdProvider(widget.taskId));
+    if (task == null) {
+      return const SizedBox.shrink();
+    }
+    final originList = ref.watch(listByIdProvider(task.listId));
+    final viewSettings = ref.watch(
+      todoSettingsProvider.select(
+        (s) => (useDynamicColor: s.useDynamicColor, startOfWeek: s.startOfWeek),
       ),
-      (_, exists) {
-        if (exists) return;
-        if (ref
-            .read(remoteDeletionProvider.notifier)
-            .wasTaskRemoved(widget.taskId)) {
-          showAppToast(
-            context,
-            AppLocalizations.of(context).taskNoLongerExists,
-          );
-        }
-        _close();
-      },
     );
-    final state = ref.watch(todoProvider);
-    final notifier = ref.read(detailViewPresenterProvider);
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    final task = state.tasks.firstWhereOrNull((t) => t.id == widget.taskId);
-    if (task == null) {
-      return const SizedBox.shrink();
-    }
-
     final useDynamicColors =
-        state.useDynamicColor &&
+        viewSettings.useDynamicColor &&
         theme.scaffoldBackgroundColor != TodoColors.primaryBackgroundLight &&
         theme.scaffoldBackgroundColor != TodoColors.primaryBackgroundDark;
     final primaryBg = useDynamicColors
@@ -437,7 +431,6 @@ class _DetailViewScreenState extends ConsumerState<DetailViewScreen> {
         ? TodoColors.secondaryTextDark
         : TodoColors.secondaryTextLight;
 
-    final originList = state.lists.firstWhereOrNull((l) => l.id == task.listId);
     final listAccent = originList == null
         ? (isDark ? TodoColors.attentionDark : TodoColors.attentionLight)
         : TodoColors.listAccentFor(originList, brightness: theme.brightness);
@@ -471,12 +464,16 @@ class _DetailViewScreenState extends ConsumerState<DetailViewScreen> {
                     if (!task.isCompleted) {
                       ref.read(completionSoundServiceProvider).playIfEnabled();
                     }
-                    notifier.toggleTaskCompleted(task.id);
+                    ref
+                        .read(todoProvider.notifier)
+                        .toggleTaskCompleted(task.id);
                   },
-                  onToggleImportant: () =>
-                      notifier.toggleTaskImportant(task.id),
-                  onTitleSubmitted: (val) =>
-                      notifier.updateTaskTitle(task.id, val),
+                  onToggleImportant: () => ref
+                      .read(todoProvider.notifier)
+                      .toggleTaskImportant(task.id),
+                  onTitleSubmitted: (val) => ref
+                      .read(todoProvider.notifier)
+                      .updateTaskTitle(task.id, val),
                   onClose: widget.onClose,
                 ),
               ),
@@ -494,16 +491,22 @@ class _DetailViewScreenState extends ConsumerState<DetailViewScreen> {
                             task: task,
                             backgroundColor: primaryBg,
                             accentColor: listAccent,
-                            onToggleStepCompleted: (stepId) =>
-                                notifier.toggleStepCompleted(task.id, stepId),
-                            onRenameStep: (stepId, val) =>
-                                notifier.renameStep(task.id, stepId, val),
-                            onPromoteStepToTask: (stepId) =>
-                                notifier.promoteStepToTask(task.id, stepId),
+                            onToggleStepCompleted: (stepId) => ref
+                                .read(todoProvider.notifier)
+                                .toggleStepCompleted(task.id, stepId),
+                            onRenameStep: (stepId, val) => ref
+                                .read(todoProvider.notifier)
+                                .renameStep(task.id, stepId, val),
+                            onPromoteStepToTask: (stepId) => ref
+                                .read(todoProvider.notifier)
+                                .promoteStepToTask(task.id, stepId),
                             onDeleteStep: (stepId) =>
                                 _confirmDeleteStep(task, stepId),
-                            onAddStep: (val) => notifier.addStep(task.id, val),
-                            onReorderSteps: (oldIndex, newIndex) => notifier
+                            onAddStep: (val) => ref
+                                .read(todoProvider.notifier)
+                                .addStep(task.id, val),
+                            onReorderSteps: (oldIndex, newIndex) => ref
+                                .read(todoProvider.notifier)
                                 .reorderSteps(task.id, oldIndex, newIndex),
                           ),
                           Container(
@@ -518,8 +521,9 @@ class _DetailViewScreenState extends ConsumerState<DetailViewScreen> {
                                   task: task,
                                   cardColor: cardBg,
                                   accentColor: listAccent,
-                                  onToggleMyDay: () =>
-                                      notifier.toggleTaskMyDay(task.id),
+                                  onToggleMyDay: () => ref
+                                      .read(todoProvider.notifier)
+                                      .toggleTaskMyDay(task.id),
                                 ),
                                 TaskSchedulingCardView(
                                   task: task,
@@ -530,17 +534,24 @@ class _DetailViewScreenState extends ConsumerState<DetailViewScreen> {
                                     task.recurrence,
                                     task.rawRecurrence,
                                   ),
-                                  onPickReminder: () =>
-                                      _pickReminder(task, state.startOfWeek),
-                                  onClearReminder: () =>
-                                      notifier.setTaskReminder(task.id, null),
-                                  onPickDueDate: () =>
-                                      _pickDueDate(task, state.startOfWeek),
-                                  onClearDueDate: () =>
-                                      notifier.setTaskDueDate(task.id, null),
+                                  onPickReminder: () => _pickReminder(
+                                    task,
+                                    viewSettings.startOfWeek,
+                                  ),
+                                  onClearReminder: () => ref
+                                      .read(todoProvider.notifier)
+                                      .setTaskReminder(task.id, null),
+                                  onPickDueDate: () => _pickDueDate(
+                                    task,
+                                    viewSettings.startOfWeek,
+                                  ),
+                                  onClearDueDate: () => ref
+                                      .read(todoProvider.notifier)
+                                      .setTaskDueDate(task.id, null),
                                   onPickRecurrence: () => _pickRecurrence(task),
-                                  onClearRecurrence: () =>
-                                      notifier.setTaskRecurrence(
+                                  onClearRecurrence: () => ref
+                                      .read(todoProvider.notifier)
+                                      .setTaskRecurrence(
                                         task.id,
                                         RecurrenceType.none,
                                       ),
@@ -558,11 +569,13 @@ class _DetailViewScreenState extends ConsumerState<DetailViewScreen> {
                                 NoteCardView(
                                   task: task,
                                   cardColor: cardBg,
-                                  onNoteChanged: (val) =>
-                                      notifier.updateTaskNote(task.id, val),
+                                  onNoteChanged: (val) => ref
+                                      .read(todoProvider.notifier)
+                                      .updateTaskNote(task.id, val),
                                   onRichNoteChanged:
-                                      (plainText, html, contentType) =>
-                                          notifier.updateTaskNote(
+                                      (plainText, html, contentType) => ref
+                                          .read(todoProvider.notifier)
+                                          .updateTaskNote(
                                             task.id,
                                             plainText,
                                             noteHtml: html,

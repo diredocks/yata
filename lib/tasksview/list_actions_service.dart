@@ -2,11 +2,13 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:printing/printing.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../core/logging/app_logger.dart';
+
+part 'list_actions_service.g.dart';
 
 final _log = appLogFor('ListActionsService');
 
@@ -24,19 +26,16 @@ class ListActionsService {
 
   static const MethodChannel _channel = MethodChannel(kShortcutChannelName);
 
-  static bool get _isFlutterTest =>
-      Platform.environment.containsKey('FLUTTER_TEST');
-
-  static bool get _isAndroid =>
-      !kIsWeb && !_isFlutterTest && Platform.isAndroid;
+  static bool get _isAndroid => !kIsWeb && Platform.isAndroid;
 
   Future<bool> isPrintSupported() async {
-    if (_isFlutterTest) return false;
     try {
       final info = await Printing.info();
       // `printing`'s Android plugin omits `canConvertHtml` from `printingInfo()`,
       // leaving `info.canConvertHtml == false` even though `convertHtml` works.
       return info.canPrint;
+    } on MissingPluginException {
+      return false;
     } on Object catch (e) {
       _log.warning('isPrintSupported failed: $e');
       return false;
@@ -97,12 +96,14 @@ class ListActionsService {
     required String subject,
     required String text,
   }) async {
-    if (_isFlutterTest || text.isEmpty) return false;
+    if (text.isEmpty) return false;
     try {
       await SharePlus.instance.share(
         ShareParams(text: text, subject: subject.isEmpty ? null : subject),
       );
       return true;
+    } on MissingPluginException {
+      return false;
     } on Object catch (e) {
       _log.warning('shareText failed: $e');
       return false;
@@ -113,7 +114,6 @@ class ListActionsService {
     required String jobName,
     required String html,
   }) async {
-    if (_isFlutterTest) return false;
     try {
       final info = await Printing.info();
       if (!info.canPrint) return false;
@@ -126,6 +126,8 @@ class ListActionsService {
             Printing.convertHtml(format: format, html: html),
       );
       return true;
+    } on MissingPluginException {
+      return false;
     } on Object catch (e) {
       _log.warning('printHtml failed: $e');
       return false;
@@ -133,23 +135,20 @@ class ListActionsService {
   }
 }
 
-final listActionsServiceProvider = Provider<ListActionsService>(
-  (_) => const ListActionsService(),
-);
+@Riverpod(keepAlive: true)
+ListActionsService listActionsService(Ref ref) => const ListActionsService();
 
-final listPrintSupportedProvider = FutureProvider<bool>(
-  (ref) => ref.watch(listActionsServiceProvider).isPrintSupported(),
-);
+@Riverpod(keepAlive: true)
+Future<bool> listPrintSupported(Ref ref) =>
+    ref.watch(listActionsServiceProvider).isPrintSupported();
 
-final shortcutSupportedProvider = FutureProvider<bool>(
-  (ref) => ref.watch(listActionsServiceProvider).isShortcutSupported(),
-);
+@Riverpod(keepAlive: true)
+Future<bool> shortcutSupported(Ref ref) =>
+    ref.watch(listActionsServiceProvider).isShortcutSupported();
 
-final shortcutPinnedProvider = FutureProvider.family<bool, String>((
-  ref,
-  shortcutId,
-) async {
+@riverpod
+Future<bool> shortcutPinned(Ref ref, String shortcutId) async {
   final supported = await ref.watch(shortcutSupportedProvider.future);
   if (!supported) return false;
   return ref.watch(listActionsServiceProvider).isShortcutPinned(shortcutId);
-});
+}

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:open_file/open_file.dart';
 import 'package:result_dart/result_dart.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/error/app_error.dart';
@@ -11,28 +12,49 @@ import '../../core/logging/app_logger.dart';
 import '../../core/result/app_result.dart';
 import '../../data/account/account_provider.dart';
 import '../../data/attachments/attachment_storage.dart';
-import '../../models/task_item.dart';
 import '../../models/account.dart';
+import '../../models/task_item.dart';
+import '../../sync/microsoft/microsoft_todo_api.dart';
+
+part 'attachment_service.g.dart';
 
 final _log = appLogFor('Attachments');
 
-final attachmentServiceProvider = Provider<AttachmentService>((ref) {
-  return AttachmentService(ref);
-});
+@Riverpod(keepAlive: true)
+AttachmentService attachmentService(Ref ref) {
+  final storage = ref.watch(attachmentStorageProvider);
+  final account = ref.watch(
+    accountProvider.select(
+      (s) => (
+        id: s.activeAccountId ?? 'default',
+        isMicrosoft: s.activeAccount is MicrosoftAccount,
+      ),
+    ),
+  );
+  final todoApi = ref.watch(microsoftTodoApiProvider);
+  return AttachmentService(
+    storage: storage,
+    accountId: account.id,
+    isMicrosoftAccount: account.isMicrosoft,
+    todoApi: todoApi,
+  );
+}
 
 class AttachmentService {
-  AttachmentService(
-    Ref ref, {
-    AttachmentStorage? storage,
+  AttachmentService({
+    required this._storage,
+    required this._accountId,
+    required this._isMicrosoftAccount,
+    this._todoApi,
     Future<OpenResult> Function(String filePath, {String? type})? openFileFn,
     Future<bool> Function(Uri uri)? launchUrlFn,
-  }) : _ref = ref,
-       _storage = storage ?? ref.read(attachmentStorageProvider),
-       _openFileFn = openFileFn ?? _defaultOpenFile,
+  }) : _openFileFn = openFileFn ?? _defaultOpenFile,
        _launchUrlFn = launchUrlFn ?? _defaultLaunchUrl;
 
-  final Ref _ref;
   final AttachmentStorage _storage;
+  final String _accountId;
+  final bool _isMicrosoftAccount;
+  final MicrosoftTodoApi? _todoApi;
   final Future<OpenResult> Function(String filePath, {String? type})
   _openFileFn;
   final Future<bool> Function(Uri uri) _launchUrlFn;
@@ -44,9 +66,6 @@ class AttachmentService {
   static Future<bool> _defaultLaunchUrl(Uri uri) {
     return launchUrl(uri, mode: LaunchMode.externalApplication);
   }
-
-  String get _accountId =>
-      _ref.read(accountProvider).activeAccountId ?? 'default';
 
   /// Copies [sourcePath] into app-private per-account attachment storage and
   /// returns the stored path and byte size.
@@ -87,17 +106,14 @@ class AttachmentService {
         AppError.unknown(message: 'Attachment has no download URL'),
       );
     }
-    final activeAccount = _ref.read(accountProvider).activeAccount;
-    if (activeAccount is! MicrosoftAccount) {
+    if (!_isMicrosoftAccount || _todoApi == null) {
       return const Failure(
         AppError.auth(
           message: 'No active Microsoft account for attachment download',
         ),
       );
     }
-    final bytesResult = await _ref
-        .read(microsoftTodoApiProvider)
-        .downloadAttachment(webLink);
+    final bytesResult = await _todoApi.downloadAttachment(webLink);
     if (bytesResult.isError()) {
       return Failure(bytesResult.exceptionOrNull()!);
     }

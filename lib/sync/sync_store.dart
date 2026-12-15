@@ -2,6 +2,7 @@ import '../data/sync/sync_outbox.dart';
 import '../data/db/todo_repository.dart';
 import '../data/lists/todo_settings_store.dart';
 import '../data/lists/todo_settings_sync.dart';
+import '../data/state/todo_settings_state.dart';
 import '../data/state/todo_state.dart';
 import '../data/ordering/list_ordering.dart';
 import '../models/task_item.dart';
@@ -34,24 +35,14 @@ class SyncStore {
     return (lists: changed ? cleaned : lists, changed: changed);
   }
 
-  static ({String selectedListId, String? selectedTaskId}) _sanitizeSelection({
+  static String _sanitizeSelectedListId({
     required TodoState state,
     required List<TodoList> lists,
-    required List<TaskItem> tasks,
     bool checkList = true,
-    bool checkTask = true,
   }) {
-    final selectedListId =
-        !checkList || lists.any((l) => l.id == state.selectedListId)
+    return !checkList || lists.any((l) => l.id == state.selectedListId)
         ? state.selectedListId
         : 'my_day';
-    final selectedTaskId = !checkTask
-        ? state.selectedTaskId
-        : (state.selectedTaskId != null &&
-                  tasks.any((t) => t.id == state.selectedTaskId)
-              ? state.selectedTaskId
-              : null);
-    return (selectedListId: selectedListId, selectedTaskId: selectedTaskId);
   }
 
   bool _pruneOutbox({
@@ -195,10 +186,9 @@ class SyncStore {
       isHeadless: false,
     );
 
-    final selection = _sanitizeSelection(
+    final selectedListId = _sanitizeSelectedListId(
       state: currentState,
       lists: applied.nextLists,
-      tasks: applied.nextTasks,
     );
 
     final persisted = repository
@@ -216,8 +206,7 @@ class SyncStore {
         groups: applied.nextGroups,
         lists: applied.nextLists,
         tasks: applied.nextTasks,
-        selectedListId: selection.selectedListId,
-        selectedTaskId: selection.selectedTaskId,
+        selectedListId: selectedListId,
       ),
       persisted: persisted,
     );
@@ -246,10 +235,17 @@ class SyncStore {
     await repository.flushPendingWrites();
   }
 
-  /// Applies reconciled remote state/settings to [currentState] synchronously
-  /// and returns futures covering changed entity/preference persistence.
-  ({TodoState nextState, Future<void> persisted}) applyRemoteState({
+  /// Applies reconciled remote state/settings to [currentState] and
+  /// [currentSettings] synchronously and returns futures covering changed
+  /// entity/preference persistence.
+  ({
+    TodoState nextState,
+    TodoSettingsState nextSettings,
+    Future<void> persisted,
+  })
+  applyRemoteState({
     required TodoState currentState,
+    TodoSettingsState currentSettings = const TodoSettingsState(),
     List<ListGroup>? groups,
     List<TodoList>? lists,
     List<TaskItem>? tasks,
@@ -269,19 +265,19 @@ class SyncStore {
     final danglingGroupCleared = cleanedLists.changed;
 
     final pendingSettings = outbox.pendingLocalIds(SyncEntityType.setting);
-    var nextState = currentState;
+    var nextSettings = currentSettings;
     final settingsPersistFutures = <Future<void>>[];
     var listsModifiedBySettings = false;
     var updatedShowCompletedSmartListIds = const <String>{};
     if (remoteSettings != null && remoteSettings.isNotEmpty) {
       final applied = applyRemoteSettingsWire(
         settings: settings,
-        current: currentState,
+        currentSettings: currentSettings,
         remoteSettings: remoteSettings,
         lists: reconciledLists,
         dirtySettings: pendingSettings,
       );
-      nextState = applied.state;
+      nextSettings = applied.settings;
       listsModifiedBySettings = !identical(applied.lists, reconciledLists);
       reconciledLists = applied.lists;
       settingsPersistFutures.addAll(applied.persistFutures);
@@ -296,16 +292,16 @@ class SyncStore {
     final expandedOutcome =
         (lists != null || updatedShowCompletedSmartListIds.isNotEmpty)
         ? recomputeCompletedExpandedByList(
-            currentExpanded: nextState.completedExpandedByList,
+            currentExpanded: currentState.completedExpandedByList,
             lists: sortedLists,
             dirtyListIds: outbox.pendingLocalIds(SyncEntityType.list),
             updatedShowCompletedSmartListIds: updatedShowCompletedSmartListIds,
             includeSyncableFolders: lists != null,
           )
-        : (expanded: nextState.completedExpandedByList, changed: false);
+        : (expanded: currentState.completedExpandedByList, changed: false);
 
     final validListIds = {for (final l in sortedLists) l.id};
-    var reconciledTasks = tasks ?? nextState.tasks;
+    var reconciledTasks = tasks ?? currentState.tasks;
     if (tasks != null) {
       reconciledTasks = reconciledTasks
           .where((t) => validListIds.contains(t.listId))
@@ -316,17 +312,15 @@ class SyncStore {
         ? syncTasksMyDayFlags(
             reconciledTasks,
             now: DateTime.now(),
-            showDueTodayInMyDay: nextState.showDueTodayInMyDay,
+            showDueTodayInMyDay: nextSettings.showDueTodayInMyDay,
           )
         : (tasks: reconciledTasks, changed: false);
     final syncedTasks = myDayResult.tasks;
 
-    final selection = _sanitizeSelection(
-      state: nextState,
+    final selectedListId = _sanitizeSelectedListId(
+      state: currentState,
       lists: sortedLists,
-      tasks: syncedTasks,
       checkList: lists != null,
-      checkTask: tasks != null || lists != null,
     );
 
     final outboxPruned = (groups != null || lists != null || tasks != null)
@@ -356,14 +350,14 @@ class SyncStore {
     ];
 
     return (
-      nextState: nextState.copyWith(
+      nextState: currentState.copyWith(
         groups: sortedGroups,
         lists: sortedLists,
         tasks: syncedTasks,
-        selectedListId: selection.selectedListId,
-        selectedTaskId: selection.selectedTaskId,
+        selectedListId: selectedListId,
         completedExpandedByList: expandedOutcome.expanded,
       ),
+      nextSettings: nextSettings,
       persisted: persistFutures.isEmpty
           ? Future<void>.value()
           : Future.wait(persistFutures).then((_) {}),

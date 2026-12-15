@@ -15,16 +15,14 @@ import 'package:yata/data/sync/todo_sync_reconciler.dart';
 import 'package:yata/data/attachments/attachment_storage.dart';
 import 'package:yata/detailview/attachments/attachment_service.dart';
 import 'package:yata/detailview/attachments/attachments_card_view.dart';
-import 'package:yata/detailview/detail_view_presenter.dart';
 import 'package:yata/l10n/app_localizations.dart';
+import 'package:yata/models/account.dart';
 import 'package:yata/models/task_item.dart';
 import 'package:yata/models/todo_list.dart';
 import 'package:yata/sync/microsoft/microsoft_todo_models.dart';
 import 'package:yata/sync/microsoft/substrate_push_engine.dart';
 import 'package:yata/sync/microsoft/substrate_sync_mappers.dart';
 import 'package:yata/ui/widgets/task_list_tile.dart';
-import 'package:yata/tasksview/task_batch_actions.dart';
-import 'package:yata/tasksview/tasks_view_presenter.dart';
 
 import '../helpers/microsoft_sync_fakes.dart';
 
@@ -109,15 +107,20 @@ void main() {
 
         // Build service directly with test overrides.
         late AttachmentService service;
-        final overrideContainer = ProviderContainer(
+        final overrideContainer = ProviderContainer.test(
           overrides: [
             sharedPreferencesProvider.overrideWithValue(prefs),
             attachmentStorageProvider.overrideWithValue(
               AttachmentStorage(storageRootProvider: () async => tempDir),
             ),
             attachmentServiceProvider.overrideWith((ref) {
+              final account = ref.watch(
+                accountProvider.select((s) => s.activeAccount),
+              );
               service = AttachmentService(
-                ref,
+                storage: ref.watch(attachmentStorageProvider),
+                accountId: account?.id ?? 'default',
+                isMicrosoftAccount: account is MicrosoftAccount,
                 openFileFn: (path, {type}) async {
                   openedPath = path;
                   openedType = type;
@@ -128,7 +131,6 @@ void main() {
             }),
           ],
         );
-        addTearDown(overrideContainer.dispose);
         final account = await overrideContainer
             .read(accountProvider.notifier)
             .signInLocal(
@@ -396,7 +398,7 @@ void main() {
       final db = TodoDatabase();
       addTearDown(db.close);
 
-      final container = ProviderContainer(
+      final container = ProviderContainer.test(
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
           todoDatabaseProvider.overrideWithValue(db),
@@ -405,10 +407,8 @@ void main() {
           ),
         ],
       );
-      addTearDown(container.dispose);
 
       final accountNotifier = container.read(accountProvider.notifier);
-      final attService = container.read(attachmentServiceProvider);
       final srcFile = File(p.join(tempDir.path, 'sample.txt'));
       await srcFile.writeAsString('payload');
 
@@ -417,38 +417,41 @@ void main() {
         fallbackName: 'Account B',
         fallbackEmail: 'b@local',
       );
-      final stagedB1 = await attService.stageLocalFile(
-        attachmentId: 'att-b1',
-        sourcePath: srcFile.path,
-        fileName: 'b1.txt',
-      );
+      final stagedB1 = await container
+          .read(attachmentServiceProvider)
+          .stageLocalFile(
+            attachmentId: 'att-b1',
+            sourcePath: srcFile.path,
+            fileName: 'b1.txt',
+          );
 
       final acctA = await accountNotifier.signInLocal(
         'Account A',
         fallbackName: 'Account A',
         fallbackEmail: 'a@local',
       );
-      final stagedA1 = await attService.stageLocalFile(
+      final attServiceA = container.read(attachmentServiceProvider);
+      final stagedA1 = await attServiceA.stageLocalFile(
         attachmentId: 'att-a1',
         sourcePath: srcFile.path,
         fileName: 'a1.txt',
       );
-      final stagedA2 = await attService.stageLocalFile(
+      final stagedA2 = await attServiceA.stageLocalFile(
         attachmentId: 'att-a2',
         sourcePath: srcFile.path,
         fileName: 'a2.txt',
       );
-      final stagedA3 = await attService.stageLocalFile(
+      final stagedA3 = await attServiceA.stageLocalFile(
         attachmentId: 'att-a3',
         sourcePath: srcFile.path,
         fileName: 'a3.txt',
       );
-      final stagedA4 = await attService.stageLocalFile(
+      final stagedA4 = await attServiceA.stageLocalFile(
         attachmentId: 'att-a4',
         sourcePath: srcFile.path,
         fileName: 'a4.txt',
       );
-      final stagedA5 = await attService.stageLocalFile(
+      final stagedA5 = await attServiceA.stageLocalFile(
         attachmentId: 'att-a5',
         sourcePath: srcFile.path,
         fileName: 'a5.txt',
@@ -537,6 +540,7 @@ void main() {
       );
 
       final todoNotifier = container.read(todoProvider.notifier);
+      final todoRepo = container.read(todoRepositoryProvider);
       todoNotifier.mutateEntities(
         groups: const [],
         lists: [list1, list2],
@@ -545,26 +549,22 @@ void main() {
         touchedTaskIds: const {'t-1', 't-2', 't-2-copy', 't-3', 't-4'},
         selectedListId: 'l-1',
       );
-      await todoNotifier.repository.saveTasks(
-        container.read(todoProvider).tasks,
-      );
+      await todoRepo.saveTasks(container.read(todoProvider).tasks);
 
       // 1. batchDeleteTasks deletes unreferenced t-1 file, keeps shared t-2 file.
-      container.read(taskBatchActionsProvider).batchDeleteTasks({'t-1', 't-2'});
-      await todoNotifier.repository.flushPendingWrites();
+      todoNotifier.batchDeleteTasks({'t-1', 't-2'});
+      await todoRepo.flushPendingWrites();
       expect(await File(stagedA1.localPath).exists(), isFalse);
       expect(await File(stagedA2.localPath).exists(), isTrue);
 
       // 2. deleteList removes t-3's attachment file.
-      container.read(tasksViewPresenterProvider).deleteList('l-2');
-      await todoNotifier.repository.flushPendingWrites();
+      todoNotifier.deleteList('l-2');
+      await todoRepo.flushPendingWrites();
       expect(await File(stagedA3.localPath).exists(), isFalse);
 
       // 3. deleteAttachment removes single unreferenced attachment file.
-      container
-          .read(detailViewPresenterProvider)
-          .deleteAttachment('t-4', 'att-a4');
-      await todoNotifier.repository.flushPendingWrites();
+      todoNotifier.deleteAttachment('t-4', 'att-a4');
+      await todoRepo.flushPendingWrites();
       expect(await File(stagedA4.localPath).exists(), isFalse);
       expect(await File(stagedA5.localPath).exists(), isTrue);
 
@@ -575,14 +575,14 @@ void main() {
           task4.copyWith(attachments: const []),
         ],
       );
-      await todoNotifier.repository.flushPendingWrites();
+      await todoRepo.flushPendingWrites();
       expect(await File(stagedA5.localPath).exists(), isFalse);
       expect(await File(stagedA2.localPath).exists(), isTrue);
 
       await todoNotifier.applyRemoteState(
         tasks: [task4.copyWith(attachments: const [])],
       );
-      await todoNotifier.repository.flushPendingWrites();
+      await todoRepo.flushPendingWrites();
       expect(await File(stagedA2.localPath).exists(), isFalse);
 
       // 5. signOut deletes acctA's entire attachment directory without touching acctB.

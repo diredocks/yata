@@ -6,18 +6,21 @@ import 'dart:ui' show Locale, PlatformDispatcher;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../core/logging/app_logger.dart';
 import '../core/platform/method_channel_events.dart';
 import '../core/result/app_result.dart';
+import '../data/state/todo_settings_state.dart';
 import '../data/state/todo_state.dart';
 import 'home_widget_models.dart';
 
 export 'home_widget_event_processor.dart';
 export 'home_widget_models.dart';
+
+part 'home_widget_service.g.dart';
 
 final _log = appLogFor('HomeWidgetTransport');
 
@@ -55,7 +58,6 @@ class FlutterHomeWidgetTransport implements HomeWidgetTransport {
 
   static bool get isSupportedPlatform {
     if (kIsWeb) return false;
-    if (Platform.environment.containsKey('FLUTTER_TEST')) return false;
     return Platform.isAndroid;
   }
 
@@ -109,9 +111,10 @@ class FlutterHomeWidgetTransport implements HomeWidgetTransport {
       isSupportedPlatform ? _syncRequests : const Stream<String>.empty();
 }
 
-final homeWidgetServiceProvider = Provider<HomeWidgetService>((ref) {
+@Riverpod(keepAlive: true)
+HomeWidgetService homeWidgetService(Ref ref) {
   return HomeWidgetService(const FlutterHomeWidgetTransport());
-});
+}
 
 class _PendingCommit {
   _PendingCommit({
@@ -182,6 +185,7 @@ class HomeWidgetService {
 
   Future<void> syncWithState(
     TodoState state, {
+    TodoSettingsState settings = const TodoSettingsState(),
     String? accountId,
     String accountName = '',
     required HomeWidgetStrings strings,
@@ -193,6 +197,7 @@ class HomeWidgetService {
   }) {
     final canonicalPayload = buildCanonicalPayload(
       state,
+      settings: settings,
       accountId: accountId,
       accountName: accountName,
       strings: strings,

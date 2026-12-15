@@ -8,8 +8,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yata/data/state/todo_provider.dart';
+import 'package:yata/data/state/todo_settings_provider.dart';
 import 'package:yata/l10n/app_localizations.dart';
-import 'package:yata/tasksview/tasks_view_presenter.dart';
 import 'package:yata/data/lists/custom_background_service.dart';
 import 'package:yata/ui/widgets/theme_picker_sheet.dart';
 import 'package:yata/data/preferences.dart';
@@ -75,7 +75,7 @@ void main() {
                       pickImage: pickImage,
                       onSelectTheme: (color, photo, customPath) {
                         ref
-                            .read(tasksViewPresenterProvider)
+                            .read(todoProvider.notifier)
                             .changeListTheme(
                               currentList.id,
                               color,
@@ -118,13 +118,16 @@ void main() {
         () => Future<void>.delayed(const Duration(milliseconds: 10)),
       );
       await tester.pump();
-      if (container.read(todoProvider).customBackgrounds.isNotEmpty) break;
+      if (container.read(todoSettingsProvider).customBackgrounds.isNotEmpty) {
+        break;
+      }
     }
     await tester.pump(const Duration(milliseconds: 300));
 
     final stateAfterAdd = container.read(todoProvider);
-    expect(stateAfterAdd.customBackgrounds, hasLength(1));
-    final added = stateAfterAdd.customBackgrounds.first;
+    final settingsAfterAdd = container.read(todoSettingsProvider);
+    expect(settingsAfterAdd.customBackgrounds, hasLength(1));
+    final added = settingsAfterAdd.customBackgrounds.first;
     expect(File(added.filePath).existsSync(), isTrue);
     expect(stateAfterAdd.lists.first.customBackgroundPath, added.filePath);
 
@@ -144,7 +147,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     final stateAfterDelete = container.read(todoProvider);
-    expect(stateAfterDelete.customBackgrounds, isEmpty);
+    final settingsAfterDelete = container.read(todoSettingsProvider);
+    expect(settingsAfterDelete.customBackgrounds, isEmpty);
     expect(stateAfterDelete.lists.first.customBackgroundPath, isNull);
     expect(File(added.filePath).existsSync(), isFalse);
   });
@@ -181,7 +185,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     final state = container.read(todoProvider);
-    expect(state.customBackgrounds, isEmpty);
+    expect(container.read(todoSettingsProvider).customBackgrounds, isEmpty);
     expect(state.lists.first.customBackgroundPath, isNull);
   });
 }
