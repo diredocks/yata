@@ -26,6 +26,6 @@ See [release.md](release.md).
 
 ## Storage
 
-- **Drift (SQLite)**: Lists, groups, tasks/steps, and sync dirty/deletion queues.
-- **SharedPreferences**: Accounts, app/UI settings, active/last list ID, and sync delta links.
+- **Drift (SQLite)**: Lists, groups, tasks/steps/attachments, sync outbox, delta links, and cached endpoint.
+- **SharedPreferences**: Accounts, app/UI settings, selected/last list ID, and reminder permission flags.
 - **FlutterSecureStorage**: Microsoft OAuth tokens.

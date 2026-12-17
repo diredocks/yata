@@ -60,40 +60,6 @@ class SyncOutboxOp {
       baseNote: baseNote ?? this.baseNote,
     );
   }
-
-  Map<String, dynamic> toJson() => <String, dynamic>{
-    'seq': seq,
-    'entityType': entityType.name,
-    'kind': kind.name,
-    'localId': localId,
-    if (remoteId != null) 'remoteId': remoteId,
-    if (parentLocalId != null) 'parentLocalId': parentLocalId,
-    if (parentRemoteId != null) 'parentRemoteId': parentRemoteId,
-    if (fields.isNotEmpty) 'fields': fields.toList(),
-    if (stepIds.isNotEmpty) 'stepIds': stepIds.toList(),
-    if (baseNote != null) 'baseNote': baseNote,
-  };
-
-  factory SyncOutboxOp.fromJson(Map<String, dynamic> json) {
-    return SyncOutboxOp(
-      seq: (json['seq'] as num?)?.toInt() ?? 0,
-      entityType: SyncEntityType.values.byName(json['entityType'] as String),
-      kind: SyncOpKind.values.byName(json['kind'] as String),
-      localId: json['localId'] as String,
-      remoteId: json['remoteId'] as String?,
-      parentLocalId: json['parentLocalId'] as String?,
-      parentRemoteId: json['parentRemoteId'] as String?,
-      fields: {
-        for (final f in (json['fields'] as List<dynamic>? ?? const []))
-          f as String,
-      },
-      stepIds: {
-        for (final s in (json['stepIds'] as List<dynamic>? ?? const []))
-          s as String,
-      },
-      baseNote: json['baseNote'] as String?,
-    );
-  }
 }
 
 /// Row-level diff describing pending persistence work for [SyncOutboxQueue].

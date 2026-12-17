@@ -1,9 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
-import 'package:yata/shared/models/utc_date_time_json.dart';
-
 part 'todo_list.freezed.dart';
-part 'todo_list.g.dart';
 
 enum SmartListType { myDay, important, planned, all, completed, tasks }
 
@@ -96,36 +93,19 @@ abstract class TodoList with _$TodoList {
   const factory TodoList({
     required String id,
     required String title,
-    @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
     SmartListType? smartType,
     String? groupId,
     String? emoji,
-    @Default(ListThemeColor.blue)
-    @JsonKey(unknownEnumValue: ListThemeColor.blue)
-    ListThemeColor themeColor,
-    @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
+    @Default(ListThemeColor.blue) ListThemeColor themeColor,
     ListThemePhoto? themePhoto,
     String? customBackgroundPath,
-    @Default(TaskSortOption.defaultOrder)
-    @JsonKey(unknownEnumValue: TaskSortOption.defaultOrder)
-    TaskSortOption sortOption,
+    @Default(TaskSortOption.defaultOrder) TaskSortOption sortOption,
     @Default(true) bool sortAscending,
     @Default(true) bool showCompleted,
     String? remoteId,
-    @JsonKey(
-      fromJson: nullableUtcDateTimeFromJson,
-      toJson: nullableUtcDateTimeToJson,
-    )
     DateTime? orderDateTime,
-    @JsonKey(
-      fromJson: nullableUtcDateTimeFromJson,
-      toJson: nullableUtcDateTimeToJson,
-    )
     DateTime? updatedAt,
   }) = _TodoList;
-
-  factory TodoList.fromJson(Map<String, dynamic> json) =>
-      _$TodoListFromJson(json);
 
   bool get isSmartList => smartType != null;
 
@@ -139,18 +119,7 @@ abstract class ListGroup with _$ListGroup {
     required String title,
     @Default(true) bool isExpanded,
     String? remoteId,
-    @JsonKey(
-      fromJson: nullableUtcDateTimeFromJson,
-      toJson: nullableUtcDateTimeToJson,
-    )
     DateTime? orderDateTime,
-    @JsonKey(
-      fromJson: nullableUtcDateTimeFromJson,
-      toJson: nullableUtcDateTimeToJson,
-    )
     DateTime? updatedAt,
   }) = _ListGroup;
-
-  factory ListGroup.fromJson(Map<String, dynamic> json) =>
-      _$ListGroupFromJson(json);
 }

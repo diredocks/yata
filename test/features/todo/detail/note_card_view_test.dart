@@ -423,88 +423,8 @@ void main() {
   });
 
   group('UTC storage and local display alignment', () {
-    test('TaskItem, TodoList, ListGroup, and Account serialize instants as UTC and normalize legacy local ISO strings', () {
+    test('Account serializes instants as UTC and normalizes legacy local ISO strings', () {
       final localInstant = DateTime(2026, 11, 24, 15, 30, 45);
-      final localDueDate = DateTime(2026, 11, 24);
-      final task = TaskItem(
-        id: 't_ser',
-        listId: 'tasks',
-        title: 'Serialize instants',
-        createdAt: localInstant,
-        dueDate: localDueDate,
-        myDayDate: localDueDate,
-        postponedDay: localDueDate,
-        reminderAt: localInstant,
-        note: 'Some note',
-        noteUpdatedAt: localInstant,
-        completedAt: localInstant,
-        orderDateTime: localInstant,
-        committedOrder: localInstant,
-        updatedAt: localInstant,
-        steps: [TaskStep(id: 's1', title: 'Step', orderDateTime: localInstant)],
-      );
-
-      final taskJson = task.toJson();
-      expect((taskJson['createdAt'] as String), endsWith('Z'));
-      expect((taskJson['reminderAt'] as String), endsWith('Z'));
-      expect((taskJson['noteUpdatedAt'] as String), endsWith('Z'));
-      expect((taskJson['completedAt'] as String), endsWith('Z'));
-      expect((taskJson['orderDateTime'] as String), endsWith('Z'));
-      expect((taskJson['committedOrder'] as String), endsWith('Z'));
-      expect((taskJson['updatedAt'] as String), endsWith('Z'));
-      expect(
-        ((taskJson['steps'] as List).single as Map)['orderDateTime'] as String,
-        endsWith('Z'),
-      );
-      expect((taskJson['dueDate'] as String).endsWith('Z'), isFalse);
-      expect((taskJson['myDayDate'] as String).endsWith('Z'), isFalse);
-      expect((taskJson['postponedDay'] as String).endsWith('Z'), isFalse);
-
-      // Legacy local ISO string without trailing Z normalizes to UTC on read.
-      final legacyTaskJson = Map<String, dynamic>.from(taskJson)
-        ..['createdAt'] = localInstant.toIso8601String()
-        ..['noteUpdatedAt'] = localInstant.toIso8601String()
-        ..['reminderAt'] = localInstant.toIso8601String()
-        ..['completedAt'] = localInstant.toIso8601String();
-      final decodedTask = TaskItem.fromJson(legacyTaskJson);
-      expect(decodedTask.createdAt.isUtc, isTrue);
-      expect(decodedTask.createdAt, localInstant.toUtc());
-      expect(decodedTask.noteUpdatedAt!.isUtc, isTrue);
-      expect(decodedTask.noteUpdatedAt, localInstant.toUtc());
-      expect(decodedTask.reminderAt!.isUtc, isTrue);
-      expect(decodedTask.completedAt!.isUtc, isTrue);
-      expect(decodedTask.steps.single.orderDateTime!.isUtc, isTrue);
-      expect(decodedTask.dueDate!.isUtc, isFalse);
-      expect(decodedTask.dueDate, localDueDate);
-
-      final list = TodoList(
-        id: 'l1',
-        title: 'Work',
-        orderDateTime: localInstant,
-        updatedAt: localInstant,
-      );
-      final listJson = list.toJson();
-      expect((listJson['orderDateTime'] as String), endsWith('Z'));
-      expect((listJson['updatedAt'] as String), endsWith('Z'));
-      final decodedList = TodoList.fromJson(
-        Map<String, dynamic>.from(listJson)
-          ..['orderDateTime'] = localInstant.toIso8601String(),
-      );
-      expect(decodedList.orderDateTime!.isUtc, isTrue);
-      expect(decodedList.orderDateTime, localInstant.toUtc());
-
-      final group = ListGroup(
-        id: 'g1',
-        title: 'Group',
-        orderDateTime: localInstant,
-        updatedAt: localInstant,
-      );
-      final groupJson = group.toJson();
-      expect((groupJson['orderDateTime'] as String), endsWith('Z'));
-      expect((groupJson['updatedAt'] as String), endsWith('Z'));
-      final decodedGroup = ListGroup.fromJson(groupJson);
-      expect(decodedGroup.orderDateTime!.isUtc, isTrue);
-
       final msAccount = MicrosoftAccount(
         id: 'acct_ms',
         displayName: 'Alice',

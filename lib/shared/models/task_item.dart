@@ -1,9 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
-import 'package:yata/shared/models/utc_date_time_json.dart';
-
 part 'task_item.freezed.dart';
-part 'task_item.g.dart';
 
 enum RecurrenceType { none, daily, weekdays, weekly, monthly, yearly }
 
@@ -14,15 +11,8 @@ abstract class TaskStep with _$TaskStep {
     required String title,
     @Default(false) bool isCompleted,
     String? remoteId,
-    @JsonKey(
-      fromJson: nullableUtcDateTimeFromJson,
-      toJson: nullableUtcDateTimeToJson,
-    )
     DateTime? orderDateTime,
   }) = _TaskStep;
-
-  factory TaskStep.fromJson(Map<String, dynamic> json) =>
-      _$TaskStepFromJson(json);
 }
 
 @freezed
@@ -38,17 +28,10 @@ abstract class TaskAttachment with _$TaskAttachment {
     String? webLink,
     String? contentType,
     @Default(0) int size,
-    @JsonKey(
-      fromJson: nullableUtcDateTimeFromJson,
-      toJson: nullableUtcDateTimeToJson,
-    )
     DateTime? lastModifiedDateTime,
     String? localPath,
     @Default(false) bool isTransferring,
   }) = _TaskAttachment;
-
-  factory TaskAttachment.fromJson(Map<String, dynamic> json) =>
-      _$TaskAttachmentFromJson(json);
 
   bool get isLinkOnly {
     final normalizedType = entityType.toLowerCase();
@@ -88,7 +71,6 @@ abstract class TaskItem with _$TaskItem {
     required String id,
     required String listId,
     required String title,
-    @JsonKey(fromJson: utcDateTimeFromJson, toJson: utcDateTimeToJson)
     required DateTime createdAt,
     @Default(false) bool isCompleted,
     @Default(false) bool isImportant,
@@ -96,52 +78,23 @@ abstract class TaskItem with _$TaskItem {
     DateTime? myDayDate,
     DateTime? postponedDay,
     DateTime? dueDate,
-    @JsonKey(
-      fromJson: nullableUtcDateTimeFromJson,
-      toJson: nullableUtcDateTimeToJson,
-    )
     DateTime? reminderAt,
-    @Default(RecurrenceType.none)
-    @JsonKey(unknownEnumValue: RecurrenceType.none)
-    RecurrenceType recurrence,
+    @Default(RecurrenceType.none) RecurrenceType recurrence,
     Map<String, dynamic>? rawRecurrence,
     @Default('') String note,
     @Default('') String noteHtml,
     String? noteContentType,
-    @JsonKey(
-      fromJson: nullableUtcDateTimeFromJson,
-      toJson: nullableUtcDateTimeToJson,
-    )
     DateTime? noteUpdatedAt,
-    @JsonKey(
-      fromJson: nullableUtcDateTimeFromJson,
-      toJson: nullableUtcDateTimeToJson,
-    )
     DateTime? completedAt,
     @Default(<TaskStep>[]) List<TaskStep> steps,
     @Default(<TaskAttachment>[]) List<TaskAttachment> attachments,
     String? remoteId,
     String? remoteParentFolderId,
-    @JsonKey(
-      fromJson: nullableUtcDateTimeFromJson,
-      toJson: nullableUtcDateTimeToJson,
-    )
     DateTime? orderDateTime,
-    @JsonKey(
-      fromJson: nullableUtcDateTimeFromJson,
-      toJson: nullableUtcDateTimeToJson,
-    )
     DateTime? committedOrder,
     String? changeKey,
-    @JsonKey(
-      fromJson: nullableUtcDateTimeFromJson,
-      toJson: nullableUtcDateTimeToJson,
-    )
     DateTime? updatedAt,
   }) = _TaskItem;
-
-  factory TaskItem.fromJson(Map<String, dynamic> json) =>
-      _$TaskItemFromJson(json);
 
   bool get hasRecurrence =>
       recurrence != RecurrenceType.none ||

@@ -56,24 +56,6 @@ void main() {
       expect(normalizeHtmlBodyDocument(wrapped), wrapped);
     });
 
-    test(
-      'TaskItem.fromJson remains compatible with legacy JSON without noteHtml',
-      () {
-        final item = TaskItem.fromJson({
-          'id': 't1',
-          'listId': 'l1',
-          'title': 'Legacy task',
-          'createdAt': '2026-11-01T00:00:00.000Z',
-          'note': 'Plain note',
-        });
-        expect(item.note, 'Plain note');
-        expect(item.noteHtml, '');
-        expect(item.noteContentType, isNull);
-        expect(item.isHtmlNote, isFalse);
-        expect(item.hasNote, isTrue);
-      },
-    );
-
     test('taskFromRemote and buildTaskWritePayload round-trip HTML notes', () {
       const rawHtml =
           '<html><head><meta charset="utf-8"></head><body><p><b>Bold</b> note</p></body></html>';
