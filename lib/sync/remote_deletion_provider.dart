@@ -23,8 +23,6 @@ abstract class RemoteDeletionState with _$RemoteDeletionState {
   }) = _RemoteDeletionState;
 
   bool wasTaskRemoved(String taskId) => removedTaskIds.contains(taskId);
-
-  bool wasListRemoved(String listId) => removedListIds.contains(listId);
 }
 
 @Riverpod(keepAlive: true)

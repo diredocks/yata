@@ -46,7 +46,6 @@ abstract final class MsaAuthConfig {
       'https://outlook.office365.com/autodiscover/autodiscover.json/v1.0';
   static const defaultTodoApiBaseUrl =
       'https://substrate.office.com/todob2/api/v1/';
-  static const autodiscoverCacheTtl = Duration(hours: 12);
 
   /// 32-hex correlation/UAID format matching `MsaSignInActivity.U0()`.
   static String generateMsaUaid() => generateUuidV4().replaceAll('-', '');

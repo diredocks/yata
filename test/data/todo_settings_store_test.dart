@@ -97,10 +97,11 @@ void main() {
     await acctStore.saveDiff(const TodoSettingsState(), target);
     expect(acctStore.load(), target);
     expect(prefs.getString('yata.acct.acct_42.theme_mode'), 'dark');
-    expect(
-      prefs.getStringList('yata.acct.acct_42.routine_notification_days'),
-      ['1', '3', '5'],
-    );
+    expect(prefs.getStringList('yata.acct.acct_42.routine_notification_days'), [
+      '1',
+      '3',
+      '5',
+    ]);
   });
 
   test('customBackgrounds empty removes key and corrupt/partial prefs fall back safely', () async {
@@ -132,62 +133,65 @@ void main() {
     expect(prefs.containsKey('yata.custom_backgrounds'), isFalse);
   });
 
-  test('all 20 wire-synced specs round-trip and respect dirtySettings', () async {
-    SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
-    final store = TodoSettingsStore(prefs);
+  test(
+    'all 20 wire-synced specs round-trip and respect dirtySettings',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final store = TodoSettingsStore(prefs);
 
-    expect(syncedTodoSettingSpecs, hasLength(20));
+      expect(syncedTodoSettingSpecs, hasLength(20));
 
-    const prev = TodoSettingsState();
-    final next = _nonDefaultSettings();
-    final changedKeys = detectGlobalSettingChanges(prev, next);
-    expect(changedKeys, hasLength(20));
+      const prev = TodoSettingsState();
+      final next = _nonDefaultSettings();
+      final changedKeys = detectGlobalSettingChanges(prev, next);
+      expect(changedKeys, hasLength(20));
 
-    final wirePayload = <String, String>{};
-    for (final key in changedKeys) {
-      final encoded = extractSettingValueForKey(
-        const TodoState(
-          lists: [],
-          groups: [],
-          tasks: [],
-          selectedListId: 'my_day',
-        ),
-        key,
-        settings: next,
+      final wirePayload = <String, String>{};
+      for (final key in changedKeys) {
+        final encoded = extractSettingValueForKey(
+          const TodoState(
+            lists: [],
+            groups: [],
+            tasks: [],
+            selectedListId: 'my_day',
+          ),
+          key,
+          settings: next,
+        );
+        expect(encoded, isNotNull, reason: 'Expected wire value for $key');
+        wirePayload[key] = encoded!;
+      }
+
+      // Apply all wire settings except one marked dirty.
+      final applied = applyRemoteSettingsWire(
+        settings: store,
+        currentSettings: prev,
+        remoteSettings: wirePayload,
+        lists: const [],
+        dirtySettings: {TodoSettingKeys.confirmOnDelete},
       );
-      expect(encoded, isNotNull, reason: 'Expected wire value for $key');
-      wirePayload[key] = encoded!;
-    }
+      await Future.wait(applied.persistFutures);
 
-    // Apply all wire settings except one marked dirty.
-    final applied = applyRemoteSettingsWire(
-      settings: store,
-      currentSettings: prev,
-      remoteSettings: wirePayload,
-      lists: const [],
-      dirtySettings: {TodoSettingKeys.confirmOnDelete},
-    );
-    await Future.wait(applied.persistFutures);
-
-    // Dirty key kept its previous value; other 19 synced keys updated.
-    expect(applied.settings.confirmBeforeDeleting, isTrue);
-    expect(
-      applied.settings,
-      next.copyWith(
-        confirmBeforeDeleting: true,
-        // Local-only settings are untouched by wire sync.
-        themeMode: prev.themeMode,
-        useDynamicColor: prev.useDynamicColor,
-        quickAddNotificationEnabled: prev.quickAddNotificationEnabled,
-        customBackgrounds: prev.customBackgrounds,
-      ),
-    );
-    // Persisted locally into SharedPreferences too.
-    expect(store.load().plannedDueDateFilter, PlannedDueDateFilter.thisWeek);
-    expect(store.load().routineNotificationDays, [1, 3, 5]);
-    expect(store.load().confirmBeforeDeleting, isTrue);
-  });
+      // Dirty key kept its previous value; other 19 synced keys updated.
+      expect(applied.settings.confirmBeforeDeleting, isTrue);
+      expect(
+        applied.settings,
+        next.copyWith(
+          confirmBeforeDeleting: true,
+          // Local-only settings are untouched by wire sync.
+          themeMode: prev.themeMode,
+          useDynamicColor: prev.useDynamicColor,
+          quickAddNotificationEnabled: prev.quickAddNotificationEnabled,
+          customBackgrounds: prev.customBackgrounds,
+        ),
+      );
+      // Persisted locally into SharedPreferences too.
+      expect(store.load().plannedDueDateFilter, PlannedDueDateFilter.thisWeek);
+      expect(store.load().routineNotificationDays, [1, 3, 5]);
+      expect(store.load().confirmBeforeDeleting, isTrue);
+    },
+  );
 
   test('local-only settings do not emit wire changes or outbox ops', () async {
     SharedPreferences.setMockInitialValues({});
@@ -205,7 +209,9 @@ void main() {
     );
     expect(detectGlobalSettingChanges(prev, localOnlyChanged), isEmpty);
 
-    container.read(todoSettingsProvider.notifier).update((_) => localOnlyChanged);
+    container
+        .read(todoSettingsProvider.notifier)
+        .update((_) => localOnlyChanged);
     final repo = container.read(todoRepositoryProvider);
     expect(repo.outbox.pendingLocalIds(SyncEntityType.setting), isEmpty);
     expect(TodoSettingsStore(prefs).load(), localOnlyChanged);
@@ -229,19 +235,19 @@ void main() {
     expect(updates, 0);
 
     // Unsorted / duplicate routine days are normalized.
-    notifier.update(
-      (s) => s.copyWith(routineNotificationDays: [5, 1, 5, 3]),
-    );
+    notifier.update((s) => s.copyWith(routineNotificationDays: [5, 1, 5, 3]));
     await container.pump();
     expect(updates, 1);
-    expect(
-      container.read(todoSettingsProvider).routineNotificationDays,
-      [1, 3, 5],
-    );
-    expect(
-      prefs.getStringList('yata.routine_notification_days'),
-      ['1', '3', '5'],
-    );
+    expect(container.read(todoSettingsProvider).routineNotificationDays, [
+      1,
+      3,
+      5,
+    ]);
+    expect(prefs.getStringList('yata.routine_notification_days'), [
+      '1',
+      '3',
+      '5',
+    ]);
     final repo = container.read(todoRepositoryProvider);
     expect(
       repo.outbox.pendingLocalIds(SyncEntityType.setting),
@@ -281,10 +287,10 @@ void main() {
 
     expect(store.loadSelectedListId(), 'tasks');
     expect(store.loadLastEnteredListId(), 'important');
-    expect(
-      store.loadCompletedExpandedByList(),
-      {'my_day': false, 'tasks': true},
-    );
+    expect(store.loadCompletedExpandedByList(), {
+      'my_day': false,
+      'tasks': true,
+    });
     expect(store.loadLastMyDayResetDate(), '2026-12-17');
     expect(store.notificationPermissionPrompted, isTrue);
     expect(store.reminderPermissionPrompted, isTrue);

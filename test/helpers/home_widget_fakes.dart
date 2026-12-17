@@ -47,7 +47,10 @@ class FakeHomeWidgetTransport implements HomeWidgetTransport {
       for (final op in ops)
         {
           'opId': op.opId,
-          'type': op.type.wireName,
+          'type': switch (op.type) {
+            WidgetPendingOpType.toggleComplete => 'toggle_complete',
+            WidgetPendingOpType.toggleImportant => 'toggle_important',
+          },
           'taskId': op.taskId,
           'value': op.value,
           'accountId': op.accountId,

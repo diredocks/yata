@@ -202,10 +202,7 @@ void _sortTasks(List<TaskItem> result, TodoList list) {
           );
           if (cmpCommitted != 0) return cmpCommitted;
         }
-        final cmpOrder = _compareNullableDesc(
-          a.orderDateTime,
-          b.orderDateTime,
-        );
+        final cmpOrder = _compareNullableDesc(a.orderDateTime, b.orderDateTime);
         if (cmpOrder != 0) return cmpOrder;
         final cmpCreated = a.createdAt.compareTo(b.createdAt);
         if (cmpCreated != 0) return cmpCreated;
@@ -235,8 +232,7 @@ void _sortTasks(List<TaskItem> result, TodoList list) {
       });
     case TaskSortOption.alphabetical:
       result.sort(
-        (a, b) =>
-            a.title.toLowerCase().compareTo(b.title.toLowerCase()) * dir,
+        (a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()) * dir,
       );
     case TaskSortOption.creationDate:
       result.sort((a, b) => a.createdAt.compareTo(b.createdAt) * dir);

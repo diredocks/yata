@@ -196,7 +196,7 @@ void main() {
     final deletionState = container.read(remoteDeletionProvider);
     expect(deletionState.sequence, 1);
     expect(deletionState.wasTaskRemoved('t1'), isTrue);
-    expect(deletionState.wasListRemoved('l1'), isTrue);
+    expect(deletionState.removedListIds, contains('l1'));
     expect(
       () => deletionState.removedTaskIds.add('t2'),
       throwsUnsupportedError,
@@ -216,7 +216,7 @@ void main() {
     final resetState = container.read(remoteDeletionProvider);
     expect(resetState.sequence, 0);
     expect(resetState.wasTaskRemoved('t1'), isFalse);
-    expect(resetState.wasListRemoved('l1'), isFalse);
+    expect(resetState.removedListIds, isNot(contains('l1')));
   });
 
   test(

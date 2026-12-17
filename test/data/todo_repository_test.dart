@@ -170,10 +170,7 @@ void main() {
       expect(loadedOp.stepIds, {'step_1', 'step_2'});
       expect(loadedOp.baseNote, 'Old note');
 
-      expect(
-        reader.loadCachedEndpointUrl(),
-        'https://substrate.example/v1/',
-      );
+      expect(reader.loadCachedEndpointUrl(), 'https://substrate.example/v1/');
       expect(reader.loadGroupsDeltaLink(), 'g_delta');
       expect(reader.loadFoldersDeltaLink(), 'f_delta');
       expect(reader.loadTaskDeltaLinks(), {'rl_1': 't_delta'});
@@ -189,9 +186,7 @@ void main() {
           TaskStep(id: 's1', title: 'One'),
           TaskStep(id: 's2', title: 'Two'),
         ],
-        attachments: const [
-          TaskAttachment(id: 'a1', displayName: 'one.txt'),
-        ],
+        attachments: const [TaskAttachment(id: 'a1', displayName: 'one.txt')],
       );
       await writer.saveTasks([task]);
 
@@ -199,14 +194,16 @@ void main() {
       expect(await db.entityDao.selectAttachments('acct_a'), hasLength(1));
 
       // Edit child collections: remove s1, add s3, remove attachment.
-      await writer.upsertTask(
-        task.copyWith(
-          steps: const [
-            TaskStep(id: 's2', title: 'Two edited', isCompleted: true),
-            TaskStep(id: 's3', title: 'Three'),
-          ],
-          attachments: const [],
-        ),
+      await writer.persistSyncBatch(
+        upsertTasks: [
+          task.copyWith(
+            steps: const [
+              TaskStep(id: 's2', title: 'Two edited', isCompleted: true),
+              TaskStep(id: 's3', title: 'Three'),
+            ],
+            attachments: const [],
+          ),
+        ],
       );
       final stepRows = await db.entityDao.selectSteps('acct_a');
       expect(stepRows.map((r) => '${r.id}:${r.title}:${r.position}'), [
@@ -333,7 +330,7 @@ void main() {
       expect(otherReader.loadCachedEndpointUrl(), 'https://b.example/');
     });
 
-    test('deleteTask followed by upsertTask preserves strict sequential positions without ties', () async {
+    test('deleteTask followed by a task upsert preserves strict sequential positions without ties', () async {
       final t1 = TaskItem(
         id: 't1',
         listId: 'tasks',
@@ -355,7 +352,7 @@ void main() {
 
       await writer.saveTasks([t1, t2]);
       await writer.deleteTask('t1');
-      await writer.upsertTask(t3);
+      await writer.persistSyncBatch(upsertTasks: [t3]);
 
       final rows = await db.entityDao.selectTasks('acct_a');
       expect(rows.map((r) => '${r.id}:${r.position}'), ['t2:0', 't3:1']);

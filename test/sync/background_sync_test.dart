@@ -66,46 +66,45 @@ class _RecordingBackgroundScheduler implements BackgroundSyncScheduler {
 
 void main() {
   group('Row-level Drift persistence & BackgroundDbChangedEvent', () {
-    test(
-      'upsertTask and deleteTask modify individual rows in SQLite',
-      () async {
-        SharedPreferences.setMockInitialValues({});
-        final db = TodoDatabase(NativeDatabase.memory());
-        addTearDown(db.close);
-        final repo = TodoRepository(db, accountKey: 'acct_row');
+    test('persistSyncBatch task upsert and deleteTask modify individual rows in SQLite', () async {
+      SharedPreferences.setMockInitialValues({});
+      final db = TodoDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final repo = TodoRepository(db, accountKey: 'acct_row');
 
-        final t1 = TaskItem(
-          id: 't1',
-          listId: 'tasks',
-          title: 'First',
-          createdAt: DateTime.utc(2026, 11, 20),
-        );
-        final t2 = TaskItem(
-          id: 't2',
-          listId: 'tasks',
-          title: 'Second',
-          createdAt: DateTime.utc(2026, 11, 21),
-        );
+      final t1 = TaskItem(
+        id: 't1',
+        listId: 'tasks',
+        title: 'First',
+        createdAt: DateTime.utc(2026, 11, 20),
+      );
+      final t2 = TaskItem(
+        id: 't2',
+        listId: 'tasks',
+        title: 'Second',
+        createdAt: DateTime.utc(2026, 11, 21),
+      );
 
-        await repo.saveTasks([t1, t2]);
-        await repo.flushPendingWrites();
+      await repo.saveTasks([t1, t2]);
+      await repo.flushPendingWrites();
 
-        await repo.upsertTask(t1.copyWith(title: 'First Updated'));
-        await repo.flushPendingWrites();
-        await repo.preload();
+      await repo.persistSyncBatch(
+        upsertTasks: [t1.copyWith(title: 'First Updated')],
+      );
+      await repo.flushPendingWrites();
+      await repo.preload();
 
-        expect(
-          repo.readCachedTasks().map((t) => '${t.id}:${t.title}').toList(),
-          ['t1:First Updated', 't2:Second'],
-        );
+      expect(repo.readCachedTasks().map((t) => '${t.id}:${t.title}').toList(), [
+        't1:First Updated',
+        't2:Second',
+      ]);
 
-        await repo.deleteTask('t1');
-        await repo.flushPendingWrites();
-        await repo.preload();
+      await repo.deleteTask('t1');
+      await repo.flushPendingWrites();
+      await repo.preload();
 
-        expect(repo.readCachedTasks().map((t) => t.id).toList(), ['t2']);
-      },
-    );
+      expect(repo.readCachedTasks().map((t) => t.id).toList(), ['t2']);
+    });
 
     test('BackgroundDbChangedEvent round-trips over wire maps and rejects invalid payloads', () {
       const event = BackgroundDbChangedEvent(
@@ -542,7 +541,9 @@ void main() {
       final uploadSeq = bgRepo.outbox.ops.single.seq;
 
       // Foreground concurrently edits task title and writes it to SQLite.
-      await fgRepo.upsertTask(initialTask.copyWith(title: 'Foreground Edit'));
+      await fgRepo.persistSyncBatch(
+        upsertTasks: [initialTask.copyWith(title: 'Foreground Edit')],
+      );
       await fgRepo.flushPendingWrites();
 
       final pushedTask = initialTask.copyWith(

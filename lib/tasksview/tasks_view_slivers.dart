@@ -211,7 +211,11 @@ class TasksSliverBuilder {
   }
 
   List<Widget> _buildPlannedBucketSlivers(List<TaskItem> activeTasks) {
-    final groups = groupPlannedTasks(activeTasks, startOfWeek, now: currentDate);
+    final groups = groupPlannedTasks(
+      activeTasks,
+      startOfWeek,
+      now: currentDate,
+    );
     return [
       for (final group in groups) ...[
         SliverToBoxAdapter(

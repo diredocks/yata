@@ -34,8 +34,6 @@ abstract class QuickActionsTransport {
   Future<void> initialize(void Function(String type) onAction);
 
   Future<void> setShortcutItems(List<ShortcutItem> items);
-
-  Future<void> clearShortcutItems();
 }
 
 class PlatformQuickActionsTransport implements QuickActionsTransport {
@@ -55,9 +53,6 @@ class PlatformQuickActionsTransport implements QuickActionsTransport {
   @override
   Future<void> setShortcutItems(List<ShortcutItem> items) =>
       _quickActions.setShortcutItems(items);
-
-  @override
-  Future<void> clearShortcutItems() => _quickActions.clearShortcutItems();
 }
 
 @Riverpod(keepAlive: true)
@@ -143,18 +138,6 @@ class QuickActionsService {
     final pending = _pendingAction;
     _pendingAction = null;
     return pending;
-  }
-
-  Future<AppResult<Unit>> clearShortcuts() {
-    if (_disposed || !_transport.isSupported) {
-      return Future.value(const Success(unit));
-    }
-    _lastSearchLabel = null;
-    _lastNewTaskLabel = null;
-    return guardAsyncUnit(
-      _transport.clearShortcutItems,
-      operation: 'quickActionsClearShortcuts',
-    );
   }
 
   void _handleActionId(String type) {

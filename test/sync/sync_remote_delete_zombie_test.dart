@@ -69,7 +69,7 @@ Future<SyncTestHarness> _createSqliteSyncHarness({
   final settings = TodoSettingsStore(prefs, accountId: accountId);
   final repository = TodoRepository.forSession(database, settings);
   if (groups.isNotEmpty) {
-    await repository.saveGroups(groups);
+    await repository.persistSyncBatch(groups: groups);
   }
   await repository.saveLists([
     ...defaultSmartLists().map(

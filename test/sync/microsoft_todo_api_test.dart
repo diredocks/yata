@@ -9,6 +9,19 @@ import 'package:yata/auth/microsoft_auth_service.dart';
 import 'package:yata/core/error/app_error.dart';
 import 'package:yata/sync/microsoft/microsoft_todo_api.dart';
 
+HttpMicrosoftTodoApi _apiWithContext(
+  SubstrateRequestContext context, {
+  http.Client? httpClient,
+  Future<void> Function(Duration)? delayFn,
+}) {
+  return HttpMicrosoftTodoApi(
+    contextResolver: ({bool forceRefreshToken = false}) async =>
+        Success(context),
+    httpClient: httpClient,
+    delayFn: delayFn,
+  );
+}
+
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -115,7 +128,7 @@ void main() {
         accessToken: 'tok',
         cid: 'CID:cid123',
       );
-      final api = HttpMicrosoftTodoApi.withStaticContext(
+      final api = _apiWithContext(
         ctx,
         httpClient: mockClient,
         delayFn: (_) async {},
@@ -169,10 +182,7 @@ void main() {
         accessToken: 'tok',
         cid: 'cid1',
       );
-      final api = HttpMicrosoftTodoApi.withStaticContext(
-        ctx,
-        httpClient: mockClient,
-      );
+      final api = _apiWithContext(ctx, httpClient: mockClient);
       final events = await api.connectRealtime().toList();
       expect(events.length, 3);
       expect(events[0].isKeepAlive, isTrue);
@@ -221,7 +231,7 @@ void main() {
         accessToken: 'tok',
         cid: 'cid1',
       );
-      final api = HttpMicrosoftTodoApi.withStaticContext(
+      final api = _apiWithContext(
         ctx,
         httpClient: mockClient,
         delayFn: (_) async {},
@@ -281,7 +291,7 @@ void main() {
         accessToken: 'tok',
         cid: 'cid1',
       );
-      final api = HttpMicrosoftTodoApi.withStaticContext(
+      final api = _apiWithContext(
         ctx,
         httpClient: mockClient,
         delayFn: (_) async {},
@@ -334,7 +344,7 @@ void main() {
           accessToken: 'tok',
           cid: 'cid1',
         );
-        final api = HttpMicrosoftTodoApi.withStaticContext(
+        final api = _apiWithContext(
           ctx,
           httpClient: mockClient,
           delayFn: (_) async {},
@@ -370,7 +380,7 @@ void main() {
         accessToken: 'tok',
         cid: 'cid1',
       );
-      final api = HttpMicrosoftTodoApi.withStaticContext(
+      final api = _apiWithContext(
         ctx,
         httpClient: mockClient,
         delayFn: (_) async {},
@@ -431,7 +441,7 @@ void main() {
         accessToken: 'tok',
         cid: 'cid1',
       );
-      final api = HttpMicrosoftTodoApi.withStaticContext(
+      final api = _apiWithContext(
         ctx,
         httpClient: mockClient,
         delayFn: (_) async {},
@@ -477,7 +487,7 @@ void main() {
         accessToken: 'tok',
         cid: 'cid1',
       );
-      final api = HttpMicrosoftTodoApi.withStaticContext(
+      final api = _apiWithContext(
         ctx,
         httpClient: mockClient,
         delayFn: (_) async {},
@@ -527,7 +537,7 @@ void main() {
         accessToken: 'tok',
         cid: 'cid1',
       );
-      final api = HttpMicrosoftTodoApi.withStaticContext(
+      final api = _apiWithContext(
         ctx,
         httpClient: mockClient,
         delayFn: (_) async {},

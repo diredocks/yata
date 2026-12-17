@@ -682,7 +682,7 @@ Future<SeededSyncSession> seedMicrosoftSyncSession({
   );
 
   if (groups.isNotEmpty) {
-    await repository.saveGroups(groups);
+    await repository.persistSyncBatch(groups: groups);
   }
   if (lists != null) {
     await repository.saveLists(lists);

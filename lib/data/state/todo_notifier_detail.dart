@@ -64,10 +64,6 @@ extension TodoNotifierDetailX on TodoNotifier {
     });
   }
 
-  void moveTaskToList(String taskId, String targetListId) {
-    mutateTask(taskId, (task) => task.copyWith(listId: targetListId));
-  }
-
   void setTaskDueDate(String taskId, DateTime? dueDate) {
     final now = DateTime.now();
     final showDueTodayInMyDay = _settingsState.showDueTodayInMyDay;

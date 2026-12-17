@@ -124,10 +124,7 @@ void main() {
     });
 
     test('activeCountForList returns 0 for completed list and honors planned filter', () {
-      expect(
-        activeCountForList(allTasks, completedList, now: nowLocal),
-        0,
-      );
+      expect(activeCountForList(allTasks, completedList, now: nowLocal), 0);
       expect(
         activeCountForList(
           allTasks,
@@ -175,104 +172,101 @@ void main() {
   });
 
   group('currentLocalDateProvider date rollover', () {
-    test(
-      'recomputes derived providers on date rollover without mutating domain state',
-      () async {
-        final prefs = await SharedPreferences.getInstance();
-        var currentDay = DateTime(2026, 11, 25);
-        final container = ProviderContainer.test(
-          overrides: [
-            sharedPreferencesProvider.overrideWithValue(prefs),
-            currentLocalDateProvider.overrideWith((_) => currentDay),
-          ],
-        );
+    test('recomputes derived providers on date rollover without mutating domain state', () async {
+      final prefs = await SharedPreferences.getInstance();
+      var currentDay = DateTime(2026, 11, 25);
+      final container = ProviderContainer.test(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          currentLocalDateProvider.overrideWith((_) => currentDay),
+        ],
+      );
 
-        final todoNotifier = container.read(todoProvider.notifier);
-        todoNotifier.selectList('planned');
+      final todoNotifier = container.read(todoProvider.notifier);
+      todoNotifier.selectList('planned');
+      container
+          .read(todoSettingsProvider.notifier)
+          .update(
+            (s) => s.copyWith(
+              plannedDueDateFilter: PlannedDueDateFilter.today,
+              autoHideEmptySmartLists: true,
+            ),
+          );
+
+      final tomorrowTask = TaskItem(
+        id: 'due_tmr',
+        listId: 'tasks',
+        title: 'Due Tomorrow',
+        dueDate: DateTime(2026, 11, 26),
+        createdAt: DateTime(2026, 11, 25, 10),
+      );
+      todoNotifier.mutateEntities(
+        tasks: [tomorrowTask],
+        touchedTaskIds: const {'due_tmr'},
+      );
+
+      var todoBuilds = 0;
+      var settingsBuilds = 0;
+      var dateChanges = 0;
+      container.listen(todoProvider, (_, _) => todoBuilds += 1);
+      container.listen(todoSettingsProvider, (_, _) => settingsBuilds += 1);
+      container.listen(currentLocalDateProvider, (_, _) => dateChanges += 1);
+
+      expect(
         container
-            .read(todoSettingsProvider.notifier)
-            .update(
-              (s) => s.copyWith(
-                plannedDueDateFilter: PlannedDueDateFilter.today,
-                autoHideEmptySmartLists: true,
-              ),
-            );
+            .read(selectedListTasksProvider)
+            .active
+            .map((t) => t.id)
+            .toList(),
+        isEmpty,
+      );
+      final beforeSidebar = container.read(homeSidebarDataProvider);
+      expect(
+        beforeSidebar.smartLists.any(
+          (l) => l.smartType == SmartListType.planned,
+        ),
+        isFalse,
+      );
+      expect(
+        container.read(myDaySuggestionsProvider).single.type,
+        SuggestionBucketType.upcoming,
+      );
 
-        final tomorrowTask = TaskItem(
-          id: 'due_tmr',
-          listId: 'tasks',
-          title: 'Due Tomorrow',
-          dueDate: DateTime(2026, 11, 26),
-          createdAt: DateTime(2026, 11, 25, 10),
-        );
-        todoNotifier.mutateEntities(
-          tasks: [tomorrowTask],
-          touchedTaskIds: const {'due_tmr'},
-        );
+      // Same-day invalidation keeps the identical DateTime and causes 0 notifications.
+      container.invalidate(currentLocalDateProvider);
+      await container.pump();
+      expect(dateChanges, 0);
 
-        var todoBuilds = 0;
-        var settingsBuilds = 0;
-        var dateChanges = 0;
-        container.listen(todoProvider, (_, _) => todoBuilds += 1);
-        container.listen(todoSettingsProvider, (_, _) => settingsBuilds += 1);
-        container.listen(currentLocalDateProvider, (_, _) => dateChanges += 1);
+      // Next-day invalidation recomputes all date-dependent derived providers.
+      currentDay = DateTime(2026, 11, 26);
+      container.invalidate(currentLocalDateProvider);
+      await container.pump();
 
-        expect(
-          container
-              .read(selectedListTasksProvider)
-              .active
-              .map((t) => t.id)
-              .toList(),
-          isEmpty,
-        );
-        final beforeSidebar = container.read(homeSidebarDataProvider);
-        expect(
-          beforeSidebar.smartLists.any(
-            (l) => l.smartType == SmartListType.planned,
-          ),
-          isFalse,
-        );
-        expect(
-          container.read(myDaySuggestionsProvider).single.type,
-          SuggestionBucketType.upcoming,
-        );
-
-        // Same-day invalidation keeps the identical DateTime and causes 0 notifications.
-        container.invalidate(currentLocalDateProvider);
-        await container.pump();
-        expect(dateChanges, 0);
-
-        // Next-day invalidation recomputes all date-dependent derived providers.
-        currentDay = DateTime(2026, 11, 26);
-        container.invalidate(currentLocalDateProvider);
-        await container.pump();
-
-        expect(dateChanges, 1);
-        expect(container.read(currentLocalDateProvider), DateTime(2026, 11, 26));
-        expect(
-          container
-              .read(selectedListTasksProvider)
-              .active
-              .map((t) => t.id)
-              .toList(),
-          ['due_tmr'],
-        );
-        final afterSidebar = container.read(homeSidebarDataProvider);
-        expect(
-          afterSidebar.smartLists.any(
-            (l) => l.smartType == SmartListType.planned,
-          ),
-          isTrue,
-        );
-        expect(afterSidebar.activeCounts['planned'], 1);
-        expect(
-          container.read(myDaySuggestionsProvider).single.type,
-          SuggestionBucketType.today,
-        );
-        expect(todoBuilds, 0);
-        expect(settingsBuilds, 0);
-      },
-    );
+      expect(dateChanges, 1);
+      expect(container.read(currentLocalDateProvider), DateTime(2026, 11, 26));
+      expect(
+        container
+            .read(selectedListTasksProvider)
+            .active
+            .map((t) => t.id)
+            .toList(),
+        ['due_tmr'],
+      );
+      final afterSidebar = container.read(homeSidebarDataProvider);
+      expect(
+        afterSidebar.smartLists.any(
+          (l) => l.smartType == SmartListType.planned,
+        ),
+        isTrue,
+      );
+      expect(afterSidebar.activeCounts['planned'], 1);
+      expect(
+        container.read(myDaySuggestionsProvider).single.type,
+        SuggestionBucketType.today,
+      );
+      expect(todoBuilds, 0);
+      expect(settingsBuilds, 0);
+    });
 
     testWidgets('cancels its scheduled midnight timer on dispose', (
       tester,
@@ -292,8 +286,7 @@ void main() {
       'updates Planned bucket header from Tomorrow to Today on date refresh',
       (tester) async {
         SharedPreferences.setMockInitialValues({
-          'yata.accounts':
-              '[{"id":"test","displayName":"Local User","email":"local@yata.app","createdAt":"2026-01-01T00:00:00.000"}]',
+          'yata.accounts': '[{"id":"test","displayName":"Local User","email":"local@yata.app","createdAt":"2026-01-01T00:00:00.000"}]',
           'yata.active_account_id': 'test',
         });
         final prefs = await SharedPreferences.getInstance();

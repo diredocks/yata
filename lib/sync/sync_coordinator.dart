@@ -180,13 +180,6 @@ class SyncCoordinator {
     return _state;
   }
 
-  void seedLastSyncedAt(DateTime? lastSyncedAt) {
-    if (_disposed || lastSyncedAt == null || _state.lastSyncedAt != null) {
-      return;
-    }
-    _emit(_state.copyWith(lastSyncedAt: lastSyncedAt));
-  }
-
   void dispose() {
     _disposed = true;
     _resetChannels();
@@ -447,9 +440,7 @@ class SyncCoordinator {
         final hasPendingDeletes =
             !_disposed &&
             !_pushLane.hasQueued &&
-            _repository.outbox.ops.any(
-              (op) => op.kind == SyncOpKind.delete,
-            );
+            _repository.outbox.ops.any((op) => op.kind == SyncOpKind.delete);
         if (hasPendingDeletes) {
           _pushLane.enqueue(const PushCommand(SyncReason.outboxPending));
         }
@@ -582,12 +573,14 @@ class SyncCoordinator {
       idGenerator: (prefix) => _ref.read(todoProvider.notifier).nextId(prefix),
       onReconciled: (outcome) async {
         if (_disposed || _activeAccount?.id != active.id) return;
-        await _ref.read(todoProvider.notifier).applyRemoteState(
-          groups: outcome.isSelective ? null : outcome.groups,
-          lists: outcome.isSelective ? null : outcome.lists,
-          tasks: outcome.tasks,
-          remoteSettings: outcome.remoteSettings,
-        );
+        await _ref
+            .read(todoProvider.notifier)
+            .applyRemoteState(
+              groups: outcome.isSelective ? null : outcome.groups,
+              lists: outcome.isSelective ? null : outcome.lists,
+              tasks: outcome.tasks,
+              remoteSettings: outcome.remoteSettings,
+            );
       },
       forceFullSync: forceFullSync,
       onlyFolderRemoteIds: command.folderRemoteIds,
@@ -622,8 +615,9 @@ class SyncCoordinator {
           tokenStorage: _tokenStorage,
           account: active,
           isDisposed: () => !_ref.mounted,
-          onProfileUpdated:
-              _ref.read(accountProvider.notifier).updateMicrosoftProfile,
+          onProfileUpdated: _ref
+              .read(accountProvider.notifier)
+              .updateMicrosoftProfile,
         );
         return (ok: true, syncedAt: outcome.syncedAt, cancelled: false);
       },
@@ -731,12 +725,14 @@ class SyncCoordinator {
         'tasks=${reconciled.tasks != null} '
         'settings=${reconciled.remoteSettings?.length ?? 0}',
       );
-      await _ref.read(todoProvider.notifier).applyRemoteState(
-        groups: reconciled.groups,
-        lists: reconciled.lists,
-        tasks: reconciled.tasks,
-        remoteSettings: reconciled.remoteSettings,
-      );
+      await _ref
+          .read(todoProvider.notifier)
+          .applyRemoteState(
+            groups: reconciled.groups,
+            lists: reconciled.lists,
+            tasks: reconciled.tasks,
+            remoteSettings: reconciled.remoteSettings,
+          );
     }
 
     final unhandled =

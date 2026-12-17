@@ -148,9 +148,10 @@ class _WidgetEventRun {
   }
 
   void _applySingleOp(WidgetPendingOp op) {
-    final target = _ref.read(todoProvider).tasks.firstWhereOrNull(
-      (t) => t.id == op.taskId,
-    );
+    final target = _ref
+        .read(todoProvider)
+        .tasks
+        .firstWhereOrNull((t) => t.id == op.taskId);
     if (target == null) return;
 
     switch (op.type) {

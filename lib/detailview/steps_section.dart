@@ -213,8 +213,7 @@ class _StepsSectionState extends State<StepsSection>
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final secondaryText = TodoColors.secondaryText(theme.brightness);
-    final accent =
-        widget.accentColor ?? TodoColors.attention(theme.brightness);
+    final accent = widget.accentColor ?? TodoColors.attention(theme.brightness);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -368,8 +367,7 @@ class _StepsSectionState extends State<StepsSection>
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final secondaryText = TodoColors.secondaryText(theme.brightness);
-    final accent =
-        widget.accentColor ?? TodoColors.attention(theme.brightness);
+    final accent = widget.accentColor ?? TodoColors.attention(theme.brightness);
     final activeCount = _items.where((e) => !e.isExiting).length;
     final canDrag =
         widget.onReorderSteps != null &&

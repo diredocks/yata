@@ -111,14 +111,7 @@ abstract class HomeWidgetStrings with _$HomeWidgetStrings {
   }
 }
 
-enum WidgetPendingOpType {
-  toggleComplete('toggle_complete'),
-  toggleImportant('toggle_important');
-
-  const WidgetPendingOpType(this.wireName);
-
-  final String wireName;
-}
+enum WidgetPendingOpType { toggleComplete, toggleImportant }
 
 @freezed
 abstract class WidgetPendingOp with _$WidgetPendingOp {

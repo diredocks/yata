@@ -416,10 +416,10 @@ void main() {
 
       final state = h.container.read(todoProvider);
       final tasksList = state.lists.firstWhere((l) => l.id == 'tasks');
-      expect(
-        tasksForList(state.tasks, tasksList).map((t) => t.id).toList(),
-        ['t_2', 't_1'],
-      );
+      expect(tasksForList(state.tasks, tasksList).map((t) => t.id).toList(), [
+        't_2',
+        't_1',
+      ]);
       expect(state.tasks.firstWhere((t) => t.id == 't_2').orderDateTime, tNew);
       expect(h.repository.outbox.pendingLocalIds(SyncEntityType.task), isEmpty);
     });

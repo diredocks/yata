@@ -205,17 +205,6 @@ class HttpMicrosoftTodoApi implements MicrosoftTodoApi {
        _http = httpClient ?? http.Client(),
        _delay = delayFn ?? Future<void>.delayed;
 
-  HttpMicrosoftTodoApi.withStaticContext(
-    SubstrateRequestContext context, {
-    http.Client? httpClient,
-    Future<void> Function(Duration)? delayFn,
-  }) : this(
-         contextResolver: ({bool forceRefreshToken = false}) async =>
-             Success(context),
-         httpClient: httpClient,
-         delayFn: delayFn,
-       );
-
   static const _userAgent = 'Microsoft To-Do/Android/2.178.8840.00.beta';
   static const _requestTimeout = Duration(seconds: 60);
   static const _maxDeltaPages = 200;

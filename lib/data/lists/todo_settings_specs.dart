@@ -14,8 +14,10 @@ import 'custom_background_service.dart';
 final _log = appLogFor('TodoSettingsSpecs');
 
 typedef PrefsKeyResolver = String Function(String suffix);
-typedef PrefsWriter =
-    Future<void> Function(SharedPreferences prefs, PrefsKeyResolver keyOf);
+typedef PrefsWriter = Future<void> Function(
+  SharedPreferences prefs,
+  PrefsKeyResolver keyOf,
+);
 typedef PrefsPersistCallback = Future<void> Function(PrefsWriter writer);
 
 class _RoutineNotificationConfig {
@@ -124,16 +126,15 @@ class TodoSettingSpec<T extends Object> {
     apply,
   }) {
     return TodoSettingSpec<bool>(
-          read: read,
-          apply: apply,
-          loadFromPrefs: (prefs, keyOf, _) => prefs.getBool(keyOf(prefsSuffix)),
-          saveToPrefs: (prefs, keyOf, value) =>
-              prefs.setBool(keyOf(prefsSuffix), value),
-          wireKey: wireKey,
-          decodeWire: wireKey == null ? null : parseWireBoolOrNull,
-          encodeWire: wireKey == null ? null : encodeBoolSetting,
-        )
-        as TodoSettingSpec<T>;
+      read: read,
+      apply: apply,
+      loadFromPrefs: (prefs, keyOf, _) => prefs.getBool(keyOf(prefsSuffix)),
+      saveToPrefs: (prefs, keyOf, value) =>
+          prefs.setBool(keyOf(prefsSuffix), value),
+      wireKey: wireKey,
+      decodeWire: wireKey == null ? null : parseWireBoolOrNull,
+      encodeWire: wireKey == null ? null : encodeBoolSetting,
+    ) as TodoSettingSpec<T>;
   }
 
   static TodoSettingSpec<E> enumValue<E extends Enum>({
@@ -211,7 +212,9 @@ class TodoSettingSpec<T extends Object> {
     if (raw == null || decodeWire == null) return state;
     final value = decodeWire!(raw);
     if (value == null) return state;
-    persistFutures.add(persist((prefs, keyOf) => saveToPrefs(prefs, keyOf, value)));
+    persistFutures.add(
+      persist((prefs, keyOf) => saveToPrefs(prefs, keyOf, value)),
+    );
     return apply(state, value);
   }
 }
@@ -388,10 +391,7 @@ final List<TodoSettingSpec<Object>> todoSettingSpecs = [
     loadFromPrefs: (prefs, keyOf, current) {
       final hour = prefs.getInt(keyOf('routine_notification_hour'));
       final minute = prefs.getInt(keyOf('routine_notification_minute'));
-      final days = _parseRoutineDays(
-        prefs,
-        keyOf('routine_notification_days'),
-      );
+      final days = _parseRoutineDays(prefs, keyOf('routine_notification_days'));
       if (hour == null && minute == null && days == null) return null;
       return _RoutineNotificationConfig(
         time: TimeOfDay(

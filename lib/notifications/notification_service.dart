@@ -68,7 +68,8 @@ abstract class NotificationStrings with _$NotificationStrings {
 }
 
 @freezed
-abstract class NotificationPermissionStatus with _$NotificationPermissionStatus {
+abstract class NotificationPermissionStatus
+    with _$NotificationPermissionStatus {
   const factory NotificationPermissionStatus({
     @Default(true) bool notificationsEnabled,
     @Default(true) bool exactAlarmsEnabled,

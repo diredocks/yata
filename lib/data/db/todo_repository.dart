@@ -191,9 +191,8 @@ class TodoRepository {
     final listRows = await db.entityDao.selectLists(accountKey);
     final groupRows = await db.entityDao.selectGroups(accountKey);
     final taskRows = await db.entityDao.selectTasks(accountKey);
-    final stepRowsByTaskId = (await db.entityDao.selectSteps(
-      accountKey,
-    )).groupListsBy((r) => r.taskId);
+    final stepRowsByTaskId = (await db.entityDao.selectSteps(accountKey))
+        .groupListsBy((r) => r.taskId);
     final attachmentRowsByTaskId = (await db.entityDao.selectAttachments(
       accountKey,
     )).groupListsBy((r) => r.taskId);
@@ -469,7 +468,9 @@ class TodoRepository {
           await _db.entityDao.replaceGroups(
             accountKey,
             groupSnapshot
-                .mapIndexed((i, item) => listGroupToCompanion(accountKey, item, i))
+                .mapIndexed(
+                  (i, item) => listGroupToCompanion(accountKey, item, i),
+                )
                 .toList(growable: false),
           );
         }
@@ -477,7 +478,9 @@ class TodoRepository {
           await _db.entityDao.replaceLists(
             accountKey,
             listSnapshot
-                .mapIndexed((i, item) => todoListToCompanion(accountKey, item, i))
+                .mapIndexed(
+                  (i, item) => todoListToCompanion(accountKey, item, i),
+                )
                 .toList(growable: false),
           );
         }
@@ -505,17 +508,11 @@ class TodoRepository {
     );
   }
 
-  AsyncAppResult<Unit> saveGroups(List<ListGroup> groups) =>
-      persistSyncBatch(groups: groups);
-
   AsyncAppResult<Unit> saveLists(List<TodoList> lists) =>
       persistSyncBatch(lists: lists);
 
   AsyncAppResult<Unit> saveTasks(List<TaskItem> tasks) =>
       persistSyncBatch(fullTasks: tasks);
-
-  AsyncAppResult<Unit> upsertTask(TaskItem task) =>
-      persistSyncBatch(upsertTasks: [task]);
 
   AsyncAppResult<Unit> deleteTask(String taskId) =>
       persistSyncBatch(deleteTaskIds: [taskId]);

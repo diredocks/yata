@@ -167,9 +167,8 @@ Future<void> showThemePickerBottomSheet({
                           width: 36,
                           height: 4,
                           decoration: BoxDecoration(
-                            color: TodoColors.secondaryText(
-                              theme.brightness,
-                            ).withValues(alpha: isDark ? 0.4 : 0.35),
+                            color: TodoColors.secondaryText(theme.brightness)
+                                .withValues(alpha: isDark ? 0.4 : 0.35),
                             borderRadius: BorderRadius.circular(2),
                           ),
                         ),

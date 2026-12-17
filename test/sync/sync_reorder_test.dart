@@ -396,10 +396,7 @@ void main() {
       expect(tightMyDayPatch['CommittedDay'], formatDayString(today));
       expect(tightMyDayPatch['CommittedOrder'], isNotNull);
       todoState = h.container.read(todoProvider);
-      final syncedMyDay = tasksForList(
-        todoState.tasks,
-        todoState.selectedList,
-      );
+      final syncedMyDay = tasksForList(todoState.tasks, todoState.selectedList);
       expect(syncedMyDay.map((t) => t.remoteId), ['rt-tight-1', 'rt-w1']);
 
       // 3b) Reorder already-committed task back to top in My Day
@@ -426,7 +423,7 @@ void main() {
           .read(todoProvider)
           .tasks
           .firstWhere((t) => t.remoteId == 'rt-w2');
-      detailPresenter.moveTaskToList(w2.id, workList.id);
+      detailPresenter.batchMoveToList({w2.id}, workList.id);
       await h.container.read(syncProvider.notifier).syncNow();
 
       expect(patchedPayloads['rt-w2']!.single['ParentFolderId'], 'rf-work');

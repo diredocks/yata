@@ -18,7 +18,6 @@ class _FakeQuickActionsTransport implements QuickActionsTransport {
   void Function(String type)? onAction;
   int initializeCalls = 0;
   int setShortcutCalls = 0;
-  int clearCalls = 0;
   List<ShortcutItem> lastItems = const <ShortcutItem>[];
 
   @override
@@ -37,12 +36,6 @@ class _FakeQuickActionsTransport implements QuickActionsTransport {
     }
     setShortcutCalls++;
     lastItems = items;
-  }
-
-  @override
-  Future<void> clearShortcutItems() async {
-    clearCalls++;
-    lastItems = const <ShortcutItem>[];
   }
 
   void trigger(String type) => onAction?.call(type);

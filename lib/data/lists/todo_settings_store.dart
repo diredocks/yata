@@ -81,7 +81,8 @@ class TodoSettingsStore {
 
   Future<void> persistSetting(PrefsWriter writer) => writer(_prefs, _k);
 
-  String loadSelectedListId() => _prefs.getString(_selectedListIdKey) ?? 'my_day';
+  String loadSelectedListId() =>
+      _prefs.getString(_selectedListIdKey) ?? 'my_day';
 
   Future<void> saveSelectedListId(String listId) =>
       _prefs.setString(_selectedListIdKey, listId);

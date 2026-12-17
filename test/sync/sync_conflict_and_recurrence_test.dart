@@ -195,10 +195,7 @@ void main() {
       var state = h.container.read(todoProvider);
       final tasksList = state.lists.firstWhere((l) => l.id == 'tasks');
       expect(
-        tasksForList(state.tasks, tasksList)
-            .take(2)
-            .map((t) => t.id)
-            .toList(),
+        tasksForList(state.tasks, tasksList).take(2).map((t) => t.id).toList(),
         ['t_1', 't_2'],
       );
       expect(state.tasks.any((t) => t.id == 't_del'), isTrue);
@@ -219,10 +216,10 @@ void main() {
 
       state = h.container.read(todoProvider);
       expect(
-        tasksForList(state.tasks, tasksList)
-            .where((t) => !t.isCompleted)
-            .map((t) => t.id)
-            .toList(),
+        tasksForList(
+          state.tasks,
+          tasksList,
+        ).where((t) => !t.isCompleted).map((t) => t.id).toList(),
         ['t_2', 't_1', 't_dirty'],
       );
       expect(state.tasks.any((t) => t.id == 't_del'), isFalse);

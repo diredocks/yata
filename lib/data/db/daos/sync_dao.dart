@@ -7,11 +7,7 @@ part 'sync_dao.g.dart';
 /// Drift DAO owning sync outbox operations, account cursors, and per-folder
 /// task delta links.
 @DriftAccessor(
-  tables: [
-    SyncOutboxRecords,
-    AccountSyncStateRecords,
-    TaskDeltaLinkRecords,
-  ],
+  tables: [SyncOutboxRecords, AccountSyncStateRecords, TaskDeltaLinkRecords],
 )
 class SyncDao extends DatabaseAccessor<TodoDatabase> with _$SyncDaoMixin {
   SyncDao(super.attachedDatabase);
