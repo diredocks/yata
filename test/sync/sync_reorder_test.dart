@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yata/core/error/app_error.dart';
 import 'package:yata/data/state/todo_provider.dart';
+import 'package:yata/data/tasks/task_list_query.dart';
 import 'package:yata/data/ordering/list_ordering.dart';
 import 'package:yata/sync/microsoft/microsoft_todo_api.dart';
 import 'package:yata/sync/sync_provider.dart';
@@ -289,9 +290,11 @@ void main() {
 
       // 1) Wide-gap single move in Tasks (rt-w1 from index 0 to index 1)
       h.container.read(todoProvider.notifier).selectList('tasks');
-      final tasksVisible = h.container
-          .read(todoProvider)
-          .tasksForList(h.container.read(todoProvider).selectedList);
+      var todoState = h.container.read(todoProvider);
+      final tasksVisible = tasksForList(
+        todoState.tasks,
+        todoState.selectedList,
+      );
       expect(tasksVisible.map((t) => t.remoteId), ['rt-w1', 'rt-w2']);
       presenter.reorderActiveTasks(tasksVisible, 0, 1);
 
@@ -319,7 +322,8 @@ void main() {
           .lists
           .firstWhere((l) => l.remoteId == 'rf-work');
       h.container.read(todoProvider.notifier).selectList(workList.id);
-      final workVisible = h.container.read(todoProvider).tasksForList(workList);
+      todoState = h.container.read(todoProvider);
+      final workVisible = tasksForList(todoState.tasks, workList);
       expect(workVisible.map((t) => t.remoteId), [
         'rt-tight-1',
         'rt-tight-2',
@@ -337,14 +341,11 @@ void main() {
       for (final pList in patchedPayloads.values) {
         expect(pList.single.keys.toSet(), {'Subject', 'OrderDateTime'});
       }
-      final afterTight = h.container
-          .read(todoProvider)
-          .tasksForList(
-            h.container
-                .read(todoProvider)
-                .lists
-                .firstWhere((l) => l.remoteId == 'rf-work'),
-          );
+      todoState = h.container.read(todoProvider);
+      final afterTight = tasksForList(
+        todoState.tasks,
+        todoState.lists.firstWhere((l) => l.remoteId == 'rf-work'),
+      );
       expect(afterTight.map((t) => t.remoteId), [
         'rt-tight-1',
         'rt-tight-3',
@@ -363,9 +364,11 @@ void main() {
       patchedPayloads.clear();
       patchedChangeKeys.clear();
       h.container.read(todoProvider.notifier).selectList('my_day');
-      final myDayVisible = h.container
-          .read(todoProvider)
-          .tasksForList(h.container.read(todoProvider).selectedList);
+      todoState = h.container.read(todoProvider);
+      final myDayVisible = tasksForList(
+        todoState.tasks,
+        todoState.selectedList,
+      );
       expect(myDayVisible.map((t) => t.remoteId), ['rt-w1', 'rt-tight-1']);
       presenter.reorderActiveTasks(myDayVisible, 1, 0);
 
@@ -392,9 +395,11 @@ void main() {
       expect(tightMyDayPatch['Subject'], 'Tight First');
       expect(tightMyDayPatch['CommittedDay'], formatDayString(today));
       expect(tightMyDayPatch['CommittedOrder'], isNotNull);
-      final syncedMyDay = h.container
-          .read(todoProvider)
-          .tasksForList(h.container.read(todoProvider).selectedList);
+      todoState = h.container.read(todoProvider);
+      final syncedMyDay = tasksForList(
+        todoState.tasks,
+        todoState.selectedList,
+      );
       expect(syncedMyDay.map((t) => t.remoteId), ['rt-tight-1', 'rt-w1']);
 
       // 3b) Reorder already-committed task back to top in My Day

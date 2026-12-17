@@ -656,6 +656,7 @@ class _TasksViewScreenState extends ConsumerState<TasksViewScreen> {
   Widget build(BuildContext context) {
     final currentList = ref.watch(selectedListProvider);
     final (:all, :active, :completed) = ref.watch(selectedListTasksProvider);
+    final today = ref.watch(currentLocalDateProvider);
     final selectedTaskId = ref.watch(selectedTaskIdProvider);
     final lists = ref.watch(todoProvider.select((s) => s.lists));
     final explicitExpanded = ref.watch(
@@ -710,7 +711,7 @@ class _TasksViewScreenState extends ConsumerState<TasksViewScreen> {
           );
 
     final subtitle = currentList.smartType == SmartListType.myDay
-        ? DateFormat.MMMMEEEEd().format(DateTime.now())
+        ? DateFormat.MMMMEEEEd().format(today)
         : null;
     final overlayStyle = switch (_mode) {
       TasksViewMode.browsing =>
@@ -737,6 +738,7 @@ class _TasksViewScreenState extends ConsumerState<TasksViewScreen> {
       isCompletedExpanded: isCompletedExpanded,
       plannedGroupOption: viewSettings.plannedGroupOption,
       startOfWeek: viewSettings.startOfWeek,
+      currentDate: today,
       accentColor: accentColor,
       headerFg: headerFg,
       isDark: isDark,

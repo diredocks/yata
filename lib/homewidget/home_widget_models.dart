@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/ordering/todo_sorting.dart';
 import '../data/state/todo_settings_state.dart';
 import '../data/state/todo_state.dart';
+import '../data/tasks/task_list_query.dart';
 import '../l10n/app_localizations.dart';
 import '../models/task_item.dart';
 import '../models/todo_list.dart';
@@ -173,10 +174,12 @@ Map<String, dynamic> buildCanonicalPayload(
   final serializedLists = <Map<String, dynamic>>[];
 
   for (final list in state.lists) {
-    final tasksInList = state.tasksForList(
+    final tasksInList = tasksForList(
+      state.tasks,
       list,
       plannedDueDateFilter: settings.plannedDueDateFilter,
       startOfWeek: settings.startOfWeek,
+      now: effectiveNow,
     );
     final List<TaskItem> orderedTasks;
     if (list.smartType == SmartListType.completed) {

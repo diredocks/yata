@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yata/core/error/app_error.dart';
 import 'package:yata/data/state/todo_provider.dart';
+import 'package:yata/data/tasks/task_list_query.dart';
 import 'package:yata/models/task_item.dart';
 import 'package:yata/models/todo_list.dart';
 import 'package:yata/sync/microsoft/microsoft_todo_api.dart';
@@ -193,10 +194,13 @@ void main() {
       await h.container.read(syncProvider.notifier).syncNow();
       var state = h.container.read(todoProvider);
       final tasksList = state.lists.firstWhere((l) => l.id == 'tasks');
-      expect(state.tasksForList(tasksList).take(2).map((t) => t.id).toList(), [
-        't_1',
-        't_2',
-      ]);
+      expect(
+        tasksForList(state.tasks, tasksList)
+            .take(2)
+            .map((t) => t.id)
+            .toList(),
+        ['t_1', 't_2'],
+      );
       expect(state.tasks.any((t) => t.id == 't_del'), isTrue);
 
       h.container
@@ -215,8 +219,7 @@ void main() {
 
       state = h.container.read(todoProvider);
       expect(
-        state
-            .tasksForList(tasksList)
+        tasksForList(state.tasks, tasksList)
             .where((t) => !t.isCompleted)
             .map((t) => t.id)
             .toList(),

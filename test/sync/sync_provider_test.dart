@@ -5,6 +5,7 @@ import 'package:result_dart/result_dart.dart';
 import 'package:yata/core/result/app_result.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yata/data/state/todo_provider.dart';
+import 'package:yata/data/tasks/task_list_query.dart';
 import 'package:yata/models/task_item.dart';
 import 'package:yata/sync/microsoft/microsoft_todo_api.dart';
 import 'package:yata/sync/sync_dispatcher.dart';
@@ -192,10 +193,10 @@ void main() {
       expect(h.api.callLog, contains('GET tasks(rf-default,null)'));
       final todoState = h.container.read(todoProvider);
       final tasksList = todoState.lists.firstWhere((l) => l.id == 'tasks');
-      expect(todoState.tasksForList(tasksList).map((t) => t.id).toList(), [
-        't_2',
-        't_1',
-      ]);
+      expect(
+        tasksForList(todoState.tasks, tasksList).map((t) => t.id).toList(),
+        ['t_2', 't_1'],
+      );
     });
 
     test('refresh() forces full sync and syncOnSessionStart() respects startupSyncEnabledProvider', () async {

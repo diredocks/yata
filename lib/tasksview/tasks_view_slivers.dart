@@ -23,6 +23,7 @@ class TasksSliverBuilder {
     required this.isCompletedExpanded,
     required this.plannedGroupOption,
     required this.startOfWeek,
+    required this.currentDate,
     required this.accentColor,
     required this.headerFg,
     required this.isDark,
@@ -55,6 +56,7 @@ class TasksSliverBuilder {
   final bool isCompletedExpanded;
   final PlannedGroupOption plannedGroupOption;
   final WeekStart startOfWeek;
+  final DateTime currentDate;
   final Color accentColor;
   final Color headerFg;
   final bool isDark;
@@ -209,7 +211,7 @@ class TasksSliverBuilder {
   }
 
   List<Widget> _buildPlannedBucketSlivers(List<TaskItem> activeTasks) {
-    final groups = groupPlannedTasks(activeTasks, startOfWeek);
+    final groups = groupPlannedTasks(activeTasks, startOfWeek, now: currentDate);
     return [
       for (final group in groups) ...[
         SliverToBoxAdapter(

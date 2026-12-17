@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yata/core/result/app_result.dart';
 import 'package:yata/data/state/todo_provider.dart';
+import 'package:yata/data/tasks/task_list_query.dart';
 import 'package:yata/models/task_item.dart';
 import 'package:yata/models/todo_list.dart';
 import 'package:yata/sync/microsoft/microsoft_todo_api.dart';
@@ -214,9 +215,10 @@ void main() {
 
     final presenter = h.container.read(todoProvider.notifier);
     final state = h.container.read(todoProvider);
-    final visible = state
-        .tasksForList(state.lists.firstWhere((l) => l.id == 'list_0'))
-        .toList();
+    final visible = tasksForList(
+      state.tasks,
+      state.lists.firstWhere((l) => l.id == 'list_0'),
+    ).toList();
     expect(visible.length, greaterThan(2));
     presenter.reorderActiveTasks(visible, 0, 2);
     await _waitForSync(h);

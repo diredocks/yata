@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/state/selected_task_provider.dart';
+import '../data/state/todo_derived_providers.dart';
 import '../data/state/todo_provider.dart';
 import '../data/state/todo_settings_provider.dart';
 import '../detailview/detail_view_screen.dart';
@@ -139,6 +140,7 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen>
   }
 
   Future<void> _onAppResumed() async {
+    ref.invalidate(currentLocalDateProvider);
     await ref.read(homeWidgetSyncProvider).syncFromWidget(reason: 'resume');
     if (!mounted) return;
     ref.read(syncProvider.notifier).onAppResumed();

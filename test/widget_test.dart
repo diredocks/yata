@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yata/data/state/selected_task_provider.dart';
+import 'package:yata/data/tasks/task_list_query.dart';
 import 'package:yata/main.dart';
 import 'package:yata/models/task_item.dart';
 import 'package:yata/data/state/todo_provider.dart';
@@ -205,15 +206,13 @@ void main() {
       expect(find.byIcon(Icons.drag_handle), findsNWidgets(2));
       expect(find.byIcon(Icons.check), findsOneWidget);
 
-      final active = container
-          .read(todoProvider)
-          .tasksForList(container.read(todoProvider).selectedList);
+      final todoState = container.read(todoProvider);
+      final active = tasksForList(todoState.tasks, todoState.selectedList);
       notifier.reorderActiveTasks(active, 0, 1);
       await tester.pumpAndSettle();
 
-      final reordered = container
-          .read(todoProvider)
-          .tasksForList(container.read(todoProvider).selectedList);
+      final nextState = container.read(todoProvider);
+      final reordered = tasksForList(nextState.tasks, nextState.selectedList);
       expect(reordered.first.title, 'First task');
 
       await tester.tap(find.byIcon(Icons.check));

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yata/data/state/todo_provider.dart';
+import 'package:yata/data/tasks/task_list_query.dart';
 import 'package:yata/main.dart';
 import 'package:yata/models/todo_list.dart';
 import 'package:yata/data/preferences.dart';
@@ -44,9 +45,8 @@ void main() {
     (WidgetTester tester) async {
       final container = await pumpAppWithTasks(tester);
 
-      final before = container
-          .read(todoProvider)
-          .tasksForList(container.read(todoProvider).selectedList);
+      final beforeState = container.read(todoProvider);
+      final before = tasksForList(beforeState.tasks, beforeState.selectedList);
       expect(before.map((t) => t.title).toList(), [
         'Third task',
         'Second task',
@@ -79,9 +79,8 @@ void main() {
       await gesture.up();
       await tester.pumpAndSettle();
 
-      final after = container
-          .read(todoProvider)
-          .tasksForList(container.read(todoProvider).selectedList);
+      final afterState = container.read(todoProvider);
+      final after = tasksForList(afterState.tasks, afterState.selectedList);
       expect(after.map((t) => t.title).toList(), [
         'Second task',
         'Third task',
@@ -175,9 +174,8 @@ void main() {
       await gesture.up();
       await tester.pumpAndSettle();
 
-      final after = container
-          .read(todoProvider)
-          .tasksForList(container.read(todoProvider).selectedList);
+      final afterState = container.read(todoProvider);
+      final after = tasksForList(afterState.tasks, afterState.selectedList);
       expect(after.map((t) => t.title).toList(), [
         'First task',
         'Second task',

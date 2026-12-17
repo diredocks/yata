@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yata/data/state/todo_provider.dart';
+import 'package:yata/data/tasks/task_list_query.dart';
 import 'package:yata/detailview/note/note_card_view.dart';
 import 'package:yata/ui/widgets/task_pickers.dart';
 import 'package:yata/l10n/app_localizations.dart';
@@ -656,16 +657,12 @@ void main() {
         reminderAt: tomorrowEarlyLocal.toUtc(),
       );
 
-      final todayFiltered =
-          TodoState(
-            lists: defaultSmartLists(),
-            groups: const [],
-            tasks: [todayTask, tomorrowTask],
-            selectedListId: plannedList.id,
-          ).tasksForList(
-            plannedList,
-            plannedDueDateFilter: PlannedDueDateFilter.today,
-          );
+      final todayFiltered = tasksForList(
+        [todayTask, tomorrowTask],
+        plannedList,
+        plannedDueDateFilter: PlannedDueDateFilter.today,
+        now: now,
+      );
       expect(todayFiltered.map((t) => t.id), ['today_utc_rem']);
 
       final grouped = groupPlannedTasks(

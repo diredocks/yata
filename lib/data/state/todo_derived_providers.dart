@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -7,10 +9,24 @@ import '../../models/todo_list.dart';
 import '../../tasksview/my_day_suggestions.dart';
 import '../../ui/task_grouping.dart';
 import '../ordering/list_ordering.dart';
+import '../tasks/task_list_query.dart';
 import 'todo_provider.dart';
 import 'todo_settings_provider.dart';
 
 part 'todo_derived_providers.g.dart';
+
+@riverpod
+DateTime currentLocalDate(Ref ref) {
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final delay = DateTime(now.year, now.month, now.day + 1).difference(now);
+  final timer = Timer(
+    delay < const Duration(seconds: 1) ? const Duration(seconds: 1) : delay,
+    ref.invalidateSelf,
+  );
+  ref.onDispose(timer.cancel);
+  return today;
+}
 
 @riverpod
 TaskItem? taskById(Ref ref, String taskId) {
@@ -36,10 +52,7 @@ TodoList selectedList(Ref ref) {
 selectedListTasks(Ref ref) {
   final currentList = ref.watch(selectedListProvider);
   final tasks = ref.watch(todoProvider.select((s) => s.tasks));
-  final lists = ref.watch(todoProvider.select((s) => s.lists));
-  final selectedListId = ref.watch(
-    todoProvider.select((s) => s.selectedListId),
-  );
+  final today = ref.watch(currentLocalDateProvider);
   final filterSettings = ref.watch(
     todoSettingsProvider.select(
       (s) => (
@@ -48,16 +61,12 @@ selectedListTasks(Ref ref) {
       ),
     ),
   );
-  final viewState = TodoState(
-    lists: lists,
-    groups: const [],
-    tasks: tasks,
-    selectedListId: selectedListId,
-  );
-  final all = viewState.tasksForList(
+  final all = tasksForList(
+    tasks,
     currentList,
     plannedDueDateFilter: filterSettings.plannedDueDateFilter,
     startOfWeek: filterSettings.startOfWeek,
+    now: today,
   );
   final (:active, :completed) = splitTasksForDisplay(all, currentList);
   return (all: all, active: active, completed: completed);
@@ -76,39 +85,18 @@ homeSidebarData(Ref ref) {
       (s) => (lists: s.lists, groups: s.groups, tasks: s.tasks),
     ),
   );
-  final filterSettings = ref.watch(
-    todoSettingsProvider.select(
-      (s) => (
-        showSmartListImportant: s.showSmartListImportant,
-        showSmartListPlanned: s.showSmartListPlanned,
-        showSmartListAll: s.showSmartListAll,
-        showSmartListCompleted: s.showSmartListCompleted,
-        autoHideEmptySmartLists: s.autoHideEmptySmartLists,
-        plannedDueDateFilter: s.plannedDueDateFilter,
-        startOfWeek: s.startOfWeek,
-      ),
-    ),
-  );
-  final settingsView = TodoSettingsState(
-    showSmartListImportant: filterSettings.showSmartListImportant,
-    showSmartListPlanned: filterSettings.showSmartListPlanned,
-    showSmartListAll: filterSettings.showSmartListAll,
-    showSmartListCompleted: filterSettings.showSmartListCompleted,
-    autoHideEmptySmartLists: filterSettings.autoHideEmptySmartLists,
-    plannedDueDateFilter: filterSettings.plannedDueDateFilter,
-    startOfWeek: filterSettings.startOfWeek,
-  );
-  final viewState = TodoState(
-    lists: entityData.lists,
-    groups: entityData.groups,
-    tasks: entityData.tasks,
-    selectedListId: 'my_day',
-  );
+  final today = ref.watch(currentLocalDateProvider);
+  final settings = ref.watch(todoSettingsProvider);
   final smartLists = entityData.lists
       .where(
         (l) =>
             l.isSmartList &&
-            viewState.isSmartListVisible(l, settings: settingsView),
+            isSmartListVisible(
+              entityData.tasks,
+              l,
+              settings: settings,
+              now: today,
+            ),
       )
       .toList();
   final orderedCustomLists = sortCustomListsByOrder(
@@ -120,16 +108,20 @@ homeSidebarData(Ref ref) {
   );
   final activeCounts = <String, int>{
     for (final list in smartLists)
-      list.id: viewState.activeCountForList(
+      list.id: activeCountForList(
+        entityData.tasks,
         list,
-        plannedDueDateFilter: filterSettings.plannedDueDateFilter,
-        startOfWeek: filterSettings.startOfWeek,
+        plannedDueDateFilter: settings.plannedDueDateFilter,
+        startOfWeek: settings.startOfWeek,
+        now: today,
       ),
     for (final list in orderedCustomLists)
-      list.id: viewState.activeCountForList(
+      list.id: activeCountForList(
+        entityData.tasks,
         list,
-        plannedDueDateFilter: filterSettings.plannedDueDateFilter,
-        startOfWeek: filterSettings.startOfWeek,
+        plannedDueDateFilter: settings.plannedDueDateFilter,
+        startOfWeek: settings.startOfWeek,
+        now: today,
       ),
   };
   return (
@@ -143,5 +135,6 @@ homeSidebarData(Ref ref) {
 @riverpod
 List<SuggestionBucket> myDaySuggestions(Ref ref) {
   final tasks = ref.watch(todoProvider.select((s) => s.tasks));
-  return computeMyDaySuggestions(tasks);
+  final today = ref.watch(currentLocalDateProvider);
+  return computeMyDaySuggestions(tasks, now: today);
 }

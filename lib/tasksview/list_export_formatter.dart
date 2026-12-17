@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../data/state/todo_settings_state.dart';
 import '../data/state/todo_state.dart';
+import '../data/tasks/task_list_query.dart';
 import '../ui/widgets/task_pickers.dart';
 import '../l10n/app_localizations.dart';
 import '../models/task_item.dart';
@@ -24,11 +25,14 @@ List<ExportTaskGroup> buildExportTaskGroups({
   required TodoState state,
   TodoSettingsState settings = const TodoSettingsState(),
   required TodoList currentList,
+  DateTime? now,
 }) {
-  final allTasks = state.tasksForList(
+  final allTasks = tasksForList(
+    state.tasks,
     currentList,
     plannedDueDateFilter: settings.plannedDueDateFilter,
     startOfWeek: settings.startOfWeek,
+    now: now,
   );
   final (:active, :completed) = splitTasksForDisplay(allTasks, currentList);
   final groups = <ExportTaskGroup>[];
@@ -37,7 +41,11 @@ List<ExportTaskGroup> buildExportTaskGroups({
       currentList.sortOption == TaskSortOption.defaultOrder) {
     switch (settings.plannedGroupOption) {
       case PlannedGroupOption.byDueDate:
-        for (final group in groupPlannedTasks(active, settings.startOfWeek)) {
+        for (final group in groupPlannedTasks(
+          active,
+          settings.startOfWeek,
+          now: now,
+        )) {
           groups.add((
             header: plannedBucketLabel(l10n, group.bucket),
             isListBucket: false,
@@ -83,19 +91,20 @@ String formatListForShare({
   required TodoList currentList,
   DateTime? now,
 }) {
+  final referenceNow = (now ?? DateTime.now()).toLocal();
   final listTitle = _displayListTitle(l10n, currentList);
   final groups = buildExportTaskGroups(
     l10n: l10n,
     state: state,
     settings: settings,
     currentList: currentList,
+    now: referenceNow,
   );
   final buffer = StringBuffer()
     ..write(listTitle)
     ..write('\n\n');
 
   final locale = _dateLocale(l10n);
-  final referenceNow = (now ?? DateTime.now()).toLocal();
 
   for (final group in groups) {
     if (group.tasks.isEmpty) continue;
@@ -158,6 +167,7 @@ String formatListForPrintHtml({
     state: state,
     settings: settings,
     currentList: currentList,
+    now: referenceNow,
   );
 
   final sb = StringBuffer()

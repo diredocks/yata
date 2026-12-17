@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yata/data/ordering/todo_sorting.dart';
-import 'package:yata/data/state/todo_state.dart';
+import 'package:yata/data/tasks/task_list_query.dart';
 import 'package:yata/l10n/app_localizations_en.dart';
 import 'package:yata/models/task_item.dart';
 import 'package:yata/models/todo_list.dart';
@@ -276,14 +276,14 @@ void main() {
       firstCompleted.copyWith(title: 'Bravo'),
       secondCompleted.copyWith(title: 'Alpha'),
     ];
-    final state = TodoState(
-      lists: [completedDefault],
-      groups: const [],
-      tasks: alphaTasks,
-      selectedListId: 'completed',
-    );
-    expect(state.tasksForList(completedDefault).map((t) => t.id), ['t2', 't1']);
-    expect(state.tasksForList(completedAlpha).map((t) => t.id), ['t2', 't1']);
+    expect(tasksForList(alphaTasks, completedDefault).map((t) => t.id), [
+      't2',
+      't1',
+    ]);
+    expect(tasksForList(alphaTasks, completedAlpha).map((t) => t.id), [
+      't2',
+      't1',
+    ]);
 
     final customListAlpha = const TodoList(
       id: 'tasks',
@@ -292,14 +292,8 @@ void main() {
       sortOption: TaskSortOption.alphabetical,
       sortAscending: true,
     );
-    final customState = TodoState(
-      lists: [customListAlpha],
-      groups: const [],
-      tasks: alphaTasks,
-      selectedListId: 'tasks',
-    );
     final splitAlpha = splitTasksForDisplay(
-      customState.tasksForList(customListAlpha),
+      tasksForList(alphaTasks, customListAlpha),
       customListAlpha,
     );
     expect(splitAlpha.completed.map((t) => t.id), ['t2', 't1']);

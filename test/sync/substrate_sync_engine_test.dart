@@ -15,6 +15,7 @@ import 'package:yata/data/sync/sync_dirty_fields.dart';
 import 'package:yata/data/sync/sync_outbox.dart';
 import 'package:yata/data/state/todo_provider.dart';
 import 'package:yata/data/state/todo_settings_provider.dart';
+import 'package:yata/data/tasks/task_list_query.dart';
 import 'package:yata/models/account.dart';
 import 'package:yata/models/task_item.dart';
 import 'package:yata/models/todo_list.dart';
@@ -411,9 +412,11 @@ void main() {
       );
 
       h.container.read(todoProvider.notifier).selectList('tasks');
-      final initialOrdered = h.container
-          .read(todoProvider)
-          .tasksForList(h.container.read(todoProvider).selectedList);
+      final initialState = h.container.read(todoProvider);
+      final initialOrdered = tasksForList(
+        initialState.tasks,
+        initialState.selectedList,
+      );
       expect(initialOrdered.first.id, 't_1');
       h.container
           .read(todoProvider.notifier)

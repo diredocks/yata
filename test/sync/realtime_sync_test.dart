@@ -6,6 +6,7 @@ import 'package:yata/data/sync/sync_outbox.dart';
 import 'package:yata/data/state/outbox_mutation_version_provider.dart';
 import 'package:yata/data/state/todo_provider.dart';
 import 'package:yata/data/state/todo_settings_provider.dart';
+import 'package:yata/data/tasks/task_list_query.dart';
 import 'package:yata/models/task_item.dart';
 import 'package:yata/models/todo_list.dart';
 import 'package:yata/sync/microsoft/microsoft_todo_api.dart';
@@ -297,15 +298,14 @@ void main() {
       final todoState = h.container.read(todoProvider);
       final tasksList = todoState.lists.firstWhere((l) => l.id == 'tasks');
       final myDayList = todoState.lists.firstWhere((l) => l.id == 'my_day');
-      expect(todoState.tasksForList(tasksList).map((t) => t.id).toList(), [
-        't_2',
-        't_1',
-        't_3',
-      ]);
-      expect(todoState.tasksForList(myDayList).map((t) => t.id).toList(), [
-        't_2',
-        't_1',
-      ]);
+      expect(
+        tasksForList(todoState.tasks, tasksList).map((t) => t.id).toList(),
+        ['t_2', 't_1', 't_3'],
+      );
+      expect(
+        tasksForList(todoState.tasks, myDayList).map((t) => t.id).toList(),
+        ['t_2', 't_1'],
+      );
 
       final updatedT1 = todoState.tasks.firstWhere((t) => t.id == 't_1');
       expect(updatedT1.steps.single.title, 'Local Step');
@@ -416,10 +416,10 @@ void main() {
 
       final state = h.container.read(todoProvider);
       final tasksList = state.lists.firstWhere((l) => l.id == 'tasks');
-      expect(state.tasksForList(tasksList).map((t) => t.id).toList(), [
-        't_2',
-        't_1',
-      ]);
+      expect(
+        tasksForList(state.tasks, tasksList).map((t) => t.id).toList(),
+        ['t_2', 't_1'],
+      );
       expect(state.tasks.firstWhere((t) => t.id == 't_2').orderDateTime, tNew);
       expect(h.repository.outbox.pendingLocalIds(SyncEntityType.task), isEmpty);
     });

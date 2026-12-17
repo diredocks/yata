@@ -5,6 +5,7 @@ import 'package:yata/models/task_item.dart';
 import 'package:yata/models/todo_list.dart';
 import 'package:yata/data/state/todo_provider.dart';
 import 'package:yata/data/state/todo_settings_provider.dart';
+import 'package:yata/data/tasks/task_list_query.dart';
 import 'package:yata/search/search_providers.dart';
 import 'package:yata/data/preferences.dart';
 
@@ -119,23 +120,21 @@ void main() {
 
       // Starring Alpha moves it to top physically when moveStarredTasksToTop is true
       todoNotifier.toggleTaskImportant(alpha.id);
-      final tasksList = container.read(todoProvider).selectedList;
-      var ordered = container.read(todoProvider).tasksForList(tasksList);
+      var todoState = container.read(todoProvider);
+      var ordered = tasksForList(todoState.tasks, todoState.selectedList);
       expect(ordered.first.title, 'Alpha');
 
       // Manual reorder can still move Alpha below Beta
       todoNotifier.reorderActiveTasks(ordered, 0, 1);
-      ordered = container
-          .read(todoProvider)
-          .tasksForList(container.read(todoProvider).selectedList);
+      todoState = container.read(todoProvider);
+      ordered = tasksForList(todoState.tasks, todoState.selectedList);
       expect(ordered.first.title, 'Beta');
 
       // Selecting importance defaults to descending (important first), clicking again flips
       todoNotifier.setListSortOption('tasks', TaskSortOption.importance);
       expect(container.read(todoProvider).selectedList.sortAscending, isFalse);
-      ordered = container
-          .read(todoProvider)
-          .tasksForList(container.read(todoProvider).selectedList);
+      todoState = container.read(todoProvider);
+      ordered = tasksForList(todoState.tasks, todoState.selectedList);
       expect(ordered.first.title, 'Alpha');
 
       todoNotifier.setListSortOption('tasks', TaskSortOption.importance);
@@ -184,8 +183,8 @@ void main() {
     final completedList = state.lists.firstWhere(
       (l) => l.smartType == SmartListType.completed,
     );
-    expect(state.tasksForList(allList), isEmpty);
-    expect(state.activeCountForList(completedList), 0);
+    expect(tasksForList(state.tasks, allList), isEmpty);
+    expect(activeCountForList(state.tasks, completedList), 0);
   });
 
   test('duplicateList drops completed tasks when they are not kept', () async {
@@ -214,8 +213,8 @@ void main() {
 
     // Keeping completed tasks copies them with their completion state.
     todoNotifier.duplicateList(listId, keepCompleted: true);
-    final keptList = container.read(todoProvider).selectedList;
-    final keptTasks = container.read(todoProvider).tasksForList(keptList);
+    var dupState = container.read(todoProvider);
+    final keptTasks = tasksForList(dupState.tasks, dupState.selectedList);
     expect(
       keptTasks.map((t) => t.title),
       containsAll(['Active', 'Done', 'Partial']),
@@ -227,8 +226,8 @@ void main() {
     // Dropping completed tasks omits them entirely while leaving the other
     // tasks and their step completion state untouched.
     todoNotifier.duplicateList(listId, keepCompleted: false);
-    final droppedList = container.read(todoProvider).selectedList;
-    final droppedTasks = container.read(todoProvider).tasksForList(droppedList);
+    dupState = container.read(todoProvider);
+    final droppedTasks = tasksForList(dupState.tasks, dupState.selectedList);
     expect(
       droppedTasks.map((t) => t.title),
       unorderedEquals(['Active', 'Partial']),
@@ -238,11 +237,11 @@ void main() {
     expect(droppedPartial.steps.single.isCompleted, isTrue);
 
     // The source list itself is untouched.
-    final sourceTasks = container
-        .read(todoProvider)
-        .tasksForList(
-          container.read(todoProvider).lists.firstWhere((l) => l.id == listId),
-        );
+    dupState = container.read(todoProvider);
+    final sourceTasks = tasksForList(
+      dupState.tasks,
+      dupState.lists.firstWhere((l) => l.id == listId),
+    );
     expect(
       sourceTasks.map((t) => t.title),
       unorderedEquals(['Active', 'Done', 'Partial']),
