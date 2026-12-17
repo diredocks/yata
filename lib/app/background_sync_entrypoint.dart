@@ -229,7 +229,7 @@ Future<({bool shouldRetry, bool hasPendingTransfers})> _runHeadlessSyncPass({
   return (shouldRetry: shouldRetry, hasPendingTransfers: hasPendingTransfers);
 }
 
-({TodoState state, TodoSettingsState settings}) _buildSnapshotState(
+({TodoState state, TodoSettings settings}) _buildSnapshotState(
   TodoRepository repository,
   TodoSettingsStore settings,
 ) {

@@ -204,7 +204,7 @@ class HomeWidgetSyncController with WidgetsBindingObserver {
 
   void syncState(
     TodoState state, {
-    TodoSettingsState? settings,
+    TodoSettings? settings,
     bool force = false,
   }) {
     if (_disposed) return;

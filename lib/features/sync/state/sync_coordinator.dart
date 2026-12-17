@@ -88,7 +88,7 @@ class SyncCoordinator {
   }
 
   TodoState get _todoState => _ref.read(todoProvider);
-  TodoSettingsState get _todoSettings => _ref.read(todoSettingsProvider);
+  TodoSettings get _todoSettings => _ref.read(todoSettingsProvider);
 
   late final SyncLane<PushCommand> _pushLane = SyncLane(
     maxCoalesceDelay: maxCoalesceDelay,

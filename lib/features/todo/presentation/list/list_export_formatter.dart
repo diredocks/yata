@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:intl/intl.dart';
 
-import 'package:yata/shared/models/todo_settings_state.dart';
+import 'package:yata/shared/models/todo_settings.dart';
 import 'package:yata/shared/models/todo_state.dart';
 import 'package:yata/features/todo/data/task_list_query.dart';
 import 'package:yata/features/todo/presentation/widgets/task_pickers.dart';
@@ -23,7 +23,7 @@ typedef ExportTaskGroup = ({
 List<ExportTaskGroup> buildExportTaskGroups({
   required AppLocalizations l10n,
   required TodoState state,
-  TodoSettingsState settings = const TodoSettingsState(),
+  TodoSettings settings = const TodoSettings(),
   required TodoList currentList,
   DateTime? now,
 }) {
@@ -87,7 +87,7 @@ List<ExportTaskGroup> buildExportTaskGroups({
 String formatListForShare({
   required AppLocalizations l10n,
   required TodoState state,
-  TodoSettingsState settings = const TodoSettingsState(),
+  TodoSettings settings = const TodoSettings(),
   required TodoList currentList,
   DateTime? now,
 }) {
@@ -153,7 +153,7 @@ String formatListForShare({
 String formatListForPrintHtml({
   required AppLocalizations l10n,
   required TodoState state,
-  TodoSettingsState settings = const TodoSettingsState(),
+  TodoSettings settings = const TodoSettings(),
   required TodoList currentList,
   DateTime? now,
 }) {

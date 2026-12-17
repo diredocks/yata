@@ -4,7 +4,7 @@ import 'package:yata/shared/models/todo_list.dart';
 import 'package:yata/features/sync/data/microsoft/todo_wire_codecs.dart';
 import 'package:yata/features/settings/data/todo_settings_specs.dart';
 import 'package:yata/features/settings/data/todo_settings_store.dart';
-import 'package:yata/shared/models/todo_settings_state.dart';
+import 'package:yata/shared/models/todo_settings.dart';
 import 'package:yata/shared/models/todo_state.dart';
 
 class SmartListSettingKeys {
@@ -69,8 +69,8 @@ Set<String> smartListChangedSettingKeys(TodoList prev, TodoList next) {
 }
 
 Set<String> detectGlobalSettingChanges(
-  TodoSettingsState prev,
-  TodoSettingsState next,
+  TodoSettings prev,
+  TodoSettings next,
 ) => {
   for (final spec in syncedTodoSettingSpecs)
     if (spec.hasChanged(prev, next)) spec.wireKey!,
@@ -79,14 +79,14 @@ Set<String> detectGlobalSettingChanges(
 /// Decodes and applies raw Substrate `/settings` wire key/value entries
 /// directly into [currentSettings] and [lists], skipping any locally dirty keys.
 ({
-  TodoSettingsState settings,
+  TodoSettings settings,
   List<TodoList> lists,
   List<Future<void>> persistFutures,
   Set<String> updatedShowCompletedSmartListIds,
 })
 applyRemoteSettingsWire({
   required TodoSettingsStore settings,
-  required TodoSettingsState currentSettings,
+  required TodoSettings currentSettings,
   required Map<String, String> remoteSettings,
   required List<TodoList> lists,
   required Set<String> dirtySettings,
@@ -167,7 +167,7 @@ applyRemoteSettingsWire({
 String? extractSettingValueForKey(
   TodoState state,
   String key, {
-  TodoSettingsState settings = const TodoSettingsState(),
+  TodoSettings settings = const TodoSettings(),
 }) {
   final globalSpec = todoSettingSpecByWireKey[key];
   if (globalSpec != null) {

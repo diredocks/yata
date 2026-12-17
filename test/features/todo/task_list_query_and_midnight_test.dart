@@ -142,7 +142,7 @@ void main() {
         isSmartListVisible(
           [completedImportant],
           importantList.copyWith(showCompleted: false),
-          settings: const TodoSettingsState(autoHideEmptySmartLists: true),
+          settings: const TodoSettings(autoHideEmptySmartLists: true),
           now: nowLocal,
         ),
         isFalse,
@@ -151,7 +151,7 @@ void main() {
         isSmartListVisible(
           [completedImportant],
           importantList.copyWith(showCompleted: true),
-          settings: const TodoSettingsState(autoHideEmptySmartLists: true),
+          settings: const TodoSettings(autoHideEmptySmartLists: true),
           now: nowLocal,
         ),
         isTrue,
@@ -160,7 +160,7 @@ void main() {
         isSmartListVisible(
           [completedImportant],
           completedList,
-          settings: const TodoSettingsState(
+          settings: const TodoSettings(
             showSmartListCompleted: true,
             autoHideEmptySmartLists: true,
           ),

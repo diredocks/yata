@@ -42,7 +42,7 @@ class TodoNotifier extends _$TodoNotifier {
 
   TodoSettingsStore get _settingsStore => ref.read(todoSettingsStoreProvider);
 
-  TodoSettingsState get _settingsState => ref.read(todoSettingsProvider);
+  TodoSettings get _settingsState => ref.read(todoSettingsProvider);
 
   TodoState get _state => state;
 

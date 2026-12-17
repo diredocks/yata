@@ -8,7 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yata/core/logging/app_logger.dart';
 import 'package:yata/shared/models/todo_list.dart';
 import 'package:yata/features/sync/data/microsoft/todo_wire_codecs.dart';
-import 'package:yata/shared/models/todo_settings_state.dart';
+import 'package:yata/shared/models/todo_settings.dart';
 import 'package:yata/shared/data/backgrounds/custom_background_service.dart';
 
 final _log = appLogFor('TodoSettingsSpecs');
@@ -40,9 +40,9 @@ class _RoutineNotificationConfig {
 List<int> normalizeRoutineDays(Iterable<int> days) =>
     SplayTreeSet<int>.of(days).toList(growable: false);
 
-TodoSettingsState normalizeTodoSettings(
-  TodoSettingsState prev,
-  TodoSettingsState next,
+TodoSettings normalizeTodoSettings(
+  TodoSettings prev,
+  TodoSettings next,
 ) {
   if (!identical(prev.routineNotificationDays, next.routineNotificationDays)) {
     final normalized = normalizeRoutineDays(next.routineNotificationDays);
@@ -101,7 +101,7 @@ List<CustomBackground>? _parseCustomBackgrounds(
   }
 }
 
-/// Table-driven descriptor linking a [TodoSettingsState] field (or compound
+/// Table-driven descriptor linking a [TodoSettings] field (or compound
 /// group of fields) to `SharedPreferences` persistence, change detection, and
 /// optional Substrate `/settings` wire synchronization.
 class TodoSettingSpec<T extends Object> {
@@ -121,8 +121,8 @@ class TodoSettingSpec<T extends Object> {
   factory TodoSettingSpec.boolean({
     required String prefsSuffix,
     String? wireKey,
-    required bool Function(TodoSettingsState state) read,
-    required TodoSettingsState Function(TodoSettingsState state, bool value)
+    required bool Function(TodoSettings state) read,
+    required TodoSettings Function(TodoSettings state, bool value)
     apply,
   }) {
     return TodoSettingSpec<bool>(
@@ -143,8 +143,8 @@ class TodoSettingSpec<T extends Object> {
     String? wireKey,
     E? Function(String raw)? decodeWire,
     String Function(E value)? encodeWire,
-    required E Function(TodoSettingsState state) read,
-    required TodoSettingsState Function(TodoSettingsState state, E value) apply,
+    required E Function(TodoSettings state) read,
+    required TodoSettings Function(TodoSettings state, E value) apply,
   }) {
     return TodoSettingSpec<E>(
       read: read,
@@ -165,12 +165,12 @@ class TodoSettingSpec<T extends Object> {
     );
   }
 
-  final T Function(TodoSettingsState state) read;
-  final TodoSettingsState Function(TodoSettingsState state, T value) apply;
+  final T Function(TodoSettings state) read;
+  final TodoSettings Function(TodoSettings state, T value) apply;
   final T? Function(
     SharedPreferences prefs,
     PrefsKeyResolver keyOf,
-    TodoSettingsState current,
+    TodoSettings current,
   )
   loadFromPrefs;
   final Future<void> Function(
@@ -183,11 +183,11 @@ class TodoSettingSpec<T extends Object> {
   final T? Function(String raw)? decodeWire;
   final String Function(T value)? encodeWire;
 
-  bool hasChanged(TodoSettingsState prev, TodoSettingsState next) =>
+  bool hasChanged(TodoSettings prev, TodoSettings next) =>
       !const DeepCollectionEquality().equals(read(prev), read(next));
 
-  TodoSettingsState loadInto(
-    TodoSettingsState state,
+  TodoSettings loadInto(
+    TodoSettings state,
     SharedPreferences prefs,
     PrefsKeyResolver keyOf,
   ) {
@@ -196,15 +196,15 @@ class TodoSettingSpec<T extends Object> {
   }
 
   Future<void> saveState(
-    TodoSettingsState state,
+    TodoSettings state,
     SharedPreferences prefs,
     PrefsKeyResolver keyOf,
   ) => saveToPrefs(prefs, keyOf, read(state));
 
-  String? encodeState(TodoSettingsState state) => encodeWire?.call(read(state));
+  String? encodeState(TodoSettings state) => encodeWire?.call(read(state));
 
-  TodoSettingsState applyWire({
-    required TodoSettingsState state,
+  TodoSettings applyWire({
+    required TodoSettings state,
     required String? raw,
     required PrefsPersistCallback persist,
     required List<Future<void>> persistFutures,

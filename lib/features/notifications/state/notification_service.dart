@@ -11,7 +11,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import 'package:yata/core/logging/app_logger.dart';
 import 'package:yata/features/notifications/data/reminder_schedule.dart';
-import 'package:yata/shared/models/todo_settings_state.dart';
+import 'package:yata/shared/models/todo_settings.dart';
 import 'package:yata/shared/models/todo_state.dart';
 import 'package:yata/l10n/app_localizations.dart';
 import 'package:yata/core/utils.dart';
@@ -540,7 +540,7 @@ class NotificationService {
 
   Future<void> syncWithState(
     TodoState state, {
-    TodoSettingsState settings = const TodoSettingsState(),
+    TodoSettings settings = const TodoSettings(),
     required NotificationStrings strings,
   }) async {
     await ensureInitialized();

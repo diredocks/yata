@@ -95,7 +95,7 @@ String _weekStartLabel(AppLocalizations l10n, WeekStart start) {
 List<Widget> buildGeneralSettingsTiles({
   required BuildContext context,
   required WidgetRef ref,
-  required TodoSettingsState state,
+  required TodoSettings state,
 }) {
   final l10n = AppLocalizations.of(context);
   final notifier = ref.read(todoSettingsProvider.notifier);
@@ -183,7 +183,7 @@ List<Widget> buildGeneralSettingsTiles({
 List<Widget> buildSmartListsSettingsTiles({
   required BuildContext context,
   required WidgetRef ref,
-  required TodoSettingsState state,
+  required TodoSettings state,
 }) {
   final l10n = AppLocalizations.of(context);
   final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -252,7 +252,7 @@ List<Widget> buildSmartListsSettingsTiles({
 List<Widget> buildNotificationsSettingsTiles({
   required BuildContext context,
   required WidgetRef ref,
-  required TodoSettingsState state,
+  required TodoSettings state,
   required NotificationPermissionStatus permissionStatus,
   required VoidCallback onRequestOrOpenSettings,
   required Future<void> Function() onEnsurePermission,

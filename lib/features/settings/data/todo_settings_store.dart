@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yata/core/logging/app_logger.dart';
 import 'package:yata/features/settings/data/todo_settings_specs.dart';
 import 'package:yata/shared/data/session_scope.dart';
-import 'package:yata/shared/models/todo_settings_state.dart';
+import 'package:yata/shared/models/todo_settings.dart';
 
 final _log = appLogFor('TodoSettingsStore');
 
@@ -54,15 +54,15 @@ class TodoSettingsStore implements SessionScope {
     }
   }
 
-  TodoSettingsState load() {
-    var state = const TodoSettingsState();
+  TodoSettings load() {
+    var state = const TodoSettings();
     for (final spec in todoSettingSpecs) {
       state = spec.loadInto(state, _prefs, _k);
     }
     return state;
   }
 
-  Future<void> saveDiff(TodoSettingsState prev, TodoSettingsState next) {
+  Future<void> saveDiff(TodoSettings prev, TodoSettings next) {
     final futures = <Future<void>>[
       for (final spec in todoSettingSpecs)
         if (spec.hasChanged(prev, next)) spec.saveState(next, _prefs, _k),

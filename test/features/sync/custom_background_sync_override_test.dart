@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yata/features/settings/data/todo_settings_store.dart';
 import 'package:yata/features/settings/data/todo_settings_sync.dart';
-import 'package:yata/shared/models/todo_settings_state.dart';
+import 'package:yata/shared/models/todo_settings.dart';
 import 'package:yata/shared/models/todo_list.dart';
 import 'package:yata/features/sync/data/microsoft/microsoft_todo_models.dart';
 import 'package:yata/features/sync/data/microsoft/substrate_sync_mappers.dart';
@@ -58,7 +58,7 @@ void main() {
       themeColor: ListThemeColor.blue,
       customBackgroundPath: '/tmp/custom_myday.jpg',
     );
-    const settingsState = TodoSettingsState();
+    const settingsState = TodoSettings();
 
     final unchanged = applyRemoteSettingsWire(
       settings: store,

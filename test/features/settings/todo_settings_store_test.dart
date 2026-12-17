@@ -14,7 +14,7 @@ import 'package:yata/shared/models/todo_list.dart';
 import 'package:yata/features/sync/data/microsoft/todo_wire_codecs.dart';
 import 'package:yata/shared/models/sync_outbox.dart';
 
-TodoSettingsState _nonDefaultSettings() => const TodoSettingsState(
+TodoSettings _nonDefaultSettings() => const TodoSettings(
   themeMode: ThemeMode.dark,
   addNewTasksOnTop: false,
   moveStarredTasksToTop: false,
@@ -53,10 +53,10 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
 
     final defaultStore = TodoSettingsStore(prefs);
-    expect(defaultStore.load(), const TodoSettingsState());
+    expect(defaultStore.load(), const TodoSettings());
 
     final target = _nonDefaultSettings();
-    await defaultStore.saveDiff(const TodoSettingsState(), target);
+    await defaultStore.saveDiff(const TodoSettings(), target);
     expect(defaultStore.load(), target);
 
     const expectedDefaultKeys = <String>[
@@ -94,8 +94,8 @@ void main() {
 
     // Named account isolates keys under yata.acct.<id>.*
     final acctStore = TodoSettingsStore(prefs, accountId: 'acct_42');
-    expect(acctStore.load(), const TodoSettingsState());
-    await acctStore.saveDiff(const TodoSettingsState(), target);
+    expect(acctStore.load(), const TodoSettings());
+    await acctStore.saveDiff(const TodoSettings(), target);
     expect(acctStore.load(), target);
     expect(prefs.getString('yata.acct.acct_42.theme_mode'), 'dark');
     expect(prefs.getStringList('yata.acct.acct_42.routine_notification_days'), [
@@ -124,13 +124,13 @@ void main() {
     expect(loaded.dueTodayNotificationHour, 11);
     expect(loaded.dueTodayNotificationMinute, 0);
 
-    final withBg = const TodoSettingsState(
+    final withBg = const TodoSettings(
       customBackgrounds: [CustomBackground(id: 'bg1', filePath: '/tmp/1.jpg')],
     );
-    await store.saveDiff(const TodoSettingsState(), withBg);
+    await store.saveDiff(const TodoSettings(), withBg);
     expect(prefs.containsKey('yata.custom_backgrounds'), isTrue);
 
-    await store.saveDiff(withBg, const TodoSettingsState());
+    await store.saveDiff(withBg, const TodoSettings());
     expect(prefs.containsKey('yata.custom_backgrounds'), isFalse);
   });
 
@@ -143,7 +143,7 @@ void main() {
 
       expect(syncedTodoSettingSpecs, hasLength(20));
 
-      const prev = TodoSettingsState();
+      const prev = TodoSettings();
       final next = _nonDefaultSettings();
       final changedKeys = detectGlobalSettingChanges(prev, next);
       expect(changedKeys, hasLength(20));
@@ -201,8 +201,8 @@ void main() {
       overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
     );
 
-    const prev = TodoSettingsState();
-    const localOnlyChanged = TodoSettingsState(
+    const prev = TodoSettings();
+    const localOnlyChanged = TodoSettings(
       themeMode: ThemeMode.dark,
       useDynamicColor: false,
       quickAddNotificationEnabled: true,

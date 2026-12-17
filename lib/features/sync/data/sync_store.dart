@@ -2,7 +2,7 @@ import 'package:yata/shared/models/sync_outbox.dart';
 import 'package:yata/shared/data/db/todo_repository.dart';
 import 'package:yata/features/settings/data/todo_settings_store.dart';
 import 'package:yata/features/settings/data/todo_settings_sync.dart';
-import 'package:yata/shared/models/todo_settings_state.dart';
+import 'package:yata/shared/models/todo_settings.dart';
 import 'package:yata/shared/models/todo_state.dart';
 import 'package:yata/features/todo/data/list_ordering.dart';
 import 'package:yata/shared/models/task_item.dart';
@@ -240,12 +240,12 @@ class SyncStore {
   /// entity/preference persistence.
   ({
     TodoState nextState,
-    TodoSettingsState nextSettings,
+    TodoSettings nextSettings,
     Future<void> persisted,
   })
   applyRemoteState({
     required TodoState currentState,
-    TodoSettingsState currentSettings = const TodoSettingsState(),
+    TodoSettings currentSettings = const TodoSettings(),
     List<ListGroup>? groups,
     List<TodoList>? lists,
     List<TaskItem>? tasks,

@@ -3,7 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:yata/features/todo/data/todo_sorting.dart';
-import 'package:yata/shared/models/todo_settings_state.dart';
+import 'package:yata/shared/models/todo_settings.dart';
 import 'package:yata/shared/models/todo_state.dart';
 import 'package:yata/features/todo/data/task_list_query.dart';
 import 'package:yata/l10n/app_localizations.dart';
@@ -154,7 +154,7 @@ abstract class WidgetPendingOp with _$WidgetPendingOp {
 
 Map<String, dynamic> buildCanonicalPayload(
   TodoState state, {
-  TodoSettingsState settings = const TodoSettingsState(),
+  TodoSettings settings = const TodoSettings(),
   required String? accountId,
   required String accountName,
   required HomeWidgetStrings strings,

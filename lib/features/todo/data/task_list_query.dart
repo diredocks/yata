@@ -1,7 +1,7 @@
 import 'package:yata/shared/models/task_item.dart';
 import 'package:yata/shared/models/todo_list.dart';
 import 'package:yata/features/todo/data/todo_sorting.dart';
-import 'package:yata/shared/models/todo_settings_state.dart';
+import 'package:yata/shared/models/todo_settings.dart';
 
 /// Returns the tasks belonging to [list], filtered and sorted according to the
 /// list's configuration and optional Planned filter settings.
@@ -48,7 +48,7 @@ int activeCountForList(
 bool isSmartListVisible(
   List<TaskItem> tasks,
   TodoList list, {
-  TodoSettingsState settings = const TodoSettingsState(),
+  TodoSettings settings = const TodoSettings(),
   DateTime? now,
 }) {
   final visibleByToggle = switch (list.smartType) {

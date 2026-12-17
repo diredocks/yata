@@ -7,7 +7,7 @@ import 'package:timezone/timezone.dart' as tz;
 import 'package:yata/features/settings/data/todo_settings_store.dart';
 import 'package:yata/shared/models/default_lists.dart';
 import 'package:yata/features/todo/state/todo_provider.dart';
-import 'package:yata/shared/models/todo_settings_state.dart';
+import 'package:yata/shared/models/todo_settings.dart';
 import 'package:yata/l10n/app_localizations.dart';
 import 'package:yata/shared/models/task_item.dart';
 import 'package:yata/features/notifications/state/notification_service.dart';
@@ -183,7 +183,7 @@ TodoState _makeState({List<TaskItem> tasks = const []}) {
   );
 }
 
-TodoSettingsState _makeSettings({
+TodoSettings _makeSettings({
   bool remindersEnabled = true,
   bool pinReminders = false,
   bool dueTodayNotificationsEnabled = false,
@@ -194,7 +194,7 @@ TodoSettingsState _makeSettings({
   int routineNotificationMinute = 30,
   bool quickAddNotificationEnabled = false,
 }) {
-  return TodoSettingsState(
+  return TodoSettings(
     remindersEnabled: remindersEnabled,
     pinReminders: pinReminders,
     dueTodayNotificationsEnabled: dueTodayNotificationsEnabled,

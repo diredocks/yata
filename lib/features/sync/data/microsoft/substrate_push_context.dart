@@ -2,7 +2,7 @@ import 'package:collection/collection.dart';
 
 import 'package:yata/core/logging/app_logger.dart';
 import 'package:yata/shared/models/sync_outbox.dart';
-import 'package:yata/shared/models/todo_settings_state.dart';
+import 'package:yata/shared/models/todo_settings.dart';
 import 'package:yata/shared/models/todo_state.dart';
 import 'package:yata/shared/models/task_item.dart';
 import 'package:yata/shared/models/todo_list.dart';
@@ -11,7 +11,7 @@ import 'package:yata/features/sync/data/microsoft/microsoft_todo_api.dart';
 
 final _log = appLogFor('SyncEngine');
 
-TodoSettingsState _defaultReadSettings() => const TodoSettingsState();
+TodoSettings _defaultReadSettings() => const TodoSettings();
 
 class OutboxPushOutcome {
   const OutboxPushOutcome({
@@ -68,7 +68,7 @@ class PushContext {
 
   final MicrosoftTodoApi todoApi;
   final TodoState Function() readState;
-  final TodoSettingsState Function() readSettings;
+  final TodoSettings Function() readSettings;
   final WeekStart startOfWeek;
   final SyncOutboxQueue outbox;
   final DateTime nowUtc;

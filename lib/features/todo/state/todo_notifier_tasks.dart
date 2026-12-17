@@ -160,7 +160,7 @@ extension TodoNotifierTasksX on TodoNotifier {
   TaskItem _buildNextRecurringTask(
     TaskItem task,
     DateTime now,
-    TodoSettingsState settings,
+    TodoSettings settings,
   ) {
     final baseDate = task.dueDate ?? DateTime(now.year, now.month, now.day);
     final nextDue = computeNextDueDate(

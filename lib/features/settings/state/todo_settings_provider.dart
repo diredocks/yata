@@ -11,9 +11,9 @@ import 'package:yata/features/sync/state/outbox_mutation_version_provider.dart';
 import 'package:yata/features/todo/state/todo_provider.dart';
 import 'package:yata/shared/data/backgrounds/custom_background_service.dart';
 import 'package:yata/shared/data/preferences.dart';
-import 'package:yata/shared/models/todo_settings_state.dart';
+import 'package:yata/shared/models/todo_settings.dart';
 
-export 'package:yata/shared/models/todo_settings_state.dart';
+export 'package:yata/shared/models/todo_settings.dart';
 
 part 'todo_settings_provider.g.dart';
 
@@ -28,9 +28,9 @@ TodoSettingsStore todoSettingsStore(Ref ref) {
 @Riverpod(keepAlive: true)
 class TodoSettingsNotifier extends _$TodoSettingsNotifier {
   @override
-  TodoSettingsState build() => ref.watch(todoSettingsStoreProvider).load();
+  TodoSettings build() => ref.watch(todoSettingsStoreProvider).load();
 
-  void update(TodoSettingsState Function(TodoSettingsState current) transform) {
+  void update(TodoSettings Function(TodoSettings current) transform) {
     final prev = state;
     final next = normalizeTodoSettings(prev, transform(prev));
     if (next == prev) return;
@@ -55,7 +55,7 @@ class TodoSettingsNotifier extends _$TodoSettingsNotifier {
     }
   }
 
-  void applyRemoteSettings(TodoSettingsState nextState) {
+  void applyRemoteSettings(TodoSettings nextState) {
     if (state != nextState) {
       state = nextState;
     }

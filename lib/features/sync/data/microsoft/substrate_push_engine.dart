@@ -5,7 +5,7 @@ import 'package:yata/core/error/app_error.dart';
 import 'package:yata/core/logging/app_logger.dart';
 import 'package:yata/core/result/app_result.dart';
 import 'package:yata/shared/models/sync_outbox.dart';
-import 'package:yata/shared/models/todo_settings_state.dart';
+import 'package:yata/shared/models/todo_settings.dart';
 import 'package:yata/shared/models/todo_state.dart';
 import 'package:yata/core/network/http_guard.dart';
 import 'package:yata/features/sync/data/microsoft/microsoft_todo_api.dart';
@@ -40,7 +40,7 @@ class SubstratePushEngine {
   /// group deletions -> tasks/steps -> attachments.
   AsyncAppResult<OutboxPushOutcome> pushOutbox({
     required TodoState Function() readState,
-    TodoSettingsState Function()? readSettings,
+    TodoSettings Function()? readSettings,
     required SyncOutboxQueue outbox,
     required DateTime nowUtc,
     Future<void> Function(OutboxPushOutcome itemOutcome)? onItemCommitted,
@@ -54,7 +54,7 @@ class SubstratePushEngine {
       }
       final startState = readState();
       final effectiveReadSettings =
-          readSettings ?? (() => const TodoSettingsState());
+          readSettings ?? (() => const TodoSettings());
       final startSettings = effectiveReadSettings();
       _log.info(
         'push start reason=$reason '

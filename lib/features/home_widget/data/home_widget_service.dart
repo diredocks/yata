@@ -13,7 +13,7 @@ import 'package:yata/core/logging/app_logger.dart';
 import 'package:yata/core/platform/method_channel_events.dart';
 import 'package:yata/core/result/app_result.dart';
 import 'package:yata/features/home_widget/data/home_widget_models.dart';
-import 'package:yata/shared/models/todo_settings_state.dart';
+import 'package:yata/shared/models/todo_settings.dart';
 import 'package:yata/shared/models/todo_state.dart';
 
 export 'package:yata/features/home_widget/data/home_widget_models.dart';
@@ -183,7 +183,7 @@ class HomeWidgetService {
 
   Future<void> syncWithState(
     TodoState state, {
-    TodoSettingsState settings = const TodoSettingsState(),
+    TodoSettings settings = const TodoSettings(),
     String? accountId,
     String accountName = '',
     required HomeWidgetStrings strings,

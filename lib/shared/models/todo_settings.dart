@@ -4,13 +4,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:yata/shared/models/custom_background.dart';
 import 'package:yata/shared/models/todo_list.dart';
 
-part 'todo_settings_state.freezed.dart';
+part 'todo_settings.freezed.dart';
 
 @freezed
-abstract class TodoSettingsState with _$TodoSettingsState {
-  const TodoSettingsState._();
+abstract class TodoSettings with _$TodoSettings {
+  const TodoSettings._();
 
-  const factory TodoSettingsState({
+  const factory TodoSettings({
     @Default(ThemeMode.system) ThemeMode themeMode,
     @Default(true) bool addNewTasksOnTop,
     @Default(true) bool moveStarredTasksToTop,
@@ -40,5 +40,5 @@ abstract class TodoSettingsState with _$TodoSettingsState {
     @Default(<int>[1, 2, 3, 4, 5, 6, 7]) List<int> routineNotificationDays,
     @Default(false) bool quickAddNotificationEnabled,
     @Default(<CustomBackground>[]) List<CustomBackground> customBackgrounds,
-  }) = _TodoSettingsState;
+  }) = _TodoSettings;
 }
