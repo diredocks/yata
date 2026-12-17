@@ -1,20 +1,18 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:collection/collection.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:result_dart/result_dart.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../core/logging/app_logger.dart';
 import '../../core/result/app_result.dart';
 import '../../models/task_item.dart';
 import '../../models/todo_list.dart';
 import '../attachments/attachment_cleanup.dart';
+import '../lists/todo_settings_store.dart';
 import '../sync/sync_outbox.dart';
 import 'todo_database.dart';
-import '../lists/todo_settings_store.dart';
-
-final _log = appLogFor('TodoRepository');
+import 'todo_record_mappers.dart';
 
 /// Database used when none is registered (widget tests / web bootstrapping).
 final TodoDatabase sharedFallbackTodoDatabase = TodoDatabase();
@@ -34,7 +32,7 @@ class _AccountCache {
   Future<void>? attachmentCleanup;
 }
 
-/// Drift <-> freezed mapping, in-memory cache and guarded DB access.
+/// Relational Drift <-> Freezed mapping, in-memory cache, and guarded DB access.
 ///
 /// A repository instance is bound to one account/prefs session, so callers
 /// never pass account or scope keys around.
@@ -62,14 +60,6 @@ class TodoRepository {
     database ?? sharedFallbackTodoDatabase,
     TodoSettingsStore(prefs, accountId: accountId),
   );
-
-  static const _outboxKind = 'outbox';
-  static const _syncMetaKind = 'sync_meta';
-
-  static const _groupsDeltaLinkKey = 'groups_delta_link';
-  static const _foldersDeltaLinkKey = 'folders_delta_link';
-  static const _taskDeltaLinksKey = 'task_delta_links';
-  static const _cachedEndpointKey = 'cached_endpoint';
 
   /// Cache buckets are shared by every repository over the same database, so a
   /// second instance for the same session sees the same data.
@@ -117,16 +107,11 @@ class TodoRepository {
     _cache.cachedEndpointFetchedAt = nowUtc;
     return _persistWrite(
       'saveCachedEndpointUrl',
-      () => _db.upsertSyncMutationRecord(
-        SyncMutationRecordsCompanion.insert(
-          accountKey: accountKey,
-          kind: _syncMetaKind,
-          itemKey: _cachedEndpointKey,
-          position: 0,
-          payloadJson: jsonEncode({
-            'url': url,
-            'fetchedAt': nowUtc.toIso8601String(),
-          }),
+      () => _db.upsertAccountSyncState(
+        AccountSyncStateRecordsCompanion(
+          accountKey: Value(accountKey),
+          cachedEndpointUrl: Value(url),
+          cachedEndpointFetchedAt: Value(nowUtc),
         ),
       ),
     );
@@ -140,62 +125,53 @@ class TodoRepository {
     bool updateFoldersDeltaLink = false,
     Map<String, String>? taskDeltaLinks,
   }) {
-    final writes = <({String key, Map<String, dynamic>? payload})>[];
+    final updateSyncState = updateGroupsDeltaLink || updateFoldersDeltaLink;
     if (updateGroupsDeltaLink) {
-      final normalized = (groupsDeltaLink == null || groupsDeltaLink.isEmpty)
+      _cache.groupsDeltaLink =
+          (groupsDeltaLink == null || groupsDeltaLink.isEmpty)
           ? null
           : groupsDeltaLink;
-      _cache.groupsDeltaLink = normalized;
-      writes.add((
-        key: _groupsDeltaLinkKey,
-        payload: normalized == null ? null : {'value': normalized},
-      ));
     }
     if (updateFoldersDeltaLink) {
-      final normalized = (foldersDeltaLink == null || foldersDeltaLink.isEmpty)
+      _cache.foldersDeltaLink =
+          (foldersDeltaLink == null || foldersDeltaLink.isEmpty)
           ? null
           : foldersDeltaLink;
-      _cache.foldersDeltaLink = normalized;
-      writes.add((
-        key: _foldersDeltaLinkKey,
-        payload: normalized == null ? null : {'value': normalized},
-      ));
     }
     if (taskDeltaLinks != null) {
-      final normalized = Map<String, String>.unmodifiable({
+      _cache.taskDeltaLinks = Map<String, String>.unmodifiable({
         for (final entry in taskDeltaLinks.entries)
           if (entry.value.isNotEmpty) entry.key: entry.value,
       });
-      _cache.taskDeltaLinks = normalized;
-      writes.add((
-        key: _taskDeltaLinksKey,
-        payload: normalized.isEmpty ? null : {'links': normalized},
-      ));
     }
-    if (writes.isEmpty) {
+    if (!updateSyncState && taskDeltaLinks == null) {
       return Future.value(const Success(unit));
     }
     return _persistWrite(
       'saveSyncMetaBatch',
       () => _db.transaction(() async {
-        for (final entry in writes) {
-          if (entry.payload == null) {
-            await _db.deleteSyncMutationRecords(
-              accountKey,
-              kind: _syncMetaKind,
-              itemKeys: [entry.key],
-            );
-          } else {
-            await _db.upsertSyncMutationRecord(
-              SyncMutationRecordsCompanion.insert(
+        if (updateSyncState) {
+          await _db.upsertAccountSyncState(
+            AccountSyncStateRecordsCompanion(
+              accountKey: Value(accountKey),
+              groupsDeltaLink: updateGroupsDeltaLink
+                  ? Value(_cache.groupsDeltaLink)
+                  : const Value.absent(),
+              foldersDeltaLink: updateFoldersDeltaLink
+                  ? Value(_cache.foldersDeltaLink)
+                  : const Value.absent(),
+            ),
+          );
+        }
+        if (taskDeltaLinks != null) {
+          await _db.replaceTaskDeltaLinks(accountKey, [
+            for (final entry in _cache.taskDeltaLinks.entries)
+              TaskDeltaLinkRecordsCompanion.insert(
                 accountKey: accountKey,
-                kind: _syncMetaKind,
-                itemKey: entry.key,
-                position: 0,
-                payloadJson: jsonEncode(entry.payload),
+                folderId: entry.key,
+                deltaLink: entry.value,
               ),
-            );
-          }
+          ]);
         }
       }),
     );
@@ -215,10 +191,25 @@ class TodoRepository {
     final listRows = await db.selectTodoListRecords(accountKey);
     final groupRows = await db.selectListGroupRecords(accountKey);
     final taskRows = await db.selectTaskItemRecords(accountKey);
+    final stepRowsByTaskId = (await db.selectTaskStepRecords(
+      accountKey,
+    )).groupListsBy((r) => r.taskId);
+    final attachmentRowsByTaskId = (await db.selectTaskAttachmentRecords(
+      accountKey,
+    )).groupListsBy((r) => r.taskId);
+
     return (
-      lists: _decodeRows(listRows, (r) => r.payloadJson, TodoList.fromJson),
-      groups: _decodeRows(groupRows, (r) => r.payloadJson, ListGroup.fromJson),
-      tasks: _decodeRows(taskRows, (r) => r.payloadJson, TaskItem.fromJson),
+      lists: List<TodoList>.unmodifiable(listRows.map(todoListFromRecord)),
+      groups: List<ListGroup>.unmodifiable(groupRows.map(listGroupFromRecord)),
+      tasks: List<TaskItem>.unmodifiable(
+        taskRows.map(
+          (row) => taskItemFromRecords(
+            row,
+            stepRowsByTaskId[row.id] ?? const [],
+            attachmentRowsByTaskId[row.id] ?? const [],
+          ),
+        ),
+      ),
     );
   }
 
@@ -230,21 +221,22 @@ class TodoRepository {
     return guardDbCall(() async {
       await _cache.writeQueue;
       final entities = await _loadEntityTables(_db, accountKey);
-      final allMutations = await _db.selectSyncMutationRecords(accountKey);
-
-      final groupedMutations = allMutations.groupListsBy((row) => row.kind);
-      final outboxOps = _decodeRows(
-        groupedMutations[_outboxKind] ?? const [],
-        (r) => r.payloadJson,
-        SyncOutboxOp.fromJson,
-      );
+      final outboxRows = await _db.selectSyncOutboxRecords(accountKey);
+      final syncState = await _db.selectAccountSyncState(accountKey);
+      final deltaLinkRows = await _db.selectTaskDeltaLinks(accountKey);
 
       final cache = _cache;
       cache.lists = entities.lists.isEmpty ? null : entities.lists;
       cache.groups = entities.groups;
       cache.tasks = entities.tasks;
-      cache.outbox = SyncOutboxQueue(outboxOps);
-      _applyLoadedSyncMeta(cache, groupedMutations[_syncMetaKind] ?? const []);
+      cache.outbox = SyncOutboxQueue(outboxRows.map(syncOutboxOpFromRecord));
+      cache.groupsDeltaLink = syncState?.groupsDeltaLink;
+      cache.foldersDeltaLink = syncState?.foldersDeltaLink;
+      cache.cachedEndpointUrl = syncState?.cachedEndpointUrl;
+      cache.cachedEndpointFetchedAt = syncState?.cachedEndpointFetchedAt;
+      cache.taskDeltaLinks = Map<String, String>.unmodifiable({
+        for (final row in deltaLinkRows) row.folderId: row.deltaLink,
+      });
       return unit;
     }, operation: 'preloadAccount');
   }
@@ -265,54 +257,6 @@ class TodoRepository {
       cache.tasks = entities.tasks;
       return unit;
     }, operation: 'reloadEntities');
-  }
-
-  void _applyLoadedSyncMeta(
-    _AccountCache cache,
-    List<SyncMutationRecord> rows,
-  ) {
-    cache.groupsDeltaLink = null;
-    cache.foldersDeltaLink = null;
-    cache.taskDeltaLinks = const {};
-    cache.cachedEndpointUrl = null;
-    cache.cachedEndpointFetchedAt = null;
-
-    for (final row in rows) {
-      try {
-        final payload = _decodePayload(row.payloadJson);
-        switch (row.itemKey) {
-          case _groupsDeltaLinkKey:
-            if (payload['value'] case final String v when v.isNotEmpty) {
-              cache.groupsDeltaLink = v;
-            }
-          case _foldersDeltaLinkKey:
-            if (payload['value'] case final String v when v.isNotEmpty) {
-              cache.foldersDeltaLink = v;
-            }
-          case _taskDeltaLinksKey:
-            if (payload['links'] case final Map links) {
-              cache.taskDeltaLinks = Map<String, String>.unmodifiable({
-                for (final e in links.entries)
-                  if ((e.key, e.value) case (final String k, final String v)
-                      when v.isNotEmpty)
-                    k: v,
-              });
-            }
-          case _cachedEndpointKey:
-            final url = payload['url'];
-            final fetchedRaw = payload['fetchedAt'];
-            if (url is String && url.isNotEmpty && fetchedRaw is String) {
-              final fetchedAt = DateTime.tryParse(fetchedRaw);
-              if (fetchedAt != null) {
-                cache.cachedEndpointUrl = url;
-                cache.cachedEndpointFetchedAt = fetchedAt.toUtc();
-              }
-            }
-        }
-      } on Object catch (error) {
-        _log.warning('discarding unreadable sync_meta ${row.itemKey}', error);
-      }
-    }
   }
 
   Future<T> _enqueueWrite<T>(Future<T> Function() action) {
@@ -369,37 +313,36 @@ class TodoRepository {
     unawaited(job);
   }
 
-  TodoListRecordsCompanion _listCompanion(TodoList list, int position) =>
-      TodoListRecordsCompanion.insert(
-        accountKey: accountKey,
-        id: list.id,
-        position: position,
-        payloadJson: jsonEncode(list.toJson()),
-      );
-
-  ListGroupRecordsCompanion _groupCompanion(ListGroup group, int position) =>
-      ListGroupRecordsCompanion.insert(
-        accountKey: accountKey,
-        id: group.id,
-        position: position,
-        payloadJson: jsonEncode(group.toJson()),
-      );
-
-  TaskItemRecordsCompanion _taskCompanion(TaskItem task, int position) =>
-      TaskItemRecordsCompanion.insert(
-        accountKey: accountKey,
-        id: task.id,
-        listId: task.listId,
-        position: position,
-        payloadJson: jsonEncode(task.toJson()),
-      );
+  static List<TaskItem> _applyTaskPatch(
+    List<TaskItem> previous,
+    Iterable<TaskItem> upsertTasks,
+    Set<String> deleteIds,
+  ) {
+    final pendingById = {
+      for (final t in upsertTasks)
+        if (!deleteIds.contains(t.id)) t.id: t,
+    };
+    return List<TaskItem>.unmodifiable([
+      for (final existing in previous)
+        if (!deleteIds.contains(existing.id))
+          pendingById.remove(existing.id) ?? existing,
+      ...pendingById.values,
+    ]);
+  }
 
   ({
     List<TaskItem> snapshot,
     List<TaskItemRecordsCompanion> upserts,
+    List<TaskStepRecordsCompanion> stepRows,
+    List<TaskAttachmentRecordsCompanion> attachmentRows,
+    List<String> touchedTaskIds,
     List<String> deleteIds,
   })
-  _diffTasks(List<TaskItem> previous, List<TaskItem> next) {
+  _diffTasks(
+    List<TaskItem> previous,
+    List<TaskItem> next, {
+    Set<String> extraDeleteIds = const {},
+  }) {
     final snapshot = List<TaskItem>.unmodifiable(next);
     final prevById = <String, ({TaskItem task, int position})>{
       for (final (i, item) in previous.indexed)
@@ -407,185 +350,41 @@ class TodoRepository {
     };
     final nextIds = <String>{};
     final upserts = <TaskItemRecordsCompanion>[];
+    final stepRows = <TaskStepRecordsCompanion>[];
+    final attachmentRows = <TaskAttachmentRecordsCompanion>[];
+    final touchedTaskIds = <String>{};
+
     for (final (i, item) in snapshot.indexed) {
       nextIds.add(item.id);
       final prev = prevById[item.id];
       if (prev == null || prev.position != i || prev.task != item) {
-        upserts.add(_taskCompanion(item, i));
+        upserts.add(taskItemToCompanion(accountKey, item, i));
+        touchedTaskIds.add(item.id);
+        for (final (sIdx, step) in item.steps.indexed) {
+          stepRows.add(taskStepToCompanion(accountKey, item.id, step, sIdx));
+        }
+        for (final (aIdx, attachment) in item.attachments.indexed) {
+          attachmentRows.add(
+            taskAttachmentToCompanion(accountKey, item.id, attachment, aIdx),
+          );
+        }
       }
     }
-    final deleteIds = [
+
+    final deleteIds = {
       for (final item in previous)
         if (!nextIds.contains(item.id)) item.id,
-    ];
-    return (snapshot: snapshot, upserts: upserts, deleteIds: deleteIds);
-  }
-
-  ({List<TaskItem> nextTasks, List<TaskItemRecordsCompanion> upserts})
-  _mergeTasks(
-    List<TaskItem> previous,
-    Iterable<TaskItem> upsertTasks, {
-    Set<String> deleteIds = const {},
-  }) {
-    final uniqueById = {
-      for (final t in upsertTasks)
-        if (!deleteIds.contains(t.id)) t.id: t,
+      ...extraDeleteIds,
     };
-    final pendingById = Map<String, TaskItem>.of(uniqueById);
-    final built = <TaskItem>[];
-    final positions = <String, int>{};
-    for (final existing in previous) {
-      if (deleteIds.contains(existing.id)) continue;
-      final replacement = pendingById.remove(existing.id);
-      if (replacement != null) {
-        positions[replacement.id] = built.length;
-        built.add(replacement);
-      } else {
-        built.add(existing);
-      }
-    }
-    for (final added in pendingById.values) {
-      positions[added.id] = built.length;
-      built.add(added);
-    }
-    final upserts = [
-      for (final task in uniqueById.values)
-        _taskCompanion(task, positions[task.id]!),
-    ];
-    return (nextTasks: List<TaskItem>.unmodifiable(built), upserts: upserts);
-  }
+    touchedTaskIds.addAll(deleteIds);
 
-  Future<void> _applyOutboxDelta(OutboxPersistenceDelta delta) async {
-    if (delta.deleteSeqs.isNotEmpty) {
-      await _db.deleteSyncMutationRecords(
-        accountKey,
-        kind: _outboxKind,
-        itemKeys: [for (final s in delta.deleteSeqs) s.toString()],
-      );
-    }
-    for (final op in delta.upsertOps) {
-      await _db.upsertSyncMutationRecord(
-        SyncMutationRecordsCompanion.insert(
-          accountKey: accountKey,
-          kind: _outboxKind,
-          itemKey: op.seq.toString(),
-          position: op.seq,
-          payloadJson: jsonEncode(op.toJson()),
-        ),
-      );
-    }
-  }
-
-  AsyncAppResult<Unit> _persistTasksChange(
-    String operation,
-    List<TaskItem> previousTasks,
-    List<TaskItem> nextTasks,
-    Future<void> Function() write,
-  ) {
-    final snapshot = List<TaskItem>.unmodifiable(nextTasks);
-    _cache.tasks = snapshot;
-    _scheduleAttachmentCleanup(
-      unreferencedAttachmentPaths(previousTasks, snapshot),
-    );
-    return _persistWrite(operation, write);
-  }
-
-  /// Row-level upsert of a single task without rewriting unrelated rows.
-  AsyncAppResult<Unit> upsertTask(TaskItem task, {int? position}) {
-    final current = _cache.tasks;
-    final existingIdx = current.indexWhere((t) => t.id == task.id);
-    final resolvedPosition =
-        position ?? (existingIdx >= 0 ? existingIdx : current.length);
-    final nextTasks = [
-      for (final item in current)
-        if (item.id == task.id) task else item,
-      if (existingIdx < 0) task,
-    ];
-    return _persistTasksChange(
-      'upsertTask',
-      current,
-      nextTasks,
-      () => _db.upsertTaskItemRecord(_taskCompanion(task, resolvedPosition)),
-    );
-  }
-
-  /// Row-level batch upsert of [tasks] without rewriting unrelated rows.
-  AsyncAppResult<Unit> upsertTasks(Iterable<TaskItem> tasks) {
-    final taskList = tasks.toList(growable: false);
-    if (taskList.isEmpty) {
-      return Future.value(const Success(unit));
-    }
-    final current = _cache.tasks;
-    final merged = _mergeTasks(current, taskList);
-    return _persistTasksChange(
-      'upsertTasks',
-      current,
-      merged.nextTasks,
-      () => _db.transaction(() async {
-        for (final companion in merged.upserts) {
-          await _db.upsertTaskItemRecord(companion);
-        }
-      }),
-    );
-  }
-
-  /// Row-level deletion of a single task without rewriting unrelated rows.
-  AsyncAppResult<Unit> deleteTask(String taskId) {
-    final current = _cache.tasks;
-    final nextTasks = current
-        .where((t) => t.id != taskId)
-        .toList(growable: false);
-    return _persistTasksChange(
-      'deleteTask',
-      current,
-      nextTasks,
-      () => _db.deleteTaskItemRecord(accountKey, taskId),
-    );
-  }
-
-  AsyncAppResult<Unit> saveLists(List<TodoList> lists) {
-    final snapshot = List<TodoList>.unmodifiable(lists);
-    _cache.lists = snapshot;
-    return _persistWrite(
-      'saveLists',
-      () => _db.replaceTodoListRecords(
-        accountKey,
-        snapshot
-            .mapIndexed((i, item) => _listCompanion(item, i))
-            .toList(growable: false),
-      ),
-    );
-  }
-
-  AsyncAppResult<Unit> saveGroups(List<ListGroup> groups) {
-    final snapshot = List<ListGroup>.unmodifiable(groups);
-    _cache.groups = snapshot;
-    return _persistWrite(
-      'saveGroups',
-      () => _db.replaceListGroupRecords(
-        accountKey,
-        snapshot
-            .mapIndexed((i, item) => _groupCompanion(item, i))
-            .toList(growable: false),
-      ),
-    );
-  }
-
-  /// Persists [tasks] using a row-level diff against the cached snapshot so
-  /// pull and realtime merges only touch added, modified, repositioned, or
-  /// removed rows.
-  AsyncAppResult<Unit> saveTasks(List<TaskItem> tasks) {
-    final current = _cache.tasks;
-    final diff = _diffTasks(current, tasks);
-    return _persistTasksChange(
-      'saveTasks',
-      current,
-      diff.snapshot,
-      () => _db.applyTaskItemDiff(
-        accountKey,
-        upserts: diff.upserts,
-        deleteIds: diff.deleteIds,
-      ),
+    return (
+      snapshot: snapshot,
+      upserts: upserts,
+      stepRows: stepRows,
+      attachmentRows: attachmentRows,
+      touchedTaskIds: touchedTaskIds.toList(growable: false),
+      deleteIds: deleteIds.toList(growable: false),
     );
   }
 
@@ -612,22 +411,32 @@ class TodoRepository {
     if (listSnapshot != null) _cache.lists = listSnapshot;
 
     final taskUpserts = <TaskItemRecordsCompanion>[];
+    final stepRows = <TaskStepRecordsCompanion>[];
+    final attachmentRows = <TaskAttachmentRecordsCompanion>[];
+    final touchedTaskIds = <String>[];
     final taskDeleteIds = <String>[];
     List<TaskItem>? nextTasks;
 
     if (fullTasks != null) {
       final diff = _diffTasks(prevTasks, fullTasks);
       taskUpserts.addAll(diff.upserts);
+      stepRows.addAll(diff.stepRows);
+      attachmentRows.addAll(diff.attachmentRows);
+      touchedTaskIds.addAll(diff.touchedTaskIds);
       taskDeleteIds.addAll(diff.deleteIds);
       nextTasks = diff.snapshot;
     } else {
       final upsertList = upsertTasks.toList(growable: false);
       final deleteSet = deleteTaskIds.toSet();
       if (upsertList.isNotEmpty || deleteSet.isNotEmpty) {
-        final merged = _mergeTasks(prevTasks, upsertList, deleteIds: deleteSet);
-        taskUpserts.addAll(merged.upserts);
-        taskDeleteIds.addAll(deleteSet);
-        nextTasks = merged.nextTasks;
+        final patched = _applyTaskPatch(prevTasks, upsertList, deleteSet);
+        final diff = _diffTasks(prevTasks, patched, extraDeleteIds: deleteSet);
+        taskUpserts.addAll(diff.upserts);
+        stepRows.addAll(diff.stepRows);
+        attachmentRows.addAll(diff.attachmentRows);
+        touchedTaskIds.addAll(diff.touchedTaskIds);
+        taskDeleteIds.addAll(diff.deleteIds);
+        nextTasks = diff.snapshot;
       }
     }
 
@@ -635,19 +444,18 @@ class TodoRepository {
         ? _cache.outbox.takePendingPersistenceDelta()
         : const OutboxPersistenceDelta();
 
-    final orphanedPaths = nextTasks != null
-        ? unreferencedAttachmentPaths(prevTasks, nextTasks)
-        : const <String>[];
     if (nextTasks != null) {
       _cache.tasks = nextTasks;
+      _scheduleAttachmentCleanup(
+        unreferencedAttachmentPaths(prevTasks, nextTasks),
+      );
     }
-    _scheduleAttachmentCleanup(orphanedPaths);
 
+    final hasTaskWork = taskUpserts.isNotEmpty || taskDeleteIds.isNotEmpty;
     final hasDbWork =
         groupSnapshot != null ||
         listSnapshot != null ||
-        taskUpserts.isNotEmpty ||
-        taskDeleteIds.isNotEmpty ||
+        hasTaskWork ||
         !outboxDelta.isEmpty;
 
     if (!_db.persistToSqlite || !hasDbWork) {
@@ -661,7 +469,7 @@ class TodoRepository {
           await _db.replaceListGroupRecords(
             accountKey,
             groupSnapshot
-                .mapIndexed((i, item) => _groupCompanion(item, i))
+                .mapIndexed((i, item) => listGroupToCompanion(accountKey, item, i))
                 .toList(growable: false),
           );
         }
@@ -669,43 +477,50 @@ class TodoRepository {
           await _db.replaceTodoListRecords(
             accountKey,
             listSnapshot
-                .mapIndexed((i, item) => _listCompanion(item, i))
+                .mapIndexed((i, item) => todoListToCompanion(accountKey, item, i))
                 .toList(growable: false),
           );
         }
-        if (taskUpserts.isNotEmpty || taskDeleteIds.isNotEmpty) {
+        if (hasTaskWork) {
           await _db.applyTaskItemDiff(
             accountKey,
             upserts: taskUpserts,
+            stepRows: stepRows,
+            attachmentRows: attachmentRows,
+            touchedTaskIds: touchedTaskIds,
             deleteIds: taskDeleteIds,
           );
         }
         if (!outboxDelta.isEmpty) {
-          await _applyOutboxDelta(outboxDelta);
+          await _db.applySyncOutboxDelta(
+            accountKey,
+            deleteSeqs: outboxDelta.deleteSeqs,
+            upserts: [
+              for (final op in outboxDelta.upsertOps)
+                syncOutboxOpToCompanion(accountKey, op),
+            ],
+          );
         }
       }),
     );
   }
 
-  AsyncAppResult<Unit> saveOutbox() {
-    final delta = _cache.outbox.takePendingPersistenceDelta();
-    if (delta.isEmpty) {
-      return Future.value(const Success(unit));
-    }
+  AsyncAppResult<Unit> saveGroups(List<ListGroup> groups) =>
+      persistSyncBatch(groups: groups);
 
-    return _persistWrite(
-      'saveOutbox',
-      () => _db.transaction(() => _applyOutboxDelta(delta)),
-    );
-  }
+  AsyncAppResult<Unit> saveLists(List<TodoList> lists) =>
+      persistSyncBatch(lists: lists);
 
-  static List<T> _decodeRows<R, T>(
-    Iterable<R> rows,
-    String Function(R row) payloadOf,
-    T Function(Map<String, dynamic> json) fromJson,
-  ) => List<T>.unmodifiable(
-    rows.map((row) => fromJson(_decodePayload(payloadOf(row)))),
-  );
+  AsyncAppResult<Unit> saveTasks(List<TaskItem> tasks) =>
+      persistSyncBatch(fullTasks: tasks);
+
+  AsyncAppResult<Unit> upsertTask(TaskItem task) =>
+      persistSyncBatch(upsertTasks: [task]);
+
+  AsyncAppResult<Unit> deleteTask(String taskId) =>
+      persistSyncBatch(deleteTaskIds: [taskId]);
+
+  AsyncAppResult<Unit> saveOutbox() => persistSyncBatch(saveOutbox: true);
 
   AsyncAppResult<Unit> deleteAccountRecords() {
     final cache = _caches[_db]?.remove(scopeKey);
@@ -721,12 +536,5 @@ class TodoRepository {
       );
       return unit;
     }, operation: 'deleteAccountRecords');
-  }
-
-  static Map<String, dynamic> _decodePayload(String payloadJson) {
-    final decoded = jsonDecode(payloadJson);
-    if (decoded is Map<String, dynamic>) return decoded;
-    if (decoded is Map) return Map<String, dynamic>.from(decoded);
-    throw FormatException('Expected a JSON object payload.', payloadJson);
   }
 }

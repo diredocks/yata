@@ -126,16 +126,12 @@ void main() {
     });
 
     test('returns DatabaseError when a stored payload is corrupted', () async {
-      await database
-          .into(database.todoListRecords)
-          .insert(
-            TodoListRecordsCompanion.insert(
-              accountKey: 'acct',
-              id: 'broken',
-              position: 0,
-              payloadJson: '{"id":',
-            ),
-          );
+      await database.customInsert(
+        'INSERT INTO todo_list_records '
+        '(account_key, id, position, title, theme_color, sort_option, '
+        'sort_ascending, show_completed, order_date_time) '
+        "VALUES ('acct', 'broken', 0, 'Broken', 'blue', 'defaultOrder', 1, 1, 'not-a-date')",
+      );
 
       final result = await repository.preload();
       final error = result.exceptionOrNull();
