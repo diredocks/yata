@@ -1,6 +1,7 @@
 import 'package:drift/native.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:logging/logging.dart';
 import 'package:result_dart/result_dart.dart';
 import 'package:yata/core/error/app_error.dart';
 import 'package:yata/core/logging/app_logger.dart';
@@ -157,6 +158,9 @@ void main() {
 List<String> _captureLogs() {
   final messages = <String>[];
   resetAppLogCollapse();
+  final previousLevel = Logger.root.level;
+  Logger.root.level = Level.INFO;
+  addTearDown(() => Logger.root.level = previousLevel);
   final original = debugPrint;
   debugPrint = (String? message, {int? wrapWidth}) {
     messages.add(message ?? '');

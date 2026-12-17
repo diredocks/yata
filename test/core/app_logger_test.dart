@@ -6,11 +6,13 @@ import 'package:yata/core/logging/app_logger.dart';
 void main() {
   final messages = <String>[];
   late void Function(String? message, {int? wrapWidth}) originalPrint;
+  late Level previousLevel;
 
   setUp(() {
     messages.clear();
     resetAppLogCollapse();
     appLogClock = DateTime.now;
+    previousLevel = Logger.root.level;
     Logger.root.level = Level.INFO;
     originalPrint = debugPrint;
     debugPrint = (String? message, {int? wrapWidth}) {
@@ -20,7 +22,7 @@ void main() {
 
   tearDown(() {
     debugPrint = originalPrint;
-    Logger.root.level = Level.INFO;
+    Logger.root.level = previousLevel;
   });
 
   test('prints [LEVEL] label: message', () {
