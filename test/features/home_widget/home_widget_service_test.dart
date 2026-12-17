@@ -120,10 +120,8 @@ void main() {
 
         expect(transport.commits, hasLength(1));
         final snapshot = transport.commits.single.decoded;
-        expect(snapshot['version'], 1);
         expect(snapshot['accountId'], 'acct_1');
         expect(snapshot['dateKey'], '2026-11-24');
-        expect(snapshot['locale'], 'zh');
         expect(snapshot['myDayLabel'], '我的一天');
         expect(snapshot['todayLabel'], '今天');
         expect(snapshot['yesterdayLabel'], '昨天');
@@ -162,7 +160,6 @@ void main() {
         final t1Json = tasksJson.firstWhere((e) => e['id'] == 't1');
         expect(t1Json['dueLabel'], '今天');
         expect(t1Json['dueDateYmd'], '2026-11-24');
-        expect(t1Json['reminderAtMs'], isA<int>());
         expect(t1Json['isOverdue'], isFalse);
         expect(t1Json['isImportant'], isTrue);
         expect(t1Json['listTitle'], 'Work');

@@ -2,7 +2,6 @@ package top.clickfling.yata.widget
 
 import android.app.Activity
 import android.appwidget.AppWidgetManager
-import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -18,7 +17,6 @@ import top.clickfling.yata.R
 class TodoWidgetFolderPickerActivity : Activity() {
 
     private var appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
-    private var returnResult = false
 
     private sealed interface PickerRow {
         data class Folder(val info: WidgetListInfo) : PickerRow
@@ -33,7 +31,6 @@ class TodoWidgetFolderPickerActivity : Activity() {
             AppWidgetManager.EXTRA_APPWIDGET_ID,
             AppWidgetManager.INVALID_APPWIDGET_ID,
         ) ?: AppWidgetManager.INVALID_APPWIDGET_ID
-        returnResult = intent?.getBooleanExtra(EXTRA_RETURN_RESULT, false) ?: false
 
         findViewById<View>(R.id.widget_picker_backdrop).setOnClickListener {
             finish()
@@ -67,12 +64,7 @@ class TodoWidgetFolderPickerActivity : Activity() {
             val row = rows[position]
             if (row !is PickerRow.Folder) return@setOnItemClickListener
             val selected = row.info
-            if (returnResult) {
-                setResult(
-                    RESULT_OK,
-                    Intent().putExtra(EXTRA_SELECTED_LIST_ID, selected.id),
-                )
-            } else if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+            if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
                 val prev = TodoWidgetData.loadConfig(this, appWidgetId)
                 TodoWidgetData.saveConfig(this, appWidgetId, prev.copy(listId = selected.id))
                 TodoWidgetProvider.updateAppWidget(
@@ -159,8 +151,4 @@ class TodoWidgetFolderPickerActivity : Activity() {
         }
     }
 
-    companion object {
-        const val EXTRA_RETURN_RESULT = "extra_return_result"
-        const val EXTRA_SELECTED_LIST_ID = "extra_selected_list_id"
-    }
 }

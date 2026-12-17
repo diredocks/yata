@@ -216,10 +216,8 @@ Map<String, dynamic> buildCanonicalPayload(
   ];
 
   return {
-    'version': 1,
     'accountId': accountId,
     'dateKey': localDateKey(effectiveNow),
-    'locale': strings.localeName,
     'emptyMessage': strings.emptyListMessage,
     'myDayLabel': strings.myDay,
     'todayLabel': strings.today,
@@ -259,7 +257,6 @@ Map<String, dynamic> _serializeTask(
       DateTime(dueDate.year, dueDate.month, dueDate.day).isBefore(todayDay);
   return {
     'id': task.id,
-    'listId': task.listId,
     'listTitle': listTitle,
     'title': task.title,
     'isCompleted': task.isCompleted,
@@ -268,7 +265,6 @@ Map<String, dynamic> _serializeTask(
     'hasDueDate': dueDate != null,
     'dueDateYmd': dueDate == null ? null : localDateKey(dueDate),
     'hasReminder': task.reminderAt != null,
-    'reminderAtMs': task.reminderAt?.toUtc().millisecondsSinceEpoch,
     'isRecurring': task.hasRecurrence,
     'isOverdue': isOverdue,
     'dueLabel': _formatDueDate(

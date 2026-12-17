@@ -28,7 +28,6 @@ data class WidgetListInfo(
 
 data class WidgetTaskItem(
     val id: String,
-    val listId: String,
     val listTitle: String,
     val title: String,
     val isCompleted: Boolean,
@@ -37,7 +36,6 @@ data class WidgetTaskItem(
     val hasDueDate: Boolean,
     val dueDateYmd: String? = null,
     val hasReminder: Boolean,
-    val reminderAtMs: Long? = null,
     val isRecurring: Boolean,
     val isOverdue: Boolean,
     val dueLabel: String,
@@ -467,7 +465,6 @@ object TodoWidgetData {
     private fun parseTask(obj: JSONObject): WidgetTaskItem {
         return WidgetTaskItem(
             id = obj.optString("id"),
-            listId = obj.optString("listId"),
             listTitle = obj.optString("listTitle"),
             title = obj.optString("title"),
             isCompleted = obj.optBoolean("isCompleted", false),
@@ -476,7 +473,6 @@ object TodoWidgetData {
             hasDueDate = obj.optBoolean("hasDueDate", false),
             dueDateYmd = obj.optNullableString("dueDateYmd"),
             hasReminder = obj.optBoolean("hasReminder", false),
-            reminderAtMs = obj.optNullableLong("reminderAtMs"),
             isRecurring = obj.optBoolean("isRecurring", false),
             isOverdue = obj.optBoolean("isOverdue", false),
             dueLabel = obj.optString("dueLabel"),
@@ -554,9 +550,5 @@ object TodoWidgetData {
 
     private fun JSONObject.optNullableInt(key: String): Int? {
         return if (has(key) && !isNull(key)) optInt(key) else null
-    }
-
-    private fun JSONObject.optNullableLong(key: String): Long? {
-        return if (has(key) && !isNull(key)) optLong(key) else null
     }
 }
