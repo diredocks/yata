@@ -1,33 +1,37 @@
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yata/data/account/account_provider.dart';
 import 'package:yata/data/state/todo_provider.dart';
-import 'package:yata/data/state/todo_settings_provider.dart';
+import 'package:yata/homewidget/home_widget_sync.dart';
 import 'package:yata/models/account.dart';
 import 'package:yata/models/task_item.dart';
-import 'package:yata/homewidget/home_widget_sync.dart';
+import 'package:yata/sync/sync_coordinator.dart';
+import 'package:yata/sync/sync_dispatcher.dart';
+import 'package:yata/sync/sync_provider.dart';
 
 import '../helpers/home_widget_fakes.dart';
 
-WidgetEventHost _eventHost(
-  WidgetTestHarness h, {
-  Future<void> Function()? runCloudSync,
-  VoidCallback? scheduleBackgroundedAppCloudSync,
-}) {
-  return WidgetEventHost(
-    readActiveAccount: () => h.container.read(accountProvider).activeAccount,
-    readTodoState: () => h.container.read(todoProvider),
-    readTodoSettings: () => h.container.read(todoSettingsProvider),
-    readRepository: () => h.container.read(todoRepositoryProvider),
-    setTaskCompleted: (taskId, {required completed}) => h.container
-        .read(todoProvider.notifier)
-        .setTaskCompleted(taskId, completed: completed),
-    toggleTaskImportant: (taskId) =>
-        h.container.read(todoProvider.notifier).toggleTaskImportant(taskId),
-    runCloudSync: runCloudSync ?? () async {},
-    scheduleBackgroundedAppCloudSync: scheduleBackgroundedAppCloudSync ?? () {},
-  );
+class _FakeSyncNotifier extends SyncNotifier {
+  _FakeSyncNotifier({this.onSyncNow, this.onScheduleDebouncedSync});
+
+  final Future<void> Function()? onSyncNow;
+  final VoidCallback? onScheduleDebouncedSync;
+
+  @override
+  SyncState build() => const SyncState();
+
+  @override
+  Future<void> syncNow({
+    bool forceFullSync = false,
+    SyncReason reason = SyncReason.manual,
+  }) => onSyncNow?.call() ?? Future<void>.value();
+
+  @override
+  void scheduleDebouncedSync({
+    Duration delay = SyncCoordinator.debounceDuration,
+    bool forceFullSync = false,
+    SyncReason reason = SyncReason.debounced,
+  }) => onScheduleDebouncedSync?.call();
 }
 
 void main() {
@@ -111,12 +115,12 @@ void main() {
         ),
       ]);
 
-      final result = await WidgetEventProcessor(
-        widgetService: h.container.read(homeWidgetServiceProvider),
-        host: _eventHost(h),
-        strings: HomeWidgetStrings.fromLocale(const Locale('en')),
-        isBackground: false,
-      ).process();
+      final result = await h.container
+          .read(widgetEventProcessorProvider)
+          .process(
+            strings: HomeWidgetStrings.fromLocale(const Locale('en')),
+            isBackground: false,
+          );
 
       expect(result.didMutate, isTrue);
       final tasks = h.container.read(todoProvider).tasks;
@@ -141,12 +145,12 @@ void main() {
         ),
       ]);
 
-      await WidgetEventProcessor(
-        widgetService: h.container.read(homeWidgetServiceProvider),
-        host: _eventHost(h),
-        strings: HomeWidgetStrings.fromLocale(const Locale('en')),
-        isBackground: false,
-      ).process();
+      await h.container
+          .read(widgetEventProcessorProvider)
+          .process(
+            strings: HomeWidgetStrings.fromLocale(const Locale('en')),
+            isBackground: false,
+          );
 
       expect(h.transport.storage[kWidgetSnapshotKey], isNull);
       expect(h.transport.storage[kWidgetPendingOpsKey], isNull);
@@ -160,21 +164,25 @@ void main() {
         final h = await createWidgetTestHarness(
           accounts: [localAccount],
           activeAccountId: 'acct_a',
+          overrides: [
+            syncProvider.overrideWith(
+              () => _FakeSyncNotifier(
+                onSyncNow: () async {
+                  throw StateError('network down');
+                },
+              ),
+            ),
+          ],
         );
         h.transport.storage[kWidgetRefreshRequestedKey] = true;
         h.transport.storage[kWidgetIsRefreshingKey] = true;
 
-        final result = await WidgetEventProcessor(
-          widgetService: h.container.read(homeWidgetServiceProvider),
-          host: _eventHost(
-            h,
-            runCloudSync: () async {
-              throw StateError('network down');
-            },
-          ),
-          strings: HomeWidgetStrings.fromLocale(const Locale('en')),
-          isBackground: true,
-        ).process();
+        final result = await h.container
+            .read(widgetEventProcessorProvider)
+            .process(
+              strings: HomeWidgetStrings.fromLocale(const Locale('en')),
+              isBackground: true,
+            );
 
         expect(result.didSync, isFalse);
         expect(h.transport.storage[kWidgetRefreshRequestedKey], isFalse);
@@ -191,10 +199,20 @@ void main() {
         createdAt: DateTime.utc(2026, 11, 24, 8),
       );
 
+      var bgCloudSyncCalls = 0;
       final hBg = await createWidgetTestHarness(
         accounts: [msAccount],
         activeAccountId: 'acct_ms',
         initialTasks: [task],
+        overrides: [
+          syncProvider.overrideWith(
+            () => _FakeSyncNotifier(
+              onSyncNow: () async {
+                bgCloudSyncCalls += 1;
+              },
+            ),
+          ),
+        ],
       );
       hBg.transport.setPendingOps([
         const WidgetPendingOp(
@@ -205,24 +223,32 @@ void main() {
           accountId: 'acct_ms',
         ),
       ]);
-      var bgCloudSyncCalls = 0;
-      await WidgetEventProcessor(
-        widgetService: hBg.container.read(homeWidgetServiceProvider),
-        host: _eventHost(
-          hBg,
-          runCloudSync: () async {
-            bgCloudSyncCalls += 1;
-          },
-        ),
-        strings: HomeWidgetStrings.fromLocale(const Locale('en')),
-        isBackground: true,
-      ).process();
+      await hBg.container
+          .read(widgetEventProcessorProvider)
+          .process(
+            strings: HomeWidgetStrings.fromLocale(const Locale('en')),
+            isBackground: true,
+          );
       expect(bgCloudSyncCalls, 1);
 
+      var scheduledDebouncedCalls = 0;
+      var fgDirectSyncCalls = 0;
       final hFgPaused = await createWidgetTestHarness(
         accounts: [msAccount],
         activeAccountId: 'acct_ms',
         initialTasks: [task],
+        overrides: [
+          syncProvider.overrideWith(
+            () => _FakeSyncNotifier(
+              onSyncNow: () async {
+                fgDirectSyncCalls += 1;
+              },
+              onScheduleDebouncedSync: () {
+                scheduledDebouncedCalls += 1;
+              },
+            ),
+          ),
+        ],
       );
       hFgPaused.transport.setPendingOps([
         const WidgetPendingOp(
@@ -233,23 +259,13 @@ void main() {
           accountId: 'acct_ms',
         ),
       ]);
-      var scheduledDebouncedCalls = 0;
-      var fgDirectSyncCalls = 0;
-      await WidgetEventProcessor(
-        widgetService: hFgPaused.container.read(homeWidgetServiceProvider),
-        host: _eventHost(
-          hFgPaused,
-          runCloudSync: () async {
-            fgDirectSyncCalls += 1;
-          },
-          scheduleBackgroundedAppCloudSync: () {
-            scheduledDebouncedCalls += 1;
-          },
-        ),
-        strings: HomeWidgetStrings.fromLocale(const Locale('en')),
-        isBackground: false,
-        isAppForeground: false,
-      ).process();
+      await hFgPaused.container
+          .read(widgetEventProcessorProvider)
+          .process(
+            strings: HomeWidgetStrings.fromLocale(const Locale('en')),
+            isBackground: false,
+            isAppForeground: false,
+          );
       expect(fgDirectSyncCalls, 0);
       expect(scheduledDebouncedCalls, 1);
     });

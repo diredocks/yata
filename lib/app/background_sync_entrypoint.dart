@@ -16,13 +16,12 @@ import '../data/state/todo_provider.dart';
 import '../data/state/todo_settings_provider.dart';
 import '../data/db/todo_repository.dart';
 import '../data/lists/todo_settings_store.dart';
-import '../homewidget/home_widget_service.dart';
+import '../homewidget/home_widget_sync.dart';
 import '../models/account.dart';
 import '../models/default_lists.dart';
 import '../sync/background_sync_bridge.dart';
 import '../sync/microsoft/microsoft_todo_api.dart';
 import '../sync/microsoft/substrate_push_engine.dart';
-import '../sync/sync_dispatcher.dart';
 import '../sync/sync_provider.dart';
 import '../sync/sync_store.dart';
 import '../data/db/todo_database.dart';
@@ -253,29 +252,14 @@ Future<void> _runWidgetPass({
   required String reason,
 }) async {
   final strings = await HomeWidgetService.resolveSystemStrings();
-  final result = await WidgetEventProcessor(
-    widgetService: HomeWidgetService(const FlutterHomeWidgetTransport()),
-    host: WidgetEventHost(
-      readActiveAccount: () => container.read(accountProvider).activeAccount,
-      readTodoState: () => container.read(todoProvider),
-      readTodoSettings: () => container.read(todoSettingsProvider),
-      readRepository: () => container.read(todoRepositoryProvider),
-      setTaskCompleted: (taskId, {required completed}) => container
-          .read(todoProvider.notifier)
-          .setTaskCompleted(taskId, completed: completed),
-      toggleTaskImportant: (taskId) =>
-          container.read(todoProvider.notifier).toggleTaskImportant(taskId),
-      runCloudSync: () => container
-          .read(syncProvider.notifier)
-          .syncNow(reason: SyncReason.homeWidget),
-      scheduleBackgroundedAppCloudSync: () => container
-          .read(syncProvider.notifier)
-          .scheduleDebouncedSync(delay: const Duration(milliseconds: 400)),
-    ),
-    strings: strings,
-    isBackground: true,
-    isAppForeground: false,
-  ).process(reason: reason);
+  final result = await container
+      .read(widgetEventProcessorProvider)
+      .process(
+        strings: strings,
+        isBackground: true,
+        isAppForeground: false,
+        reason: reason,
+      );
   if (!result.didMutate && !result.didSync) return;
   await prefs.setInt(
     kWidgetLastMutationMsKey,

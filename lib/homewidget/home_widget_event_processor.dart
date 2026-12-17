@@ -4,37 +4,16 @@ import 'dart:math';
 
 import 'package:collection/collection.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/result/app_result.dart';
-import '../data/db/todo_repository.dart';
-import '../data/state/todo_settings_state.dart';
-import '../data/state/todo_state.dart';
+import '../data/account/account_provider.dart';
+import '../data/state/todo_provider.dart';
+import '../data/state/todo_settings_provider.dart';
 import '../models/account.dart';
+import '../sync/sync_dispatcher.dart';
+import '../sync/sync_provider.dart';
 import 'home_widget_service.dart';
-
-/// Host callbacks decoupling [WidgetEventProcessor] from Riverpod.
-class WidgetEventHost {
-  const WidgetEventHost({
-    required this.readActiveAccount,
-    required this.readTodoState,
-    required this.readTodoSettings,
-    required this.readRepository,
-    required this.setTaskCompleted,
-    required this.toggleTaskImportant,
-    required this.runCloudSync,
-    required this.scheduleBackgroundedAppCloudSync,
-  });
-
-  final Account? Function() readActiveAccount;
-  final TodoState Function() readTodoState;
-  final TodoSettingsState Function() readTodoSettings;
-  final TodoRepository Function() readRepository;
-  final void Function(String taskId, {required bool completed})
-  setTaskCompleted;
-  final void Function(String taskId) toggleTaskImportant;
-  final Future<void> Function() runCloudSync;
-  final VoidCallback scheduleBackgroundedAppCloudSync;
-}
 
 @immutable
 class WidgetEventProcessResult {
@@ -48,20 +27,47 @@ class WidgetEventProcessResult {
 }
 
 class WidgetEventProcessor {
-  WidgetEventProcessor({
+  const WidgetEventProcessor({
+    required this._ref,
     required this._widgetService,
-    required this._host,
+  });
+
+  final Ref _ref;
+  final HomeWidgetService _widgetService;
+
+  Future<WidgetEventProcessResult> process({
+    required HomeWidgetStrings strings,
+    required bool isBackground,
+    bool isAppForeground = true,
+    bool Function()? isActive,
+    String reason = '',
+  }) {
+    return _WidgetEventRun(
+      ref: _ref,
+      widgetService: _widgetService,
+      strings: strings,
+      isBackground: isBackground,
+      isAppForeground: isAppForeground,
+      isActive: isActive,
+    ).process(reason: reason);
+  }
+}
+
+class _WidgetEventRun {
+  _WidgetEventRun({
+    required this._ref,
+    required this._widgetService,
     required this._strings,
     required this._isBackground,
-    this._isAppForeground = true,
+    required this._isAppForeground,
     this._isActive,
   });
 
   static const Duration _refreshSyncTimeout = Duration(seconds: 20);
   static const Duration _bgMutationSyncTimeout = Duration(seconds: 15);
 
+  final Ref _ref;
   final HomeWidgetService _widgetService;
-  final WidgetEventHost _host;
   final HomeWidgetStrings _strings;
   final bool _isBackground;
   final bool _isAppForeground;
@@ -84,7 +90,7 @@ class WidgetEventProcessor {
     final refreshRequested = await _widgetService.readRefreshRequested();
     if (!_active) return _result;
 
-    final activeAccountId = _host.readActiveAccount()?.id;
+    final activeAccountId = _ref.read(accountProvider).activeAccount?.id;
     if (activeAccountId == null) {
       await _widgetService.clearWidgetData();
       return _result;
@@ -92,7 +98,7 @@ class WidgetEventProcessor {
 
     _highestAckedOpId = _applyOps(pendingOps, activeAccountId, prevAckedOpId);
     if (_didMutate) {
-      await _host.readRepository().flushPendingWrites();
+      await _ref.read(todoRepositoryProvider).flushPendingWrites();
       if (!_active) return _result;
     }
 
@@ -142,7 +148,7 @@ class WidgetEventProcessor {
   }
 
   void _applySingleOp(WidgetPendingOp op) {
-    final target = _host.readTodoState().tasks.firstWhereOrNull(
+    final target = _ref.read(todoProvider).tasks.firstWhereOrNull(
       (t) => t.id == op.taskId,
     );
     if (target == null) return;
@@ -150,11 +156,13 @@ class WidgetEventProcessor {
     switch (op.type) {
       case WidgetPendingOpType.toggleComplete
           when target.isCompleted != op.value:
-        _host.setTaskCompleted(op.taskId, completed: op.value);
+        _ref
+            .read(todoProvider.notifier)
+            .setTaskCompleted(op.taskId, completed: op.value);
         _didMutate = true;
       case WidgetPendingOpType.toggleImportant
           when target.isImportant != op.value:
-        _host.toggleTaskImportant(op.taskId);
+        _ref.read(todoProvider.notifier).toggleTaskImportant(op.taskId);
         _didMutate = true;
       case WidgetPendingOpType.toggleComplete ||
           WidgetPendingOpType.toggleImportant:
@@ -181,12 +189,14 @@ class WidgetEventProcessor {
     if (!_didMutate || !_active) return;
     if (!_isBackground) {
       if (!_isAppForeground) {
-        _host.scheduleBackgroundedAppCloudSync();
+        _ref
+            .read(syncProvider.notifier)
+            .scheduleDebouncedSync(delay: const Duration(milliseconds: 400));
       }
       return;
     }
 
-    final activeAccount = _host.readActiveAccount();
+    final activeAccount = _ref.read(accountProvider).activeAccount;
     if (activeAccount is! MicrosoftAccount) return;
 
     _didSync = await _runBoundedSync(
@@ -201,21 +211,24 @@ class WidgetEventProcessor {
   Future<bool> _runBoundedSync(Duration timeout, String operation) async {
     var timedOut = false;
     final result = await guardAsyncUnit(
-      () => _host.runCloudSync().timeout(
-        timeout,
-        onTimeout: () {
-          timedOut = true;
-        },
-      ),
+      () => _ref
+          .read(syncProvider.notifier)
+          .syncNow(reason: SyncReason.homeWidget)
+          .timeout(
+            timeout,
+            onTimeout: () {
+              timedOut = true;
+            },
+          ),
       operation: operation,
     );
     return result.isSuccess() && !timedOut;
   }
 
   Future<void> _flushAndPushSnapshot({bool clearRefreshing = false}) async {
-    await _host.readRepository().flushPendingWrites();
+    await _ref.read(todoRepositoryProvider).flushPendingWrites();
     if (!_active) return;
-    if (_host.readActiveAccount()?.id == null) {
+    if (_ref.read(accountProvider).activeAccount?.id == null) {
       await _widgetService.clearWidgetData();
       return;
     }
@@ -226,10 +239,10 @@ class WidgetEventProcessor {
     bool clearRefreshing = false,
     bool force = false,
   }) {
-    final account = _host.readActiveAccount();
+    final account = _ref.read(accountProvider).activeAccount;
     return _widgetService.syncWithState(
-      _host.readTodoState(),
-      settings: _host.readTodoSettings(),
+      _ref.read(todoProvider),
+      settings: _ref.read(todoSettingsProvider),
       accountId: account?.id,
       accountName: account?.displayName ?? '',
       strings: _strings,

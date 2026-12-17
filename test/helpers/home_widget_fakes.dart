@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yata/data/state/todo_provider.dart';
@@ -125,6 +126,7 @@ Future<WidgetTestHarness> createWidgetTestHarness({
   String? activeAccountId,
   List<TaskItem> initialTasks = const [],
   Map<String, Object> extraPrefs = const {},
+  List<Override> overrides = const [],
 }) async {
   SharedPreferences.setMockInitialValues({
     'yata.accounts': jsonEncode(accounts.map((a) => a.toJson()).toList()),
@@ -148,6 +150,7 @@ Future<WidgetTestHarness> createWidgetTestHarness({
       sharedPreferencesProvider.overrideWithValue(prefs),
       todoDatabaseProvider.overrideWithValue(db),
       homeWidgetServiceProvider.overrideWithValue(HomeWidgetService(transport)),
+      ...overrides,
     ],
   );
   addTearDown(() async {

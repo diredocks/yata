@@ -8,79 +8,30 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/result/app_result.dart';
 import '../data/account/account_provider.dart';
-import '../data/db/todo_repository.dart';
 import '../data/preferences.dart';
 import '../data/state/todo_provider.dart';
 import '../data/state/todo_settings_provider.dart';
-import '../models/account.dart';
-import '../sync/sync_dispatcher.dart';
-import '../sync/sync_provider.dart';
 import 'home_widget_service.dart';
 
 export 'home_widget_service.dart';
 
 part 'home_widget_sync.g.dart';
 
-/// Host callbacks decoupling [HomeWidgetSyncController] from Riverpod.
-class HomeWidgetSyncHost {
-  const HomeWidgetSyncHost({
-    required this.readActiveAccount,
-    required this.readTodoState,
-    required this.readTodoSettings,
-    required this.readRepository,
-    required this.reloadProvidersAfterBackgroundMutation,
-    required this.setTaskCompleted,
-    required this.toggleTaskImportant,
-    required this.runCloudSync,
-    required this.scheduleBackgroundedAppCloudSync,
-  });
-
-  final Account? Function() readActiveAccount;
-  final TodoState Function() readTodoState;
-  final TodoSettingsState Function() readTodoSettings;
-  final TodoRepository Function() readRepository;
-  final Future<void> Function() reloadProvidersAfterBackgroundMutation;
-  final void Function(String taskId, {required bool completed})
-  setTaskCompleted;
-  final void Function(String taskId) toggleTaskImportant;
-  final Future<void> Function() runCloudSync;
-  final VoidCallback scheduleBackgroundedAppCloudSync;
+@Riverpod(keepAlive: true)
+WidgetEventProcessor widgetEventProcessor(Ref ref) {
+  return WidgetEventProcessor(
+    ref: ref,
+    widgetService: ref.watch(homeWidgetServiceProvider),
+  );
 }
 
 @Riverpod(keepAlive: true)
 HomeWidgetSyncController homeWidgetSync(Ref ref) {
-  final prefs = ref.watch(sharedPreferencesProvider);
-  final service = ref.watch(homeWidgetServiceProvider);
   final controller = HomeWidgetSyncController(
-    prefs: prefs,
-    service: service,
-    host: HomeWidgetSyncHost(
-      readActiveAccount: () => ref.read(accountProvider).activeAccount,
-      readTodoState: () => ref.read(todoProvider),
-      readTodoSettings: () => ref.read(todoSettingsProvider),
-      readRepository: () => ref.read(todoRepositoryProvider),
-      reloadProvidersAfterBackgroundMutation: () async {
-        if (!ref.mounted) return;
-        ref.invalidate(accountProvider);
-        if (ref.read(accountProvider).activeAccount != null) {
-          await ref.read(todoRepositoryProvider).preload();
-          if (!ref.mounted) return;
-          ref.invalidate(todoProvider);
-          ref.invalidate(todoSettingsProvider);
-        }
-      },
-      setTaskCompleted: (taskId, {required completed}) => ref
-          .read(todoProvider.notifier)
-          .setTaskCompleted(taskId, completed: completed),
-      toggleTaskImportant: (taskId) =>
-          ref.read(todoProvider.notifier).toggleTaskImportant(taskId),
-      runCloudSync: () => ref
-          .read(syncProvider.notifier)
-          .syncNow(reason: SyncReason.homeWidget),
-      scheduleBackgroundedAppCloudSync: () => ref
-          .read(syncProvider.notifier)
-          .scheduleDebouncedSync(delay: const Duration(milliseconds: 400)),
-    ),
+    ref: ref,
+    prefs: ref.watch(sharedPreferencesProvider),
+    service: ref.watch(homeWidgetServiceProvider),
+    eventProcessor: ref.watch(widgetEventProcessorProvider),
   );
   ref.onDispose(controller.dispose);
   return controller;
@@ -138,11 +89,11 @@ class HomeWidgetAutoSyncNotifier extends _$HomeWidgetAutoSyncNotifier {
 /// Coordinates app-side home widget synchronization, lifecycle, and click URIs.
 class HomeWidgetSyncController with WidgetsBindingObserver {
   HomeWidgetSyncController({
-    required SharedPreferences prefs,
+    required this._ref,
+    required this._prefs,
     required this._service,
-    required this._host,
-  }) : _prefs = prefs,
-       _lastKnownMutationMs = prefs.getInt(kWidgetLastMutationMsKey) ?? 0,
+    required this._eventProcessor,
+  }) : _lastKnownMutationMs = _prefs.getInt(kWidgetLastMutationMsKey) ?? 0,
        _isAppForeground =
            WidgetsBinding.instance.lifecycleState != AppLifecycleState.paused,
        _strings = HomeWidgetStrings.fromLocales(
@@ -159,9 +110,10 @@ class HomeWidgetSyncController with WidgetsBindingObserver {
     });
   }
 
+  final Ref _ref;
   final SharedPreferences _prefs;
   final HomeWidgetService _service;
-  final HomeWidgetSyncHost _host;
+  final WidgetEventProcessor _eventProcessor;
   final StreamController<HomeWidgetAction> _actionsController =
       StreamController<HomeWidgetAction>.broadcast();
 
@@ -218,28 +170,17 @@ class HomeWidgetSyncController with WidgetsBindingObserver {
       final latestMs = _prefs.getInt(kWidgetLastMutationMsKey) ?? 0;
       if (latestMs > _lastKnownMutationMs) {
         _lastKnownMutationMs = latestMs;
-        await _host.reloadProvidersAfterBackgroundMutation();
+        await _reloadProvidersAfterBackgroundMutation();
         if (_disposed) return;
       }
 
-      await WidgetEventProcessor(
-        widgetService: _service,
-        host: WidgetEventHost(
-          readActiveAccount: _host.readActiveAccount,
-          readTodoState: _host.readTodoState,
-          readTodoSettings: _host.readTodoSettings,
-          readRepository: _host.readRepository,
-          setTaskCompleted: _host.setTaskCompleted,
-          toggleTaskImportant: _host.toggleTaskImportant,
-          runCloudSync: _host.runCloudSync,
-          scheduleBackgroundedAppCloudSync:
-              _host.scheduleBackgroundedAppCloudSync,
-        ),
+      await _eventProcessor.process(
         strings: _strings,
         isBackground: false,
         isAppForeground: _isAppForeground,
         isActive: () => !_disposed,
-      ).process(reason: reason);
+        reason: reason,
+      );
       if (_disposed) return;
 
       if (reason == 'resume') {
@@ -248,13 +189,24 @@ class HomeWidgetSyncController with WidgetsBindingObserver {
     });
   }
 
+  Future<void> _reloadProvidersAfterBackgroundMutation() async {
+    if (!_ref.mounted) return;
+    _ref.invalidate(accountProvider);
+    if (_ref.read(accountProvider).activeAccount != null) {
+      await _ref.read(todoRepositoryProvider).preload();
+      if (!_ref.mounted) return;
+      _ref.invalidate(todoProvider);
+      _ref.invalidate(todoSettingsProvider);
+    }
+  }
+
   void syncState(
     TodoState state, {
     TodoSettingsState? settings,
     bool force = false,
   }) {
     if (_disposed) return;
-    final account = _host.readActiveAccount();
+    final account = _ref.read(accountProvider).activeAccount;
     if (account == null) {
       unawaited(_service.clearWidgetData());
       return;
@@ -262,7 +214,7 @@ class HomeWidgetSyncController with WidgetsBindingObserver {
     unawaited(
       _service.syncWithState(
         state,
-        settings: settings ?? _host.readTodoSettings(),
+        settings: settings ?? _ref.read(todoSettingsProvider),
         accountId: account.id,
         accountName: account.displayName,
         strings: _strings,
@@ -273,13 +225,13 @@ class HomeWidgetSyncController with WidgetsBindingObserver {
 
   void pushCurrentState({bool force = false}) {
     if (_disposed) return;
-    if (_host.readActiveAccount() == null) {
+    if (_ref.read(accountProvider).activeAccount == null) {
       unawaited(_service.clearWidgetData());
       return;
     }
     syncState(
-      _host.readTodoState(),
-      settings: _host.readTodoSettings(),
+      _ref.read(todoProvider),
+      settings: _ref.read(todoSettingsProvider),
       force: force,
     );
   }

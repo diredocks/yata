@@ -2,17 +2,19 @@ import 'dart:async';
 import 'dart:collection';
 
 import 'package:collection/collection.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../auth/microsoft_auth_service.dart';
 import '../core/error/app_error.dart';
 import '../core/logging/app_logger.dart';
-import '../data/sync/sync_outbox.dart';
+import '../data/account/account_provider.dart';
 import '../data/db/todo_repository.dart';
-import '../data/state/todo_settings_state.dart';
-import '../data/state/todo_state.dart';
+import '../data/state/todo_provider.dart';
+import '../data/state/todo_settings_provider.dart';
+import '../data/sync/sync_outbox.dart';
 import '../models/account.dart';
-import '../models/task_item.dart';
-import '../models/todo_list.dart';
+import 'account_profile_refresher.dart';
 import 'background_sync_bridge.dart';
 import 'microsoft/microsoft_todo_api.dart';
 import 'microsoft/remote_change_reconciler.dart';
@@ -43,64 +45,20 @@ abstract class SyncState with _$SyncState {
   bool get requiresRelogin => status == SyncStatus.requiresRelogin;
 }
 
-/// Host environment callbacks decouple [SyncCoordinator] from Riverpod so sync
-/// orchestration, dual lanes, and realtime buffering stay pure Dart.
-class SyncHost {
-  const SyncHost({
-    required this.readActiveAccount,
-    required this.readTodoState,
-    required this.readTodoSettings,
-    required this.readRepository,
-    required this.nextId,
-    required this.readTodoApi,
-    required this.readBackgroundScheduler,
-    required this.isRealtimeEnabled,
-    required this.isPeriodicEnabled,
-    required this.isStartupSyncEnabled,
-    required this.commitPushBatch,
-    required this.applyRemoteState,
-    required this.persistAccountSyncStatus,
-    required this.refreshProfileIfIncomplete,
-    required this.onBackgroundDbReloaded,
-    required this.onStateChanged,
-  });
-
-  final MicrosoftAccount? Function() readActiveAccount;
-  final TodoState Function() readTodoState;
-  final TodoSettingsState Function() readTodoSettings;
-  final TodoRepository Function() readRepository;
-  final String Function(String prefix) nextId;
-  final MicrosoftTodoApi Function() readTodoApi;
-  final BackgroundSyncScheduler Function() readBackgroundScheduler;
-  final bool Function() isRealtimeEnabled;
-  final bool Function() isPeriodicEnabled;
-  final bool Function() isStartupSyncEnabled;
-  final Future<void> Function(OutboxPushOutcome outcome) commitPushBatch;
-  final Future<void> Function({
-    List<ListGroup>? groups,
-    List<TodoList>? lists,
-    List<TaskItem>? tasks,
-    Map<String, String>? remoteSettings,
-  })
-  applyRemoteState;
-  final Future<void> Function(
-    MicrosoftAccount active, {
-    DateTime? lastSyncedAt,
-    String? syncError,
-    required bool clearSyncError,
-  })
-  persistAccountSyncStatus;
-  final Future<void> Function(MicrosoftAccount active)
-  refreshProfileIfIncomplete;
-  final void Function() onBackgroundDbReloaded;
-  final void Function(SyncState next) onStateChanged;
-}
-
-/// Pure-Dart sync coordinator owning the independent Push/Pull lanes,
-/// foreground lifecycle, durable background handoff, and realtime intake.
+/// Sync coordinator owning the independent Push/Pull lanes, foreground
+/// lifecycle, durable background handoff, and realtime intake.
 class SyncCoordinator {
   SyncCoordinator({
-    required this.host,
+    required this._ref,
+    required this._repository,
+    required this._todoApi,
+    required this._backgroundScheduler,
+    required this._authClient,
+    required this._tokenStorage,
+    required this._realtimeEnabled,
+    required this._periodicEnabled,
+    required this._startupSyncEnabled,
+    required this._onStateChanged,
     SyncState initialState = const SyncState(),
   }) : _state = initialState;
 
@@ -113,7 +71,24 @@ class SyncCoordinator {
   static const _fallbackDebounceDuration = Duration(milliseconds: 200);
   static const _maxPendingRealtimeEvents = 200;
 
-  final SyncHost host;
+  final Ref _ref;
+  final TodoRepository _repository;
+  final MicrosoftTodoApi _todoApi;
+  final BackgroundSyncScheduler _backgroundScheduler;
+  final MicrosoftAuthClient _authClient;
+  final AuthTokenStorage _tokenStorage;
+  final bool _realtimeEnabled;
+  final bool _periodicEnabled;
+  final bool _startupSyncEnabled;
+  final void Function(SyncState next) _onStateChanged;
+
+  MicrosoftAccount? get _activeAccount {
+    final active = _ref.read(accountProvider).activeAccount;
+    return active is MicrosoftAccount ? active : null;
+  }
+
+  TodoState get _todoState => _ref.read(todoProvider);
+  TodoSettingsState get _todoSettings => _ref.read(todoSettingsProvider);
 
   late final SyncLane<PushCommand> _pushLane = SyncLane(
     maxCoalesceDelay: maxCoalesceDelay,
@@ -126,8 +101,8 @@ class SyncCoordinator {
     onDebounced: (command) => unawaited(_dispatch(command)),
   );
   late final RealtimeSyncStream _realtimeStream = RealtimeSyncStream(
-    apiOf: host.readTodoApi,
-    isEnabled: host.isRealtimeEnabled,
+    apiOf: () => _todoApi,
+    isEnabled: () => _realtimeEnabled,
     onEvent: (account, event) =>
         unawaited(_handleRealtimeEvent(account, event)),
     onReconnected: (_) => schedulePull(
@@ -147,17 +122,16 @@ class SyncCoordinator {
   AppError? _pushError;
   AppError? _pullError;
   bool _hasCompletedSync = false;
-  String? _activeAccountId;
 
   SyncState get state => _state;
 
   bool get _hasActiveSync => _pushLane.isRunning || _pullLane.isRunning;
 
   bool get _delegatesTransfersToBackground =>
-      host.readBackgroundScheduler().handlesTransfersInBackground;
+      _backgroundScheduler.handlesTransfersInBackground;
 
   bool get _hasPendingForegroundPushOps {
-    final ops = host.readRepository().outbox.ops;
+    final ops = _repository.outbox.ops;
     return _delegatesTransfersToBackground
         ? ops.any((op) => !op.isAttachmentUpload)
         : ops.isNotEmpty;
@@ -180,47 +154,22 @@ class SyncCoordinator {
     _ => SyncStatus.error,
   };
 
-  /// Re-syncs coordinator channels with the currently active account and
-  /// returns the initial [SyncState] for the current session.
-  SyncState configureSession({
-    required MicrosoftAccount? activeAccount,
-    required bool realtimeEnabled,
-    required bool periodicEnabled,
-  }) {
+  /// Starts coordinator channels for [activeAccount] and returns the initial
+  /// [SyncState] for the current session.
+  SyncState startSession(MicrosoftAccount activeAccount) {
     _disposed = false;
     _realtimeStream.reactivate();
     _workerEventSub ??= BackgroundWorkerEventBus.events.listen(
       _handleBackgroundWorkerEvent,
     );
 
-    final nextAccountId = activeAccount?.id;
-    if (nextAccountId != _activeAccountId) {
-      _pushError = null;
-      _pullError = null;
-      _hasCompletedSync = false;
-      _pendingRealtimeEvents.clear();
-      _activeAccountId = nextAccountId;
-    }
-
-    if (activeAccount == null) {
-      _realtimeStream.stop(resetReconnectFlag: true);
-      _pendingRealtimeEvents.clear();
-      _stopPeriodicSync();
-      _resetChannels();
-      _pushError = null;
-      _pullError = null;
-      _hasCompletedSync = false;
-      _state = const SyncState();
-      return _state;
-    }
-
     if (_isForeground) {
-      if (realtimeEnabled) {
+      if (_realtimeEnabled) {
         _realtimeStream.ensureStartedFor(activeAccount);
       } else {
         _realtimeStream.stop(resetReconnectFlag: true);
       }
-      if (periodicEnabled) {
+      if (_periodicEnabled) {
         _startPeriodicSync();
       } else {
         _stopPeriodicSync();
@@ -251,7 +200,7 @@ class SyncCoordinator {
   void _emit(SyncState next) {
     _state = next;
     if (!_disposed) {
-      host.onStateChanged(next);
+      _onStateChanged(next);
     }
   }
 
@@ -287,12 +236,14 @@ class SyncCoordinator {
     DateTime? lastSyncedAt,
   }) {
     final error = _effectiveError;
-    return host.persistAccountSyncStatus(
-      active,
-      lastSyncedAt: lastSyncedAt,
-      syncError: error?.userMessage,
-      clearSyncError: error == null,
-    );
+    return _ref
+        .read(accountProvider.notifier)
+        .updateSyncStatus(
+          active.id,
+          lastSyncedAt: lastSyncedAt,
+          syncError: error?.userMessage,
+          clearSyncError: error == null,
+        );
   }
 
   void _resetChannels() {
@@ -346,14 +297,14 @@ class SyncCoordinator {
   void onAppResumed() {
     if (_disposed) return;
     _isForeground = true;
-    final active = host.readActiveAccount();
+    final active = _activeAccount;
     if (active == null) return;
 
     _log.info('onAppResumed: restarting realtime & scheduling delta sync');
-    if (host.isRealtimeEnabled()) {
+    if (_realtimeEnabled) {
       _realtimeStream.ensureStartedFor(active);
     }
-    if (host.isPeriodicEnabled()) {
+    if (_periodicEnabled) {
       _startPeriodicSync();
     }
     scheduleDebouncedSync(
@@ -367,8 +318,8 @@ class SyncCoordinator {
       syncNow(forceFullSync: true, reason: reason);
 
   void syncOnSessionStart({bool accountChanged = false}) {
-    if (!accountChanged && !host.isStartupSyncEnabled()) return;
-    final account = host.readActiveAccount();
+    if (!accountChanged && !_startupSyncEnabled) return;
+    final account = _activeAccount;
     if (account == null) return;
 
     if (accountChanged) {
@@ -401,7 +352,7 @@ class SyncCoordinator {
   );
 
   void schedulePull(PullCommand command, {Duration delay = debounceDuration}) {
-    if (_disposed || host.readActiveAccount() == null) return;
+    if (_disposed || _activeAccount == null) return;
 
     final fireIn = _pullLane.submit(command, delay);
     _log.info(
@@ -416,7 +367,7 @@ class SyncCoordinator {
     Duration delay = mutationDebounceDuration,
     SyncReason reason = SyncReason.localMutation,
   }) {
-    if (_disposed || host.readActiveAccount() == null) return;
+    if (_disposed || _activeAccount == null) return;
 
     final fireIn = _pushLane.submit(PushCommand(reason), delay);
     _log.info(
@@ -433,7 +384,7 @@ class SyncCoordinator {
   );
 
   Future<void> _dispatch(SyncCommand command) {
-    if (_disposed || host.readActiveAccount() == null) {
+    if (_disposed || _activeAccount == null) {
       return Future<void>.value();
     }
     return switch (command) {
@@ -443,7 +394,7 @@ class SyncCoordinator {
   }
 
   Future<void> _dispatchPull(PullCommand command) async {
-    final outbox = host.readRepository().outbox;
+    final outbox = _repository.outbox;
     var effective = command;
     if (outbox.isNotEmpty) {
       effective = command.protectSince(outbox.lastSeq);
@@ -461,12 +412,12 @@ class SyncCoordinator {
     SyncReason reason = SyncReason.localMutation,
     bool enqueueFollowUpPull = true,
   }) {
-    if (_disposed || host.readActiveAccount() == null) {
+    if (_disposed || _activeAccount == null) {
       return Future<void>.value();
     }
 
     if (_delegatesTransfersToBackground) {
-      final ops = host.readRepository().outbox.ops;
+      final ops = _repository.outbox.ops;
       if (!ops.any((op) => !op.isAttachmentUpload)) {
         return _enqueueBackgroundTransferIfPending(reason);
       }
@@ -496,7 +447,7 @@ class SyncCoordinator {
         final hasPendingDeletes =
             !_disposed &&
             !_pushLane.hasQueued &&
-            host.readRepository().outbox.ops.any(
+            _repository.outbox.ops.any(
               (op) => op.kind == SyncOpKind.delete,
             );
         if (hasPendingDeletes) {
@@ -505,7 +456,7 @@ class SyncCoordinator {
       },
       onCycleComplete: () async {
         if (lastSucceeded && !_hasActiveSync) {
-          final active = host.readActiveAccount();
+          final active = _activeAccount;
           if (active != null) {
             await _persistAccountSyncStatus(active);
           }
@@ -532,7 +483,7 @@ class SyncCoordinator {
   }
 
   Future<void> _pullNow(PullCommand command) {
-    if (_disposed || host.readActiveAccount() == null) {
+    if (_disposed || _activeAccount == null) {
       return Future<void>.value();
     }
 
@@ -565,19 +516,19 @@ class SyncCoordinator {
   }
 
   Future<OutboxPushOutcome?> _pushOnce({required SyncReason reason}) async {
-    final active = host.readActiveAccount();
+    final active = _activeAccount;
     if (_disposed || active == null) return null;
 
     _log.info('push start account=${active.id} reason=${reason.label}');
 
-    final result = await SubstratePushEngine(host.readTodoApi()).pushOutbox(
-      readState: host.readTodoState,
-      readSettings: host.readTodoSettings,
-      outbox: host.readRepository().outbox,
+    final result = await SubstratePushEngine(_todoApi).pushOutbox(
+      readState: () => _todoState,
+      readSettings: () => _todoSettings,
+      outbox: _repository.outbox,
       nowUtc: DateTime.now().toUtc(),
       onItemCommitted: (pushOutcome) async {
-        if (_disposed || host.readActiveAccount()?.id != active.id) return;
-        await host.commitPushBatch(pushOutcome);
+        if (_disposed || _activeAccount?.id != active.id) return;
+        await _ref.read(todoProvider.notifier).commitPushBatch(pushOutcome);
       },
       laneFilter: _delegatesTransfersToBackground
           ? PushLaneFilter.metadataOnly
@@ -612,7 +563,7 @@ class SyncCoordinator {
   Future<({bool ok, DateTime? syncedAt, bool cancelled})> _pullOnce(
     PullCommand command,
   ) async {
-    final active = host.readActiveAccount();
+    final active = _activeAccount;
     if (_disposed || active == null) {
       return (ok: false, syncedAt: null, cancelled: false);
     }
@@ -625,13 +576,13 @@ class SyncCoordinator {
       'scope=${command.scope.name} forceFullSync=$forceFullSync',
     );
 
-    final result = await SubstratePullEngine(host.readTodoApi()).pull(
-      repository: host.readRepository(),
-      readState: host.readTodoState,
-      idGenerator: host.nextId,
+    final result = await SubstratePullEngine(_todoApi).pull(
+      repository: _repository,
+      readState: () => _todoState,
+      idGenerator: (prefix) => _ref.read(todoProvider.notifier).nextId(prefix),
       onReconciled: (outcome) async {
-        if (_disposed || host.readActiveAccount()?.id != active.id) return;
-        await host.applyRemoteState(
+        if (_disposed || _activeAccount?.id != active.id) return;
+        await _ref.read(todoProvider.notifier).applyRemoteState(
           groups: outcome.isSelective ? null : outcome.groups,
           lists: outcome.isSelective ? null : outcome.lists,
           tasks: outcome.tasks,
@@ -666,7 +617,14 @@ class SyncCoordinator {
           'lists=${outcome.lists.length} tasks=${outcome.tasks.length}',
         );
         await _persistAccountSyncStatus(active, lastSyncedAt: outcome.syncedAt);
-        await host.refreshProfileIfIncomplete(active);
+        await refreshMicrosoftProfileIfIncomplete(
+          authClient: _authClient,
+          tokenStorage: _tokenStorage,
+          account: active,
+          isDisposed: () => !_ref.mounted,
+          onProfileUpdated:
+              _ref.read(accountProvider.notifier).updateMicrosoftProfile,
+        );
         return (ok: true, syncedAt: outcome.syncedAt, cancelled: false);
       },
       (error) async {
@@ -687,7 +645,7 @@ class SyncCoordinator {
   ) async {
     if (_disposed ||
         _realtimeStream.activeAccountId != account.id ||
-        host.readActiveAccount()?.id != account.id) {
+        _activeAccount?.id != account.id) {
       return;
     }
 
@@ -723,7 +681,7 @@ class SyncCoordinator {
 
   Future<void> _drainPendingRealtimeIfReady() async {
     if (_disposed || _pendingRealtimeEvents.isEmpty || _hasActiveSync) return;
-    final active = host.readActiveAccount();
+    final active = _activeAccount;
     if (active == null || _realtimeStream.activeAccountId != active.id) {
       _pendingRealtimeEvents.clear();
       return;
@@ -746,13 +704,13 @@ class SyncCoordinator {
   }) async {
     if (_disposed ||
         _realtimeStream.activeAccountId != account.id ||
-        host.readActiveAccount()?.id != account.id) {
+        _activeAccount?.id != account.id) {
       return null;
     }
 
     final parsed = parseRealtimeEventsBatch(events);
-    final currentState = host.readTodoState();
-    final protection = host.readRepository().outbox.captureCurrentProtection();
+    final currentState = _todoState;
+    final protection = _repository.outbox.captureCurrentProtection();
 
     final reconciled = reconcileRemoteDelta(
       delta: parsed.delta,
@@ -760,7 +718,7 @@ class SyncCoordinator {
       liveLists: currentState.lists,
       liveTasks: currentState.tasks,
       protection: protection,
-      idGenerator: host.nextId,
+      idGenerator: (prefix) => _ref.read(todoProvider.notifier).nextId(prefix),
       strictParentResolution: true,
       returnOnlyChanged: true,
     );
@@ -773,7 +731,7 @@ class SyncCoordinator {
         'tasks=${reconciled.tasks != null} '
         'settings=${reconciled.remoteSettings?.length ?? 0}',
       );
-      await host.applyRemoteState(
+      await _ref.read(todoProvider.notifier).applyRemoteState(
         groups: reconciled.groups,
         lists: reconciled.lists,
         tasks: reconciled.tasks,
@@ -815,7 +773,7 @@ class SyncCoordinator {
   Set<String> _affectedFolderRemoteIds(RealtimeEvent event) {
     if (event.entityType != RealtimeEventEntityType.task) return const {};
 
-    final state = host.readTodoState();
+    final state = _todoState;
     final knownFolderRemoteIds = {
       for (final list in state.lists)
         if (list.remoteId != null) list.remoteId!,
@@ -836,15 +794,15 @@ class SyncCoordinator {
   }
 
   void _scheduleDurableBackgroundHandoff({required SyncReason reason}) {
-    final active = host.readActiveAccount();
+    final active = _activeAccount;
     if (_disposed || active == null) return;
-    final repo = host.readRepository();
+    final repo = _repository;
     final outbox = repo.outbox;
     if (outbox.isEmpty) return;
 
     final hasMetadata = outbox.ops.any((op) => !op.isAttachmentUpload);
     final hasAttachments = outbox.ops.any((op) => op.isAttachmentUpload);
-    final scheduler = host.readBackgroundScheduler();
+    final scheduler = _backgroundScheduler;
     unawaited(() async {
       await repo.flushPendingWrites();
       if (_disposed) return;
@@ -869,11 +827,11 @@ class SyncCoordinator {
 
   Future<void> _enqueueBackgroundTransferIfPending(SyncReason reason) async {
     if (_disposed || !_delegatesTransfersToBackground) return;
-    final repo = host.readRepository();
+    final repo = _repository;
     if (!repo.outbox.ops.any((op) => op.isAttachmentUpload)) return;
     await repo.flushPendingWrites();
     if (_disposed) return;
-    await host.readBackgroundScheduler().enqueueSync(
+    await _backgroundScheduler.enqueueSync(
       lane: BackgroundSyncLane.transfer,
       reason: reason.label,
       requiresNetwork: true,
@@ -882,13 +840,13 @@ class SyncCoordinator {
   }
 
   void _handleBackgroundWorkerEvent(BackgroundDbChangedEvent event) {
-    if (_disposed || host.readActiveAccount() == null) return;
-    final repo = host.readRepository();
+    if (_disposed || _activeAccount == null) return;
+    final repo = _repository;
     if (event.accountKey != repo.accountKey) return;
     unawaited(() async {
       await repo.preload();
       if (!_disposed) {
-        host.onBackgroundDbReloaded();
+        _ref.invalidate(todoProvider);
       }
     }());
   }
