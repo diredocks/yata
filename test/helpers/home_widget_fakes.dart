@@ -54,7 +54,6 @@ class FakeHomeWidgetTransport implements HomeWidgetTransport {
           'taskId': op.taskId,
           'value': op.value,
           'accountId': op.accountId,
-          'timestampMs': op.timestampMs,
         },
     ]);
   }

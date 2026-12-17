@@ -121,7 +121,6 @@ abstract class WidgetPendingOp with _$WidgetPendingOp {
     required String taskId,
     required bool value,
     String? accountId,
-    @Default(0) int timestampMs,
   }) = _WidgetPendingOp;
 
   static WidgetPendingOp? fromMap(Map<Object?, Object?> raw) {
@@ -147,7 +146,6 @@ abstract class WidgetPendingOp with _$WidgetPendingOp {
       accountId: (rawAccountId != null && rawAccountId.isNotEmpty)
           ? rawAccountId
           : null,
-      timestampMs: (raw['timestampMs'] as num?)?.toInt() ?? 0,
     );
   }
 }
@@ -156,7 +154,6 @@ Map<String, dynamic> buildCanonicalPayload(
   TodoState state, {
   TodoSettings settings = const TodoSettings(),
   required String? accountId,
-  required String accountName,
   required HomeWidgetStrings strings,
   DateTime? now,
 }) {
@@ -221,7 +218,6 @@ Map<String, dynamic> buildCanonicalPayload(
   return {
     'version': 1,
     'accountId': accountId,
-    'accountName': accountName,
     'dateKey': localDateKey(effectiveNow),
     'locale': strings.localeName,
     'emptyMessage': strings.emptyListMessage,

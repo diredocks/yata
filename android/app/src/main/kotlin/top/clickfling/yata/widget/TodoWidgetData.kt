@@ -42,10 +42,7 @@ data class WidgetTaskItem(
     val isOverdue: Boolean,
     val dueLabel: String,
     val reminderLabel: String,
-) {
-    val hasMetadata: Boolean
-        get() = isInMyDay || listTitle.isNotEmpty() || hasDueDate || hasReminder || isRecurring
-}
+)
 
 enum class WidgetFontSize(val value: String, val titleSp: Float, val metaSp: Float) {
     SMALL("small", 13f, 11f),
@@ -78,12 +75,10 @@ data class WidgetPendingOp(
     val taskId: String,
     val value: Boolean,
     val accountId: String?,
-    val timestampMs: Long,
 )
 
 data class WidgetSnapshot(
     val accountId: String? = null,
-    val accountName: String = "",
     val dateKey: String = "",
     val emptyMessage: String = "",
     val myDayLabel: String = "",
@@ -348,7 +343,6 @@ object TodoWidgetData {
             taskId = taskId,
             value = nextValue,
             accountId = snapshot.accountId,
-            timestampMs = System.currentTimeMillis(),
         )
         p.edit()
             .putInt(KEY_NEXT_OP_ID, nextOpId)
@@ -428,7 +422,6 @@ object TodoWidgetData {
         }
         return WidgetSnapshot(
             accountId = obj.optNullableString("accountId"),
-            accountName = obj.optNullableString("accountName") ?: "",
             dateKey = obj.optNullableString("dateKey") ?: "",
             emptyMessage = obj.optNullableString("emptyMessage") ?: "",
             myDayLabel = obj.optNullableString("myDayLabel") ?: "",
@@ -525,7 +518,6 @@ object TodoWidgetData {
                             taskId = taskId,
                             value = obj.optBoolean("value", false),
                             accountId = obj.optNullableString("accountId"),
-                            timestampMs = obj.optLong("timestampMs", 0L),
                         ),
                     )
                 }
@@ -548,7 +540,6 @@ object TodoWidgetData {
                 } else {
                     put("accountId", JSONObject.NULL)
                 }
-                put("timestampMs", op.timestampMs)
             }
             array.put(obj)
         }

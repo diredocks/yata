@@ -12,7 +12,5 @@
     <string name="widget_font_large">大</string>
     <string name="widget_show_completed">显示已完成任务</string>
     <string name="widget_show_metadata">显示任务详细信息</string>
-    <string name="widget_select_list">选择列表</string>
     <string name="widget_my_day">我的一天</string>
-    <string name="widget_done">完成</string>
 </resources>

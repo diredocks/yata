@@ -202,7 +202,6 @@ class TodoWidgetProvider : HomeWidgetProvider() {
 
             // Header labels
             views.setTextViewText(R.id.widget_list_name, listTitle)
-            views.setViewVisibility(R.id.widget_account_name, View.GONE)
             views.setTextViewText(R.id.widget_empty_list, emptyMessage)
 
             // Header blank area -> open currently selected list in app

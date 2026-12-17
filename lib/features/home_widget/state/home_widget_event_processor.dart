@@ -246,7 +246,6 @@ class _WidgetEventRun {
       _ref.read(todoProvider),
       settings: _ref.read(todoSettingsProvider),
       accountId: account?.id,
-      accountName: account?.displayName ?? '',
       strings: _strings,
       ackedOpId: _highestAckedOpId,
       clearRefreshing: clearRefreshing,

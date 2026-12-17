@@ -83,7 +83,7 @@ class HomeWidgetAutoSyncNotifier extends _$HomeWidgetAutoSyncNotifier {
 
     Future.microtask(() {
       if (!ref.mounted) return;
-      controller.handleSignedIn(account.id!, account.name ?? '');
+      controller.handleSignedIn(account.id!);
     });
   }
 }
@@ -126,23 +126,19 @@ class HomeWidgetSyncController with WidgetsBindingObserver {
   bool _isAppForeground;
   HomeWidgetStrings _strings;
   String? _activeAccountId;
-  String? _activeAccountName;
   bool _disposed = false;
 
   Stream<HomeWidgetAction> get actions => _actionsController.stream;
 
   void handleSignedOut() {
     _activeAccountId = null;
-    _activeAccountName = null;
     unawaited(_service.clearWidgetData());
   }
 
-  void handleSignedIn(String accountId, String accountName) {
+  void handleSignedIn(String accountId) {
     final wasSignedIn = _activeAccountId != null;
-    final changed =
-        _activeAccountId != accountId || _activeAccountName != accountName;
+    final changed = _activeAccountId != accountId;
     _activeAccountId = accountId;
-    _activeAccountName = accountName;
     if (wasSignedIn && changed) {
       pushCurrentState(force: true);
     }
@@ -218,7 +214,6 @@ class HomeWidgetSyncController with WidgetsBindingObserver {
         state,
         settings: settings ?? _ref.read(todoSettingsProvider),
         accountId: account.id,
-        accountName: account.displayName,
         strings: _strings,
         force: force,
       ),

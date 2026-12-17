@@ -36,7 +36,7 @@ void main() {
       final aliceSnapshot = jsonDecode(
         h.transport.storage[kWidgetSnapshotKey]! as String,
       ) as Map<String, dynamic>;
-      expect(aliceSnapshot['accountName'], 'Alice');
+      expect(aliceSnapshot['accountId'], alice.id);
       expect((aliceSnapshot['tasks'] as List).map((t) => t['title']), [
         'Alice task',
       ]);
@@ -51,7 +51,7 @@ void main() {
       final bobSnapshot = jsonDecode(
         h.transport.storage[kWidgetSnapshotKey]! as String,
       ) as Map<String, dynamic>;
-      expect(bobSnapshot['accountName'], 'Bob');
+      expect(bobSnapshot['accountId'], bob.id);
       expect(bobSnapshot['tasks'], isEmpty);
 
       await accounts.switchAccount(alice.id);
@@ -59,7 +59,7 @@ void main() {
       final backToAliceSnapshot = jsonDecode(
         h.transport.storage[kWidgetSnapshotKey]! as String,
       ) as Map<String, dynamic>;
-      expect(backToAliceSnapshot['accountName'], 'Alice');
+      expect(backToAliceSnapshot['accountId'], alice.id);
       expect((backToAliceSnapshot['tasks'] as List).map((t) => t['title']), [
         'Alice task',
       ]);

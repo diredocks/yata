@@ -185,7 +185,6 @@ class HomeWidgetService {
     TodoState state, {
     TodoSettings settings = const TodoSettings(),
     String? accountId,
-    String accountName = '',
     required HomeWidgetStrings strings,
     int ackedOpId = 0,
     bool clearRefreshing = false,
@@ -197,7 +196,6 @@ class HomeWidgetService {
       state,
       settings: settings,
       accountId: accountId,
-      accountName: accountName,
       strings: strings,
       now: now,
     );

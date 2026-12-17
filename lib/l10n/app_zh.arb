@@ -16,7 +16,6 @@
   "save": "保存",
   "delete": "删除",
   "done": "完成",
-  "createGroup": "创建组",
   "renameGroup": "重命名组",
   "ungroupLists": "取消分组",
   "modifyGroupLists": "添加/移除列表",

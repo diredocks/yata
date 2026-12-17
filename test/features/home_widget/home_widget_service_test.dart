@@ -114,7 +114,6 @@ void main() {
         await service.syncWithState(
           state,
           accountId: 'acct_1',
-          accountName: 'leo@example.com',
           strings: HomeWidgetStrings.fromLocale(const Locale('zh')),
           now: now,
         );
@@ -123,7 +122,6 @@ void main() {
         final snapshot = transport.commits.single.decoded;
         expect(snapshot['version'], 1);
         expect(snapshot['accountId'], 'acct_1');
-        expect(snapshot['accountName'], 'leo@example.com');
         expect(snapshot['dateKey'], '2026-11-24');
         expect(snapshot['locale'], 'zh');
         expect(snapshot['myDayLabel'], '我的一天');
@@ -370,7 +368,6 @@ void main() {
       final payload = buildCanonicalPayload(
         state,
         accountId: 'a',
-        accountName: 'Test',
         strings: _enStrings,
         now: now,
       );

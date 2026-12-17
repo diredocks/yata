@@ -615,7 +615,6 @@ void main() {
         ),
         strings: _enStrings,
         accountId: 'acct_1',
-        accountName: 'Test',
       );
       final snapshot = jsonDecode(
         transport.saved[kWidgetSnapshotKey]! as String,
