@@ -4,18 +4,18 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:yata/features/sync/data/sync_outbox.dart';
-import 'package:yata/features/tasks/state/todo_provider.dart';
+import 'package:yata/shared/models/sync_outbox.dart';
+import 'package:yata/features/todo/state/todo_provider.dart';
 import 'package:yata/shared/data/db/todo_repository.dart';
 import 'package:yata/shared/models/task_item.dart';
 import 'package:yata/shared/models/todo_list.dart';
-import 'package:yata/features/sync/microsoft/microsoft_todo_models.dart';
-import 'package:yata/features/sync/microsoft/substrate_pull_engine.dart';
-import 'package:yata/features/sync/microsoft/substrate_push_engine.dart';
-import 'package:yata/features/sync/microsoft/todo_wire_codecs.dart';
+import 'package:yata/features/sync/data/microsoft/microsoft_todo_models.dart';
+import 'package:yata/features/sync/data/microsoft/substrate_pull_engine.dart';
+import 'package:yata/features/sync/data/microsoft/substrate_push_engine.dart';
+import 'package:yata/features/sync/data/microsoft/todo_wire_codecs.dart';
 import 'package:yata/features/sync/data/sync_dispatcher.dart';
 import 'package:yata/features/sync/state/sync_provider.dart';
-import 'package:yata/features/tasks/data/task_grouping.dart';
+import 'package:yata/features/todo/data/task_grouping.dart';
 
 import '../../helpers/microsoft_sync_fakes.dart';
 

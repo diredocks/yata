@@ -1,8 +1,8 @@
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
-
-import '../../../shared/models/account.dart';
+import 'package:yata/shared/data/session_scope.dart';
+import 'package:yata/shared/models/account.dart';
 
 class AccountSnapshot {
   const AccountSnapshot({
@@ -21,10 +21,9 @@ class AccountLocalStorage {
 
   static const accountsKey = 'yata.accounts';
   static const activeAccountIdKey = 'yata.active_account_id';
-  static const _accountPrefix = 'yata.acct.';
 
   static String accountKeyPrefix(String accountId) =>
-      '$_accountPrefix$accountId.';
+      SessionScope.prefsKeyPrefix(accountId);
 
   AccountSnapshot load() {
     final accountsRaw = _prefs.getString(accountsKey);

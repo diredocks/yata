@@ -9,12 +9,12 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:timezone/timezone.dart' as tz;
 
-import '../../../core/logging/app_logger.dart';
-import '../data/reminder_schedule.dart';
-import '../../settings/state/todo_settings_state.dart';
-import '../../tasks/state/todo_state.dart';
-import '../../../l10n/app_localizations.dart';
-import '../../../core/utils.dart';
+import 'package:yata/core/logging/app_logger.dart';
+import 'package:yata/features/notifications/data/reminder_schedule.dart';
+import 'package:yata/shared/models/todo_settings_state.dart';
+import 'package:yata/shared/models/todo_state.dart';
+import 'package:yata/l10n/app_localizations.dart';
+import 'package:yata/core/utils.dart';
 
 part 'notification_service.freezed.dart';
 part 'notification_service.g.dart';

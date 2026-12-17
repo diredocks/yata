@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import '../../../core/logging/app_logger.dart';
-import '../../../shared/models/account.dart';
-import '../microsoft/microsoft_todo_api.dart';
-import '../../../core/network/http_guard.dart';
+import 'package:yata/core/logging/app_logger.dart';
+import 'package:yata/shared/models/account.dart';
+import 'package:yata/features/sync/data/microsoft/microsoft_todo_api.dart';
+import 'package:yata/core/network/http_guard.dart';
 
 final _log = appLogFor('SyncRealtime');
 

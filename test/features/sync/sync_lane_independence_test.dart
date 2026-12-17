@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:yata/features/tasks/state/todo_provider.dart';
+import 'package:yata/features/todo/state/todo_provider.dart';
 import 'package:yata/shared/models/task_item.dart';
 import 'package:yata/features/sync/data/sync_dispatcher.dart';
 import 'package:yata/features/sync/state/sync_provider.dart';

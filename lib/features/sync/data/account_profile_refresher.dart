@@ -1,6 +1,6 @@
-import '../../accounts/data/auth/microsoft_auth_service.dart';
-import '../../../shared/models/account.dart';
-import '../../../core/network/http_guard.dart';
+import 'package:yata/features/accounts/data/auth/microsoft_auth_service.dart';
+import 'package:yata/shared/models/account.dart';
+import 'package:yata/core/network/http_guard.dart';
 
 typedef UpdateMicrosoftProfileCallback = Future<void> Function(
   String accountId, {

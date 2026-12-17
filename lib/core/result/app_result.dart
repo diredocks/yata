@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:result_dart/result_dart.dart';
 import 'package:sqlite3/common.dart' show SqliteException;
 
-import '../error/app_error.dart';
-import '../logging/app_logger.dart';
+import 'package:yata/core/error/app_error.dart';
+import 'package:yata/core/logging/app_logger.dart';
 
 /// Non-nullable by requirement: use `Failure(AppError.notFound(...))` for
 /// empty results instead of `AppResult<T?>`.

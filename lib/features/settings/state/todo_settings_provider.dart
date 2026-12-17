@@ -1,17 +1,29 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:yata/features/accounts/state/account_provider.dart';
+import 'package:yata/features/accounts/state/session_providers.dart';
+import 'package:yata/features/settings/data/todo_settings_specs.dart';
+import 'package:yata/features/settings/data/todo_settings_store.dart';
+import 'package:yata/features/settings/data/todo_settings_sync.dart';
+import 'package:yata/features/sync/state/outbox_mutation_version_provider.dart';
+import 'package:yata/features/todo/state/todo_provider.dart';
+import 'package:yata/shared/data/backgrounds/custom_background_service.dart';
+import 'package:yata/shared/data/preferences.dart';
+import 'package:yata/shared/models/todo_settings_state.dart';
 
-import '../../lists/data/custom_background_service.dart';
-import '../data/todo_settings_specs.dart';
-import '../data/todo_settings_sync.dart';
-import '../../../shared/state/outbox_mutation_version_provider.dart';
-import '../../tasks/state/todo_provider.dart';
-import 'todo_settings_state.dart';
-
-export 'todo_settings_state.dart';
+export 'package:yata/shared/models/todo_settings_state.dart';
 
 part 'todo_settings_provider.g.dart';
+
+@Riverpod(keepAlive: true)
+TodoSettingsStore todoSettingsStore(Ref ref) {
+  return TodoSettingsStore(
+    ref.watch(sharedPreferencesProvider),
+    accountId: ref.watch(accountProvider.select((s) => s.activeAccountId)),
+  );
+}
 
 @Riverpod(keepAlive: true)
 class TodoSettingsNotifier extends _$TodoSettingsNotifier {

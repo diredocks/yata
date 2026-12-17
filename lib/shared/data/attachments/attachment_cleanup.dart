@@ -1,7 +1,7 @@
 import 'dart:io';
 
-import '../../../core/logging/app_logger.dart';
-import '../../models/task_item.dart';
+import 'package:yata/core/logging/app_logger.dart';
+import 'package:yata/shared/models/task_item.dart';
 
 final _log = appLogFor('Attachments');
 

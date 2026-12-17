@@ -3,13 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yata/shared/data/preferences.dart';
-import 'package:yata/features/tasks/state/todo_provider.dart';
-import 'package:yata/features/tasks/presentation/detail/detail_view_screen.dart';
-import 'package:yata/features/lists/presentation/home/home_view_screen.dart';
+import 'package:yata/features/todo/state/todo_provider.dart';
+import 'package:yata/features/todo/presentation/detail/detail_view_screen.dart';
+import 'package:yata/features/todo/presentation/home/home_view_screen.dart';
 import 'package:yata/l10n/app_localizations_en.dart';
 import 'package:yata/main.dart';
 import 'package:yata/shared/models/todo_list.dart';
-import 'package:yata/features/tasks/presentation/list/tasks_view_screen.dart';
+import 'package:yata/features/todo/presentation/list/tasks_view_screen.dart';
 
 final _l10n = AppLocalizationsEn();
 

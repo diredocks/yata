@@ -2,8 +2,8 @@ import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../tasks/state/todo_provider.dart';
-import '../../../shared/models/task_item.dart';
+import 'package:yata/features/todo/state/todo_provider.dart';
+import 'package:yata/shared/models/task_item.dart';
 
 part 'search_providers.g.dart';
 

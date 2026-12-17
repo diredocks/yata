@@ -1,4 +1,4 @@
-import 'todo_list.dart';
+import 'package:yata/shared/models/todo_list.dart';
 
 /// Built-in smart lists shown for every account.
 List<TodoList> defaultSmartLists() {

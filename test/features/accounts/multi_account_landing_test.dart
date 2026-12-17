@@ -5,8 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yata/main.dart';
-import 'package:yata/features/accounts/data/account_provider.dart';
-import 'package:yata/features/tasks/state/todo_provider.dart';
+import 'package:yata/features/accounts/state/account_provider.dart';
+import 'package:yata/features/todo/state/todo_provider.dart';
 import 'package:yata/shared/data/attachments/attachment_storage.dart';
 import 'package:yata/shared/data/preferences.dart';
 

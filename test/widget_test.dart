@@ -3,11 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:yata/features/tasks/state/selected_task_provider.dart';
-import 'package:yata/features/tasks/data/task_list_query.dart';
+import 'package:yata/features/todo/state/selected_task_provider.dart';
+import 'package:yata/features/todo/data/task_list_query.dart';
 import 'package:yata/main.dart';
 import 'package:yata/shared/models/task_item.dart';
-import 'package:yata/features/tasks/state/todo_provider.dart';
+import 'package:yata/features/todo/state/todo_provider.dart';
 import 'package:yata/features/settings/state/todo_settings_provider.dart';
 import 'package:yata/shared/data/preferences.dart';
 

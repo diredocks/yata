@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/logging/app_logger.dart';
+import 'package:yata/core/logging/app_logger.dart';
 
 final _log = appLogFor('SystemFontLoader');
 

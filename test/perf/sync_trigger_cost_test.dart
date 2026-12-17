@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yata/core/result/app_result.dart';
-import 'package:yata/features/tasks/state/todo_provider.dart';
-import 'package:yata/features/tasks/data/task_list_query.dart';
+import 'package:yata/features/todo/state/todo_provider.dart';
+import 'package:yata/features/todo/data/task_list_query.dart';
 import 'package:yata/shared/models/task_item.dart';
 import 'package:yata/shared/models/todo_list.dart';
-import 'package:yata/features/sync/microsoft/microsoft_todo_api.dart';
+import 'package:yata/features/sync/data/microsoft/microsoft_todo_api.dart';
 import 'package:yata/features/sync/data/sync_dispatcher.dart';
 import 'package:yata/features/sync/state/sync_provider.dart';
 

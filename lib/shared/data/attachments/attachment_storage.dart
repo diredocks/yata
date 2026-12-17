@@ -5,8 +5,8 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../../core/utils.dart';
-import '../../../core/logging/app_logger.dart';
+import 'package:yata/core/utils.dart';
+import 'package:yata/core/logging/app_logger.dart';
 
 part 'attachment_storage.g.dart';
 

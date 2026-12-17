@@ -5,8 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../../../core/logging/app_logger.dart';
-import 'microsoft_auth_service.dart';
+import 'package:yata/core/logging/app_logger.dart';
+import 'package:yata/features/accounts/data/auth/microsoft_auth_service.dart';
 
 final _log = appLogFor('AuthTokenStorage');
 

@@ -2,12 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
-
-import '../../../core/logging/app_logger.dart';
-import '../../../core/utils.dart';
-import '../../accounts/data/account_local_storage.dart';
-import '../state/todo_settings_state.dart';
-import 'todo_settings_specs.dart';
+import 'package:yata/core/logging/app_logger.dart';
+import 'package:yata/features/settings/data/todo_settings_specs.dart';
+import 'package:yata/shared/data/session_scope.dart';
+import 'package:yata/shared/models/todo_settings_state.dart';
 
 final _log = appLogFor('TodoSettingsStore');
 
@@ -16,32 +14,27 @@ final _log = appLogFor('TodoSettingsStore');
 ///
 /// It also derives the repository cache scope, so one prefs session cannot read
 /// data cached by another.
-class TodoSettingsStore {
+class TodoSettingsStore implements SessionScope {
   TodoSettingsStore(this._prefs, {this.accountId});
-
-  static const String _sessionKey = 'yata._db_session_id';
 
   final SharedPreferences _prefs;
   final String? accountId;
 
-  String get accountKey =>
-      (accountId == null || accountId!.isEmpty) ? 'default' : accountId!;
+  SessionScope get sessionScope =>
+      SessionScope.resolve(_prefs, accountId: accountId);
 
-  String get scopeKey {
-    var session = _prefs.getString(_sessionKey);
-    if (session == null || session.isEmpty) {
-      session = generateUuidV4();
-      unawaited(_prefs.setString(_sessionKey, session));
-    }
-    return '$session::$accountKey';
-  }
+  @override
+  String get accountKey => SessionScope.accountKeyFor(accountId);
+
+  @override
+  String get scopeKey => sessionScope.scopeKey;
 
   String _k(String suffix) {
     final id = accountId;
     if (id == null || id.isEmpty) {
       return 'yata.$suffix';
     }
-    return '${AccountLocalStorage.accountKeyPrefix(id)}$suffix';
+    return '${SessionScope.prefsKeyPrefix(id)}$suffix';
   }
 
   String get _selectedListIdKey => _k('selected_list_id');

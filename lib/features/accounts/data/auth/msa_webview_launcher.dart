@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:webview_all/webview_all.dart';
 
-import '../../../../core/logging/app_logger.dart';
+import 'package:yata/core/logging/app_logger.dart';
 
 final _log = appLogFor('MsaWebView');
 

@@ -1,15 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../tasks/state/todo_provider.dart';
-import '../../../l10n/app_localizations.dart';
-import '../../../shared/models/task_item.dart';
-import '../../settings/data/completion_sound_service.dart';
-import '../../tasks/presentation/widgets/task_list_tile.dart';
-import '../../tasks/data/task_grouping.dart';
-import '../../../shared/theme/todo_theme.dart';
-import '../../tasks/presentation/widgets/delayed_task_completion.dart';
-import '../state/search_providers.dart';
+import 'package:yata/features/todo/state/todo_provider.dart';
+import 'package:yata/l10n/app_localizations.dart';
+import 'package:yata/shared/models/task_item.dart';
+import 'package:yata/features/todo/state/completion_sound_service.dart';
+import 'package:yata/features/todo/presentation/widgets/task_list_tile.dart';
+import 'package:yata/features/todo/data/task_grouping.dart';
+import 'package:yata/shared/theme/todo_theme.dart';
+import 'package:yata/features/todo/presentation/widgets/delayed_task_completion.dart';
+import 'package:yata/features/search/state/search_providers.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key, required this.onOpenTask});

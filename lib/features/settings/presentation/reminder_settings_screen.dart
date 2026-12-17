@@ -2,13 +2,11 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-
-import '../../tasks/state/todo_provider.dart';
-import '../state/todo_settings_provider.dart';
-import '../../../l10n/app_localizations.dart';
-import '../../notifications/state/notification_service.dart';
-import '../../../shared/theme/todo_theme.dart';
-import '../../../shared/ui/widgets/confirm_dialog.dart';
+import 'package:yata/features/notifications/state/notification_service.dart';
+import 'package:yata/features/settings/state/todo_settings_provider.dart';
+import 'package:yata/l10n/app_localizations.dart';
+import 'package:yata/shared/theme/todo_theme.dart';
+import 'package:yata/shared/ui/widgets/confirm_dialog.dart';
 
 /// Secondary settings screen for "Reminder Settings" (`RemindersSettingsActivity`).
 class ReminderSettingsScreen extends ConsumerStatefulWidget {

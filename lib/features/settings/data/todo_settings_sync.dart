@@ -1,11 +1,11 @@
 import 'package:collection/collection.dart';
 
-import '../../../shared/models/todo_list.dart';
-import '../../sync/microsoft/todo_wire_codecs.dart';
-import 'todo_settings_specs.dart';
-import 'todo_settings_store.dart';
-import '../state/todo_settings_state.dart';
-import '../../tasks/state/todo_state.dart';
+import 'package:yata/shared/models/todo_list.dart';
+import 'package:yata/features/sync/data/microsoft/todo_wire_codecs.dart';
+import 'package:yata/features/settings/data/todo_settings_specs.dart';
+import 'package:yata/features/settings/data/todo_settings_store.dart';
+import 'package:yata/shared/models/todo_settings_state.dart';
+import 'package:yata/shared/models/todo_state.dart';
 
 class SmartListSettingKeys {
   const SmartListSettingKeys({

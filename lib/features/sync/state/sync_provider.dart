@@ -1,17 +1,57 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:result_dart/result_dart.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:yata/core/error/app_error.dart';
+import 'package:yata/features/accounts/state/account_provider.dart';
+import 'package:yata/features/accounts/state/session_providers.dart';
+import 'package:yata/features/sync/data/background_sync_bridge.dart';
+import 'package:yata/features/sync/data/microsoft/microsoft_todo_api.dart';
+import 'package:yata/features/sync/data/sync_dispatcher.dart';
+import 'package:yata/features/sync/state/outbox_mutation_version_provider.dart';
+import 'package:yata/features/sync/state/sync_coordinator.dart';
+import 'package:yata/shared/models/account.dart';
 
-import '../../accounts/data/account_provider.dart';
-import '../../../shared/state/outbox_mutation_version_provider.dart';
-import '../../tasks/state/todo_provider.dart';
-import '../../../shared/models/account.dart';
-import '../data/background_sync_bridge.dart';
-import 'sync_coordinator.dart';
-import '../data/sync_dispatcher.dart';
-
-export 'sync_coordinator.dart' show SyncState, SyncStatus;
+export 'package:yata/features/sync/state/sync_coordinator.dart'
+    show SyncState, SyncStatus;
 
 part 'sync_provider.g.dart';
+
+@Riverpod(keepAlive: true)
+MicrosoftTodoApi microsoftTodoApi(Ref ref) {
+  final authClient = ref.watch(microsoftAuthClientProvider);
+  final tokenStorage = ref.watch(authTokenStorageProvider);
+  final repository = ref.watch(todoRepositoryProvider);
+  final sessionIdentity = ref.watch(
+    accountProvider.select((s) {
+      final active = s.activeAccount;
+      return active is MicrosoftAccount
+          ? (id: active.id, microsoftUserId: active.microsoftUserId)
+          : null;
+    }),
+  );
+  return HttpMicrosoftTodoApi(
+    contextResolver: ({bool forceRefreshToken = false}) async {
+      final liveAccount = ref.mounted
+          ? ref.read(accountProvider).activeAccount
+          : null;
+      if (sessionIdentity == null || liveAccount is! MicrosoftAccount) {
+        return const Failure(
+          AppError.auth(
+            message: 'No active Microsoft account',
+            requiresReauth: true,
+          ),
+        );
+      }
+      return resolveSubstrateContext(
+        authClient: authClient,
+        tokenStorage: tokenStorage,
+        account: liveAccount,
+        repository: repository,
+        forceRefreshToken: forceRefreshToken,
+      );
+    },
+  );
+}
 
 /// Allows tests to disable background realtime long-polling streams.
 @Riverpod(keepAlive: true)

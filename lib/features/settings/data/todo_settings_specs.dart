@@ -5,11 +5,11 @@ import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../../core/logging/app_logger.dart';
-import '../../../shared/models/todo_list.dart';
-import '../../sync/microsoft/todo_wire_codecs.dart';
-import '../state/todo_settings_state.dart';
-import '../../lists/data/custom_background_service.dart';
+import 'package:yata/core/logging/app_logger.dart';
+import 'package:yata/shared/models/todo_list.dart';
+import 'package:yata/features/sync/data/microsoft/todo_wire_codecs.dart';
+import 'package:yata/shared/models/todo_settings_state.dart';
+import 'package:yata/shared/data/backgrounds/custom_background_service.dart';
 
 final _log = appLogFor('TodoSettingsSpecs');
 

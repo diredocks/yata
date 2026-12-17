@@ -2,7 +2,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yata/shared/data/db/todo_database.dart';
 import 'package:yata/shared/data/db/todo_repository.dart';
-import 'package:yata/features/sync/data/sync_outbox.dart';
+import 'package:yata/shared/models/sync_outbox.dart';
 import 'package:yata/shared/models/task_item.dart';
 import 'package:yata/shared/models/todo_list.dart';
 

@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../accounts/data/account_provider.dart';
+import 'package:yata/features/accounts/state/account_provider.dart';
 
 part 'remote_deletion_provider.freezed.dart';
 part 'remote_deletion_provider.g.dart';

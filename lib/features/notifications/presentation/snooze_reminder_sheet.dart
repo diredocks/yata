@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../l10n/app_localizations.dart';
+import 'package:yata/l10n/app_localizations.dart';
 
 /// Bottom sheet for snoozing a task reminder, aligned with
 /// `SnoozeReminderDialogFragment.kt` (5 min, 10 min, 15 min, 30 min, 1 hour).

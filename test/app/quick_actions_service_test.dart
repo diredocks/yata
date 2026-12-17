@@ -7,8 +7,8 @@ import 'package:yata/app/quick_actions_service.dart';
 import 'package:yata/shared/data/preferences.dart';
 import 'package:yata/main.dart';
 import 'package:yata/features/search/presentation/search_screen.dart';
-import 'package:yata/features/tasks/presentation/list/richentry/task_entry_sheet.dart';
-import 'package:yata/features/tasks/presentation/list/tasks_view_screen.dart';
+import 'package:yata/features/todo/presentation/list/richentry/task_entry_sheet.dart';
+import 'package:yata/features/todo/presentation/list/tasks_view_screen.dart';
 
 class _FakeQuickActionsTransport implements QuickActionsTransport {
   _FakeQuickActionsTransport({this.supported = true, this.throwOnSet = false});

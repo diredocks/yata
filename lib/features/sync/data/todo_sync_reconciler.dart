@@ -1,8 +1,8 @@
-import '../../../shared/models/task_item.dart';
-import '../../../shared/models/todo_list.dart';
-import 'sync_dirty_fields.dart';
-import 'sync_outbox.dart';
-import '../../settings/data/todo_settings_sync.dart';
+import 'package:yata/shared/models/task_item.dart';
+import 'package:yata/shared/models/todo_list.dart';
+import 'package:yata/features/sync/data/sync_dirty_fields.dart';
+import 'package:yata/shared/models/sync_outbox.dart';
+import 'package:yata/features/settings/data/todo_settings_sync.dart';
 
 bool isGroupSyncDirty(ListGroup prev, ListGroup next) =>
     diffGroupDirtyFields(prev, next).isNotEmpty;

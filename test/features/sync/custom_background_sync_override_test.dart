@@ -2,11 +2,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yata/features/settings/data/todo_settings_store.dart';
 import 'package:yata/features/settings/data/todo_settings_sync.dart';
-import 'package:yata/features/settings/state/todo_settings_state.dart';
+import 'package:yata/shared/models/todo_settings_state.dart';
 import 'package:yata/shared/models/todo_list.dart';
-import 'package:yata/features/sync/microsoft/microsoft_todo_models.dart';
-import 'package:yata/features/sync/microsoft/substrate_sync_mappers.dart';
-import 'package:yata/features/sync/microsoft/todo_wire_codecs.dart';
+import 'package:yata/features/sync/data/microsoft/microsoft_todo_models.dart';
+import 'package:yata/features/sync/data/microsoft/substrate_sync_mappers.dart';
+import 'package:yata/features/sync/data/microsoft/todo_wire_codecs.dart';
 
 void main() {
   test('mergeFoldersDelta clears customBackgroundPath when remote theme changes and preserves it otherwise', () {

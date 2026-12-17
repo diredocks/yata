@@ -1,6 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
-import 'utc_date_time_json.dart';
+import 'package:yata/shared/models/utc_date_time_json.dart';
 
 part 'todo_list.freezed.dart';
 part 'todo_list.g.dart';

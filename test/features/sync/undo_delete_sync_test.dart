@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yata/core/error/app_error.dart';
-import 'package:yata/features/sync/data/sync_outbox.dart';
-import 'package:yata/features/tasks/state/todo_provider.dart';
+import 'package:yata/shared/models/sync_outbox.dart';
+import 'package:yata/features/todo/state/todo_provider.dart';
 import 'package:yata/shared/models/task_item.dart';
-import 'package:yata/features/sync/microsoft/microsoft_todo_api.dart';
+import 'package:yata/features/sync/data/microsoft/microsoft_todo_api.dart';
 import 'package:yata/features/sync/state/sync_provider.dart';
 
 import '../../helpers/microsoft_sync_fakes.dart';

@@ -2,20 +2,19 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:yata/features/accounts/presentation/manage_accounts_screen.dart';
+import 'package:yata/features/accounts/state/account_provider.dart';
+import 'package:yata/features/notifications/state/notification_service.dart';
+import 'package:yata/features/settings/presentation/settings_sections.dart';
+import 'package:yata/features/settings/presentation/widgets/settings_account_header.dart';
+import 'package:yata/features/settings/state/todo_settings_provider.dart';
+import 'package:yata/features/sync/state/sync_provider.dart';
+import 'package:yata/l10n/app_localizations.dart';
+import 'package:yata/shared/ui/app_toast.dart';
+import 'package:yata/shared/ui/widgets/confirm_dialog.dart';
 
-import '../../accounts/data/account_provider.dart';
-import '../../accounts/presentation/manage_accounts_screen.dart';
-import '../../tasks/state/todo_provider.dart';
-import '../state/todo_settings_provider.dart';
-import '../../../l10n/app_localizations.dart';
-import '../../notifications/state/notification_service.dart';
-import '../../sync/state/sync_provider.dart';
-import '../../../shared/ui/app_toast.dart';
-import '../../../shared/ui/widgets/confirm_dialog.dart';
-import '../../accounts/presentation/settings_account_header.dart';
-import 'settings_sections.dart';
-
-export 'settings_sections.dart' show appPackageInfoProvider;
+export 'package:yata/features/settings/presentation/settings_sections.dart'
+    show appPackageInfoProvider;
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});

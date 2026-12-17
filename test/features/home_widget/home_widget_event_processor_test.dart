@@ -1,8 +1,8 @@
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yata/features/tasks/state/todo_provider.dart';
-import 'package:yata/features/home_widget/data/home_widget_sync.dart';
+import 'package:yata/features/todo/state/todo_provider.dart';
+import 'package:yata/features/home_widget/state/home_widget_sync.dart';
 import 'package:yata/shared/models/account.dart';
 import 'package:yata/shared/models/task_item.dart';
 import 'package:yata/features/sync/state/sync_coordinator.dart';

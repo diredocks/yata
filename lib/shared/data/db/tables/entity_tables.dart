@@ -1,9 +1,9 @@
 import 'package:drift/drift.dart';
 
-import '../../../models/task_item.dart' show RecurrenceType;
-import '../../../models/todo_list.dart'
+import 'package:yata/shared/models/task_item.dart' show RecurrenceType;
+import 'package:yata/shared/models/todo_list.dart'
     show ListThemeColor, ListThemePhoto, SmartListType, TaskSortOption;
-import '../drift_converters.dart';
+import 'package:yata/shared/data/db/drift_converters.dart';
 
 /// Shared ownership column for every per-account table.
 mixin AccountScopedTable on Table {

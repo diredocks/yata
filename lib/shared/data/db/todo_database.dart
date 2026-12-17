@@ -6,21 +6,21 @@ import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-import '../../models/task_item.dart' show RecurrenceType;
-import '../../models/todo_list.dart'
+import 'package:yata/shared/models/task_item.dart' show RecurrenceType;
+import 'package:yata/shared/models/todo_list.dart'
     show ListThemeColor, ListThemePhoto, SmartListType, TaskSortOption;
-import '../../../features/sync/data/sync_outbox.dart'
+import 'package:yata/shared/models/sync_outbox.dart'
     show SyncEntityType, SyncOpKind;
-import 'daos/entity_dao.dart';
-import 'daos/sync_dao.dart';
-import 'drift_converters.dart';
-import 'tables/entity_tables.dart';
-import 'tables/sync_tables.dart';
+import 'package:yata/shared/data/db/daos/entity_dao.dart';
+import 'package:yata/shared/data/db/daos/sync_dao.dart';
+import 'package:yata/shared/data/db/drift_converters.dart';
+import 'package:yata/shared/data/db/tables/entity_tables.dart';
+import 'package:yata/shared/data/db/tables/sync_tables.dart';
 
-export 'daos/entity_dao.dart';
-export 'daos/sync_dao.dart';
-export 'tables/entity_tables.dart';
-export 'tables/sync_tables.dart';
+export 'package:yata/shared/data/db/daos/entity_dao.dart';
+export 'package:yata/shared/data/db/daos/sync_dao.dart';
+export 'package:yata/shared/data/db/tables/entity_tables.dart';
+export 'package:yata/shared/data/db/tables/sync_tables.dart';
 
 part 'todo_database.g.dart';
 

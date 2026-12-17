@@ -6,14 +6,15 @@ import 'package:collection/collection.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/result/app_result.dart';
-import '../../accounts/data/account_provider.dart';
-import '../../tasks/state/todo_provider.dart';
-import '../../settings/state/todo_settings_provider.dart';
-import '../../../shared/models/account.dart';
-import '../../sync/data/sync_dispatcher.dart';
-import '../../sync/state/sync_provider.dart';
-import 'home_widget_service.dart';
+import 'package:yata/core/result/app_result.dart';
+import 'package:yata/features/accounts/state/account_provider.dart';
+import 'package:yata/features/accounts/state/session_providers.dart';
+import 'package:yata/features/todo/state/todo_provider.dart';
+import 'package:yata/features/settings/state/todo_settings_provider.dart';
+import 'package:yata/shared/models/account.dart';
+import 'package:yata/features/sync/data/sync_dispatcher.dart';
+import 'package:yata/features/sync/state/sync_provider.dart';
+import 'package:yata/features/home_widget/data/home_widget_service.dart';
 
 @immutable
 class WidgetEventProcessResult {

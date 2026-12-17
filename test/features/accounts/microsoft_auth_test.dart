@@ -7,7 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:yata/features/accounts/data/account_provider.dart';
+import 'package:yata/features/accounts/state/account_provider.dart';
 import 'package:yata/features/accounts/data/auth/microsoft_auth_service.dart';
 import 'package:yata/features/accounts/data/auth/msa_webview_launcher.dart';
 import 'package:yata/core/error/app_error.dart';

@@ -3,13 +3,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../state/todo_settings_provider.dart';
-import '../../../l10n/app_localizations.dart';
-import '../../../shared/models/todo_list.dart';
-import '../../notifications/state/notification_service.dart';
-import '../../../shared/theme/todo_theme.dart';
-import 'reminder_settings_screen.dart';
-import 'routine_settings_screen.dart';
+import 'package:yata/features/settings/state/todo_settings_provider.dart';
+import 'package:yata/l10n/app_localizations.dart';
+import 'package:yata/shared/models/todo_list.dart';
+import 'package:yata/features/notifications/state/notification_service.dart';
+import 'package:yata/shared/theme/todo_theme.dart';
+import 'package:yata/features/settings/presentation/reminder_settings_screen.dart';
+import 'package:yata/features/settings/presentation/routine_settings_screen.dart';
 
 part 'settings_sections.g.dart';
 

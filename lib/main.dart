@@ -3,21 +3,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'features/accounts/data/account_local_storage.dart';
-import 'features/accounts/data/account_provider.dart';
-import 'features/tasks/state/todo_provider.dart';
-import 'features/settings/state/todo_settings_provider.dart';
-import 'shared/data/db/todo_repository.dart';
-import 'l10n/app_localizations.dart';
-import 'features/accounts/presentation/landing_screen.dart';
-import 'features/sync/data/background_sync_bridge.dart';
-import 'app/background_sync_entrypoint.dart';
-import 'shared/theme/system_font_loader.dart';
-import 'shared/theme/todo_theme.dart';
-import 'app/main_shell_screen.dart';
-import 'features/home_widget/data/home_widget_sync.dart';
-import 'shared/data/preferences.dart';
-import 'shared/data/db/todo_database.dart';
+import 'package:yata/features/accounts/data/account_local_storage.dart';
+import 'package:yata/features/accounts/state/account_provider.dart';
+import 'package:yata/features/settings/state/todo_settings_provider.dart';
+import 'package:yata/shared/data/db/todo_repository.dart';
+import 'package:yata/l10n/app_localizations.dart';
+import 'package:yata/features/accounts/presentation/landing_screen.dart';
+import 'package:yata/features/sync/data/background_sync_bridge.dart';
+import 'package:yata/app/background_sync_entrypoint.dart';
+import 'package:yata/shared/theme/system_font_loader.dart';
+import 'package:yata/shared/theme/todo_theme.dart';
+import 'package:yata/app/main_shell_screen.dart';
+import 'package:yata/features/home_widget/state/home_widget_sync.dart';
+import 'package:yata/shared/data/preferences.dart';
+import 'package:yata/shared/data/db/todo_database.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();

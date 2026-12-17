@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../features/accounts/data/account_provider.dart';
-import '../features/tasks/state/todo_provider.dart';
-import '../features/sync/state/sync_provider.dart';
+import 'package:yata/features/accounts/state/account_provider.dart';
+import 'package:yata/features/todo/state/todo_provider.dart';
+import 'package:yata/features/sync/state/sync_provider.dart';
 
 part 'app_session_coordinator.g.dart';
 

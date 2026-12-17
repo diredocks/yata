@@ -1,6 +1,6 @@
 import 'package:timezone/timezone.dart' as tz;
 
-import 'time_zone_database.dart';
+import 'package:yata/core/time/time_zone_database.dart';
 
 const Map<String, String> _windowsToIana = {
   'utc': 'UTC',

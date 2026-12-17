@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yata/core/error/app_error.dart';
-import 'package:yata/features/tasks/state/todo_provider.dart';
-import 'package:yata/features/tasks/data/task_list_query.dart';
-import 'package:yata/features/lists/data/list_ordering.dart';
-import 'package:yata/features/sync/microsoft/microsoft_todo_api.dart';
+import 'package:yata/features/todo/state/todo_provider.dart';
+import 'package:yata/features/todo/data/task_list_query.dart';
+import 'package:yata/features/todo/data/list_ordering.dart';
+import 'package:yata/features/sync/data/microsoft/microsoft_todo_api.dart';
 import 'package:yata/features/sync/state/sync_provider.dart';
-import 'package:yata/features/sync/microsoft/todo_wire_codecs.dart';
+import 'package:yata/features/sync/data/microsoft/todo_wire_codecs.dart';
 
 import '../../helpers/microsoft_sync_fakes.dart';
 

@@ -12,6 +12,7 @@ analyzer:
 
 linter:
   rules:
+    always_use_package_imports: true
     prefer_single_quotes: true
 
 plugins:

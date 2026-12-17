@@ -1,9 +1,9 @@
 import 'package:drift/drift.dart';
 
-import '../../../../features/sync/data/sync_outbox.dart'
+import 'package:yata/shared/models/sync_outbox.dart'
     show SyncEntityType, SyncOpKind;
-import '../drift_converters.dart';
-import 'entity_tables.dart';
+import 'package:yata/shared/data/db/drift_converters.dart';
+import 'package:yata/shared/data/db/tables/entity_tables.dart';
 
 /// Drift table storing ordered sync outbox operations per account.
 class SyncOutboxRecords extends Table with AccountScopedTable {

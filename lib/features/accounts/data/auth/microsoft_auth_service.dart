@@ -4,15 +4,15 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:result_dart/result_dart.dart';
 
-import '../../../../core/error/app_error.dart';
-import '../../../../core/logging/app_logger.dart';
-import '../../../../core/network/http_guard.dart';
-import '../../../../core/result/app_result.dart';
-import '../../../../core/utils.dart';
-import 'auth_token_storage.dart';
-import 'msa_profile_parser.dart';
+import 'package:yata/core/error/app_error.dart';
+import 'package:yata/core/logging/app_logger.dart';
+import 'package:yata/core/network/http_guard.dart';
+import 'package:yata/core/result/app_result.dart';
+import 'package:yata/core/utils.dart';
+import 'package:yata/features/accounts/data/auth/auth_token_storage.dart';
+import 'package:yata/features/accounts/data/auth/msa_profile_parser.dart';
 
-export 'auth_token_storage.dart';
+export 'package:yata/features/accounts/data/auth/auth_token_storage.dart';
 
 final _log = appLogFor('MsaAuth');
 

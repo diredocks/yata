@@ -3,19 +3,24 @@ import 'dart:async';
 import 'package:collection/collection.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:result_dart/result_dart.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:yata/core/result/app_result.dart';
+import 'package:yata/shared/data/attachments/attachment_cleanup.dart';
+import 'package:yata/shared/data/db/todo_database.dart';
+import 'package:yata/shared/data/db/todo_record_mappers.dart';
+import 'package:yata/shared/data/session_scope.dart';
+import 'package:yata/shared/models/sync_outbox.dart';
+import 'package:yata/shared/models/task_item.dart';
+import 'package:yata/shared/models/todo_list.dart';
 
-import '../../../core/result/app_result.dart';
-import '../../models/task_item.dart';
-import '../../models/todo_list.dart';
-import '../attachments/attachment_cleanup.dart';
-import '../../../features/settings/data/todo_settings_store.dart';
-import '../../../features/sync/data/sync_outbox.dart';
-import 'todo_database.dart';
-import 'todo_record_mappers.dart';
+part 'todo_repository.g.dart';
 
 /// Database used when none is registered (widget tests / web bootstrapping).
 final TodoDatabase sharedFallbackTodoDatabase = TodoDatabase();
+
+@Riverpod(keepAlive: true)
+TodoDatabase todoDatabase(Ref ref) => sharedFallbackTodoDatabase;
 
 class _AccountCache {
   List<TodoList>? lists;
@@ -45,11 +50,11 @@ class TodoRepository {
 
   factory TodoRepository.forSession(
     TodoDatabase database,
-    TodoSettingsStore settings,
+    SessionScope session,
   ) => TodoRepository(
     database,
-    accountKey: settings.accountKey,
-    scopeKey: settings.scopeKey,
+    accountKey: session.accountKey,
+    scopeKey: session.scopeKey,
   );
 
   factory TodoRepository.forAccount(
@@ -58,7 +63,7 @@ class TodoRepository {
     TodoDatabase? database,
   }) => TodoRepository.forSession(
     database ?? sharedFallbackTodoDatabase,
-    TodoSettingsStore(prefs, accountId: accountId),
+    SessionScope.resolve(prefs, accountId: accountId),
   );
 
   /// Cache buckets are shared by every repository over the same database, so a

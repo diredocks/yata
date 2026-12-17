@@ -1,8 +1,8 @@
 import 'package:timezone/timezone.dart' as tz;
 
-import '../../../core/time/time_zone_database.dart';
-import '../../../shared/models/task_item.dart';
-import '../../../shared/models/todo_list.dart';
+import 'package:yata/core/time/time_zone_database.dart';
+import 'package:yata/shared/models/task_item.dart';
+import 'package:yata/shared/models/todo_list.dart';
 
 int notificationIdForTask(String taskId) {
   // Deterministic positive 31-bit ID >= 100000 to avoid colliding with fixed IDs.

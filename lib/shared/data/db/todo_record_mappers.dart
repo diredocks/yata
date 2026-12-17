@@ -1,9 +1,9 @@
 import 'package:drift/drift.dart' show Value;
 
-import '../../models/task_item.dart';
-import '../../models/todo_list.dart';
-import '../../../features/sync/data/sync_outbox.dart';
-import 'todo_database.dart';
+import 'package:yata/shared/models/task_item.dart';
+import 'package:yata/shared/models/todo_list.dart';
+import 'package:yata/shared/models/sync_outbox.dart';
+import 'package:yata/shared/data/db/todo_database.dart';
 
 ListGroupRecordsCompanion listGroupToCompanion(
   String accountKey,

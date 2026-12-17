@@ -1,11 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../state/todo_settings_provider.dart';
-import '../../../l10n/app_localizations.dart';
-import '../../../shared/models/todo_list.dart';
-import '../../notifications/state/notification_service.dart';
-import '../../../shared/theme/todo_theme.dart';
+import 'package:yata/features/settings/state/todo_settings_provider.dart';
+import 'package:yata/l10n/app_localizations.dart';
+import 'package:yata/shared/models/todo_list.dart';
+import 'package:yata/features/notifications/state/notification_service.dart';
+import 'package:yata/shared/theme/todo_theme.dart';
 
 /// Secondary settings screen for "Plan your day reminders" (`RoutineSettingsActivity`).
 class RoutineSettingsScreen extends ConsumerWidget {

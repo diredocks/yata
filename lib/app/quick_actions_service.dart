@@ -6,7 +6,7 @@ import 'package:quick_actions/quick_actions.dart';
 import 'package:result_dart/result_dart.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../core/result/app_result.dart';
+import 'package:yata/core/result/app_result.dart';
 
 part 'quick_actions_service.g.dart';
 

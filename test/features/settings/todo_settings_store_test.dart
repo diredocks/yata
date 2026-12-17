@@ -2,16 +2,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:yata/features/lists/data/custom_background_service.dart';
+import 'package:yata/shared/data/backgrounds/custom_background_service.dart';
 import 'package:yata/features/settings/data/todo_settings_specs.dart';
 import 'package:yata/features/settings/data/todo_settings_store.dart';
 import 'package:yata/features/settings/data/todo_settings_sync.dart';
 import 'package:yata/shared/data/preferences.dart';
-import 'package:yata/features/tasks/state/todo_provider.dart';
+import 'package:yata/features/accounts/state/session_providers.dart';
+import 'package:yata/features/todo/state/todo_provider.dart';
 import 'package:yata/features/settings/state/todo_settings_provider.dart';
 import 'package:yata/shared/models/todo_list.dart';
-import 'package:yata/features/sync/microsoft/todo_wire_codecs.dart';
-import 'package:yata/features/sync/data/sync_outbox.dart';
+import 'package:yata/features/sync/data/microsoft/todo_wire_codecs.dart';
+import 'package:yata/shared/models/sync_outbox.dart';
 
 TodoSettingsState _nonDefaultSettings() => const TodoSettingsState(
   themeMode: ThemeMode.dark,

@@ -9,7 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../../core/logging/app_logger.dart';
+import 'package:yata/core/logging/app_logger.dart';
 
 part 'background_sync_bridge.freezed.dart';
 part 'background_sync_bridge.g.dart';

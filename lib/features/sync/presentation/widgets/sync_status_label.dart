@@ -1,8 +1,8 @@
 import 'package:intl/intl.dart';
 
-import '../../../../l10n/app_localizations.dart';
-import '../../../../shared/models/account.dart';
-import '../../state/sync_provider.dart';
+import 'package:yata/l10n/app_localizations.dart';
+import 'package:yata/shared/models/account.dart';
+import 'package:yata/features/sync/state/sync_provider.dart';
 
 String formatAccountSyncStatus({
   required AppLocalizations l10n,

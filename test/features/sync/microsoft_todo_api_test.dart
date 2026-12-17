@@ -7,7 +7,7 @@ import 'package:result_dart/result_dart.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yata/features/accounts/data/auth/microsoft_auth_service.dart';
 import 'package:yata/core/error/app_error.dart';
-import 'package:yata/features/sync/microsoft/microsoft_todo_api.dart';
+import 'package:yata/features/sync/data/microsoft/microsoft_todo_api.dart';
 
 HttpMicrosoftTodoApi _apiWithContext(
   SubstrateRequestContext context, {

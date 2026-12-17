@@ -1,15 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yata/core/error/app_error.dart';
-import 'package:yata/features/tasks/state/todo_state.dart';
+import 'package:yata/shared/models/todo_state.dart';
 import 'package:yata/features/sync/data/sync_dirty_fields.dart';
-import 'package:yata/features/sync/data/sync_outbox.dart';
+import 'package:yata/shared/models/sync_outbox.dart';
 import 'package:yata/shared/models/task_item.dart';
 import 'package:yata/shared/models/todo_list.dart';
-import 'package:yata/features/sync/microsoft/microsoft_todo_models.dart';
-import 'package:yata/features/sync/microsoft/push_task_handler.dart';
-import 'package:yata/features/sync/microsoft/substrate_push_context.dart';
-import 'package:yata/features/sync/microsoft/substrate_sync_mappers.dart';
-import 'package:yata/features/sync/microsoft/todo_wire_codecs.dart';
+import 'package:yata/features/sync/data/microsoft/microsoft_todo_models.dart';
+import 'package:yata/features/sync/data/microsoft/push_task_handler.dart';
+import 'package:yata/features/sync/data/microsoft/substrate_push_context.dart';
+import 'package:yata/features/sync/data/microsoft/substrate_sync_mappers.dart';
+import 'package:yata/features/sync/data/microsoft/todo_wire_codecs.dart';
 
 import '../../helpers/microsoft_sync_fakes.dart';
 

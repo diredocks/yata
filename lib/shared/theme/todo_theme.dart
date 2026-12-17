@@ -2,7 +2,7 @@ import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../models/todo_list.dart';
+import 'package:yata/shared/models/todo_list.dart';
 
 class TodoColors {
   TodoColors._();

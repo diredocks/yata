@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../tasks/state/todo_provider.dart';
-import '../../settings/state/todo_settings_provider.dart';
-import 'notification_service.dart';
+import 'package:yata/features/todo/state/todo_provider.dart';
+import 'package:yata/features/settings/state/todo_settings_provider.dart';
+import 'package:yata/features/notifications/state/notification_service.dart';
 
 part 'notification_sync_provider.g.dart';
 

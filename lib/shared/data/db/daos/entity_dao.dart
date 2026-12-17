@@ -1,6 +1,6 @@
 import 'package:drift/drift.dart';
 
-import '../todo_database.dart';
+import 'package:yata/shared/data/db/todo_database.dart';
 
 part 'entity_dao.g.dart';
 

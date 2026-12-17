@@ -2,15 +2,15 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../tasks/data/todo_sorting.dart';
-import '../../settings/state/todo_settings_state.dart';
-import '../../tasks/state/todo_state.dart';
-import '../../tasks/data/task_list_query.dart';
-import '../../../l10n/app_localizations.dart';
-import '../../../shared/models/task_item.dart';
-import '../../../shared/models/todo_list.dart';
-import '../../../shared/theme/todo_theme.dart';
-import '../../../core/utils.dart';
+import 'package:yata/features/todo/data/todo_sorting.dart';
+import 'package:yata/shared/models/todo_settings_state.dart';
+import 'package:yata/shared/models/todo_state.dart';
+import 'package:yata/features/todo/data/task_list_query.dart';
+import 'package:yata/l10n/app_localizations.dart';
+import 'package:yata/shared/models/task_item.dart';
+import 'package:yata/shared/models/todo_list.dart';
+import 'package:yata/shared/theme/todo_theme.dart';
+import 'package:yata/core/utils.dart';
 
 part 'home_widget_models.freezed.dart';
 

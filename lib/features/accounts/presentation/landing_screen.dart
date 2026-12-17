@@ -3,13 +3,13 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../data/account_provider.dart';
-import '../data/auth/microsoft_auth_service.dart';
-import '../../../core/error/app_error.dart';
-import '../../../core/result/app_result.dart';
-import '../../../l10n/app_localizations.dart';
-import '../../sync/microsoft/todo_wire_codecs.dart';
-import '../../../shared/theme/todo_theme.dart';
+import 'package:yata/core/error/app_error.dart';
+import 'package:yata/core/result/app_result.dart';
+import 'package:yata/core/utils.dart';
+import 'package:yata/features/accounts/data/auth/microsoft_auth_service.dart';
+import 'package:yata/features/accounts/state/account_provider.dart';
+import 'package:yata/l10n/app_localizations.dart';
+import 'package:yata/shared/theme/todo_theme.dart';
 
 class LandingScreen extends ConsumerStatefulWidget {
   const LandingScreen({super.key, this.isAddingAccount = false});

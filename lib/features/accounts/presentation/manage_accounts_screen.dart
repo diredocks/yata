@@ -1,13 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../l10n/app_localizations.dart';
-import '../../../shared/models/account.dart';
-import 'landing_screen.dart';
-import '../data/account_provider.dart';
-import '../../../shared/theme/todo_theme.dart';
-import '../../../shared/ui/widgets/confirm_dialog.dart';
-import 'widgets/persona_avatar.dart';
+import 'package:yata/l10n/app_localizations.dart';
+import 'package:yata/shared/models/account.dart';
+import 'package:yata/features/accounts/presentation/landing_screen.dart';
+import 'package:yata/features/accounts/state/account_provider.dart';
+import 'package:yata/shared/theme/todo_theme.dart';
+import 'package:yata/shared/ui/widgets/confirm_dialog.dart';
+import 'package:yata/features/accounts/presentation/widgets/persona_avatar.dart';
 
 class ManageAccountsScreen extends ConsumerWidget {
   const ManageAccountsScreen({super.key});

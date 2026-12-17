@@ -2,12 +2,12 @@ import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yata/features/tasks/state/todo_provider.dart';
+import 'package:yata/features/todo/state/todo_provider.dart';
 import 'package:yata/shared/models/default_lists.dart';
 import 'package:yata/shared/models/task_item.dart';
 import 'package:yata/shared/models/todo_list.dart';
 import 'package:yata/shared/theme/todo_theme.dart';
-import 'package:yata/features/home_widget/state/home_widget_service.dart';
+import 'package:yata/features/home_widget/data/home_widget_service.dart';
 
 import '../../helpers/home_widget_fakes.dart';
 
