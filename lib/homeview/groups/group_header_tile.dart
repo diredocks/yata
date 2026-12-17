@@ -25,10 +25,7 @@ class GroupHeaderTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final secondaryColor = isDark
-        ? TodoColors.secondaryTextDark
-        : TodoColors.secondaryTextLight;
+    final secondaryColor = TodoColors.secondaryText(theme.brightness);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),

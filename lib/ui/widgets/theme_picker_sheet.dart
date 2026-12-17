@@ -10,6 +10,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/todo_list.dart';
 import '../../data/lists/custom_background_service.dart';
 import '../../theme/todo_theme.dart';
+import 'confirm_dialog.dart';
 
 enum _ThemeTab { color, photo, custom }
 
@@ -78,24 +79,15 @@ Future<bool> confirmAndDeleteCustomBackground({
   required CustomBackground background,
 }) async {
   final l10n = AppLocalizations.of(context);
-  final confirmed = await showDialog<bool>(
+  final confirmed = await showConfirmDialog(
     context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: Text(l10n.deleteCustomBackgroundTitle),
-      content: Text(l10n.deleteCustomBackgroundMessage),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: Text(l10n.cancel),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: Text(l10n.delete),
-        ),
-      ],
-    ),
+    title: l10n.deleteCustomBackgroundTitle,
+    content: l10n.deleteCustomBackgroundMessage,
+    confirmLabel: l10n.delete,
+    cancelLabel: l10n.cancel,
+    destructive: true,
   );
-  if (confirmed != true || !context.mounted) return false;
+  if (!confirmed || !context.mounted) return false;
   ref.read(todoSettingsProvider.notifier).deleteCustomBackground(background);
   return true;
 }
@@ -175,13 +167,9 @@ Future<void> showThemePickerBottomSheet({
                           width: 36,
                           height: 4,
                           decoration: BoxDecoration(
-                            color: isDark
-                                ? TodoColors.secondaryTextDark.withValues(
-                                    alpha: 0.4,
-                                  )
-                                : TodoColors.secondaryTextLight.withValues(
-                                    alpha: 0.35,
-                                  ),
+                            color: TodoColors.secondaryText(
+                              theme.brightness,
+                            ).withValues(alpha: isDark ? 0.4 : 0.35),
                             borderRadius: BorderRadius.circular(2),
                           ),
                         ),

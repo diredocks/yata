@@ -11,6 +11,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/task_item.dart';
 import '../../theme/todo_theme.dart';
 import '../../ui/widgets/task_pickers.dart';
+import '../detail_cards.dart';
 import 'note_editor_screen.dart';
 
 /// Read-only note preview card matching `detailview/note/NoteCardView`.
@@ -256,17 +257,11 @@ class _NoteCardViewState extends State<NoteCardView> {
 
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final secondaryText = isDark
-        ? TodoColors.secondaryTextDark
-        : TodoColors.secondaryTextLight;
+    final secondaryText = TodoColors.secondaryText(theme.brightness);
     final hasVisibleNote = widget.task.hasNote;
 
-    return Card(
+    return DetailCard(
       color: widget.cardColor,
-      elevation: 1,
-      margin: const EdgeInsets.only(bottom: 8),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       child: InkWell(
         borderRadius: BorderRadius.circular(8),
         onTap: _openEditor,

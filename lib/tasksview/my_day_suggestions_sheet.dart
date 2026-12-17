@@ -143,7 +143,6 @@ class _MyDaySuggestionsSheetBody extends ConsumerWidget {
   Widget _bucketHeaderSliver({
     required AppLocalizations l10n,
     required ThemeData theme,
-    required bool isDark,
     required SuggestionBucketType type,
     required bool isVisible,
   }) {
@@ -162,9 +161,7 @@ class _MyDaySuggestionsSheetBody extends ConsumerWidget {
                   child: Text(
                     _bucketTitle(l10n, type),
                     style: theme.textTheme.labelLarge?.copyWith(
-                      color: isDark
-                          ? TodoColors.secondaryTextDark
-                          : TodoColors.secondaryTextLight,
+                      color: TodoColors.secondaryText(theme.brightness),
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -180,6 +177,7 @@ class _MyDaySuggestionsSheetBody extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final secondaryText = TodoColors.secondaryText(theme.brightness);
     final lists = ref.watch(todoProvider.select((s) => s.lists));
     final buckets = ref.watch(myDaySuggestionsProvider);
     final tasksByBucket = <SuggestionBucketType, List<TaskItem>>{
@@ -194,7 +192,6 @@ class _MyDaySuggestionsSheetBody extends ConsumerWidget {
         resolveOriginListName(l10n, lists, task.listId),
       ),
       accentColor: accentColor,
-      isDark: isDark,
       addTooltip: l10n.addToMyDay,
       onTap: () => onOpenTask(task),
       onAddToMyDay: () =>
@@ -213,9 +210,7 @@ class _MyDaySuggestionsSheetBody extends ConsumerWidget {
               width: 36,
               height: 4,
               decoration: BoxDecoration(
-                color: isDark
-                    ? TodoColors.secondaryTextDark.withValues(alpha: 0.4)
-                    : TodoColors.secondaryTextLight.withValues(alpha: 0.35),
+                color: secondaryText.withValues(alpha: isDark ? 0.4 : 0.35),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -251,7 +246,6 @@ class _MyDaySuggestionsSheetBody extends ConsumerWidget {
                   _bucketHeaderSliver(
                     l10n: l10n,
                     theme: theme,
-                    isDark: isDark,
                     type: type,
                     isVisible: tasksByBucket.containsKey(type),
                   ),
@@ -275,18 +269,14 @@ class _MyDaySuggestionsSheetBody extends ConsumerWidget {
                             Icon(
                               Icons.lightbulb_outline,
                               size: 48,
-                              color: isDark
-                                  ? TodoColors.secondaryTextDark
-                                  : TodoColors.secondaryTextLight,
+                              color: secondaryText,
                             ),
                             const SizedBox(height: 12),
                             Text(
                               l10n.suggestionsEmpty,
                               textAlign: TextAlign.center,
                               style: theme.textTheme.bodyLarge?.copyWith(
-                                color: isDark
-                                    ? TodoColors.secondaryTextDark
-                                    : TodoColors.secondaryTextLight,
+                                color: secondaryText,
                               ),
                             ),
                           ],
@@ -309,7 +299,6 @@ class _SuggestionTaskRow extends StatelessWidget {
     required this.task,
     required this.subtitle,
     required this.accentColor,
-    required this.isDark,
     required this.addTooltip,
     required this.onTap,
     required this.onAddToMyDay,
@@ -319,7 +308,6 @@ class _SuggestionTaskRow extends StatelessWidget {
   final TaskItem task;
   final String? subtitle;
   final Color accentColor;
-  final bool isDark;
   final String addTooltip;
   final VoidCallback onTap;
   final VoidCallback onAddToMyDay;
@@ -360,9 +348,7 @@ class _SuggestionTaskRow extends StatelessWidget {
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: task.isOverdue
                             ? TodoColors.overdueRed
-                            : (isDark
-                                  ? TodoColors.secondaryTextDark
-                                  : TodoColors.secondaryTextLight),
+                            : TodoColors.secondaryText(theme.brightness),
                       ),
                     ),
                   ],

@@ -10,6 +10,8 @@ import '../data/state/todo_settings_provider.dart';
 import '../l10n/app_localizations.dart';
 import '../notifications/notification_service.dart';
 import '../sync/sync_provider.dart';
+import '../ui/app_toast.dart';
+import '../ui/widgets/confirm_dialog.dart';
 import 'settings_account_header.dart';
 import 'settings_sections.dart';
 
@@ -71,24 +73,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
 
   Future<void> _showNotificationPermissionDialog() async {
     final l10n = AppLocalizations.of(context);
-    final openSettings = await showDialog<bool>(
+    final openSettings = await showConfirmDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.notificationPermissionDisabledTitle),
-        content: Text(l10n.notificationPermissionRequiredRationale),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(l10n.settings),
-          ),
-        ],
-      ),
+      title: l10n.notificationPermissionDisabledTitle,
+      content: l10n.notificationPermissionRequiredRationale,
+      confirmLabel: l10n.settings,
+      cancelLabel: l10n.cancel,
     );
-    if (openSettings == true && mounted) {
+    if (openSettings && mounted) {
       await _requestOrOpenNotificationSettings();
     }
   }
@@ -104,28 +96,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
 
   Future<void> _confirmSignOut(String accountId) async {
     final l10n = AppLocalizations.of(context);
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showConfirmDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.signOut),
-        content: Text(l10n.signOutWarning),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            style: TextButton.styleFrom(
-              foregroundColor: Theme.of(ctx).colorScheme.error,
-            ),
-            child: Text(l10n.yesSignOut),
-          ),
-        ],
-      ),
+      title: l10n.signOut,
+      content: l10n.signOutWarning,
+      confirmLabel: l10n.yesSignOut,
+      cancelLabel: l10n.cancel,
+      destructive: true,
     );
 
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
     await ref.read(accountProvider.notifier).signOut(accountId);
     if (!mounted) return;
     if (ref.read(accountProvider).accounts.isEmpty) {
@@ -138,12 +118,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
         .read(notificationServiceProvider)
         .requestPermissions();
     if (!granted && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppLocalizations.of(context).notificationPermissionDenied,
-          ),
-        ),
+      showAppToast(
+        context,
+        AppLocalizations.of(context).notificationPermissionDenied,
       );
     }
   }

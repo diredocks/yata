@@ -15,6 +15,8 @@ import '../l10n/app_localizations.dart';
 import '../models/task_item.dart';
 import '../models/todo_list.dart';
 import '../sync/sync_provider.dart';
+import '../ui/app_toast.dart';
+import '../ui/widgets/confirm_dialog.dart';
 import '../ui/widgets/theme_picker_sheet.dart';
 import '../theme/todo_theme.dart';
 import '../ui/widgets/delayed_task_completion.dart';
@@ -235,35 +237,12 @@ class _TasksViewScreenState extends ConsumerState<TasksViewScreen> {
     required TodoList currentList,
     required WeekStart startOfWeek,
   }) {
-    showModalBottomSheet<void>(
+    showTaskEntrySheet(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => TaskEntrySheet(
-        lists: lists,
-        currentList: currentList,
-        startOfWeek: startOfWeek,
-        onSubmit:
-            ({
-              required String title,
-              String? targetListId,
-              DateTime? dueDate,
-              DateTime? reminderAt,
-              RecurrenceType recurrence = RecurrenceType.none,
-              Map<String, dynamic>? rawRecurrence,
-            }) {
-              ref
-                  .read(todoProvider.notifier)
-                  .addTask(
-                    title: title,
-                    targetListId: targetListId,
-                    dueDate: dueDate,
-                    reminderAt: reminderAt,
-                    recurrence: recurrence,
-                    rawRecurrence: rawRecurrence,
-                  );
-            },
-      ),
+      lists: lists,
+      currentList: currentList,
+      startOfWeek: startOfWeek,
+      onSubmit: ref.read(todoProvider.notifier).addTaskFromDraft,
     );
   }
 
@@ -273,12 +252,13 @@ class _TasksViewScreenState extends ConsumerState<TasksViewScreen> {
         .read(todoSettingsProvider)
         .confirmBeforeDeleting;
     if (confirmRequired) {
-      final confirmed = await showTasksConfirmDialog(
+      final confirmed = await showConfirmDialog(
         context: context,
         title: l10n.deleteList,
         content: l10n.deleteListConfirm(list.title),
         confirmLabel: l10n.delete,
         cancelLabel: l10n.cancel,
+        destructive: true,
       );
       if (!confirmed || !mounted) return;
     }
@@ -349,9 +329,7 @@ class _TasksViewScreenState extends ConsumerState<TasksViewScreen> {
         .read(todoProvider.notifier)
         .duplicateList(currentList.id, keepCompleted: keepCompleted);
     if (!mounted) return;
-    _scaffoldMessengerKey.currentState?.showSnackBar(
-      SnackBar(content: Text(l10n.duplicateListSuccess)),
-    );
+    showAppToast(context, l10n.duplicateListSuccess);
   }
 
   Future<void> _batchDelete() async {
@@ -360,12 +338,13 @@ class _TasksViewScreenState extends ConsumerState<TasksViewScreen> {
         .read(todoSettingsProvider)
         .confirmBeforeDeleting;
     if (confirmRequired) {
-      final confirmed = await showTasksConfirmDialog(
+      final confirmed = await showConfirmDialog(
         context: context,
         title: l10n.deleteTaskTitle,
         content: l10n.deleteSelectedConfirm(_multiSelectedIds.length),
         confirmLabel: l10n.delete,
         cancelLabel: l10n.cancel,
+        destructive: true,
       );
       if (!confirmed || !mounted) return;
     }
@@ -477,7 +456,7 @@ class _TasksViewScreenState extends ConsumerState<TasksViewScreen> {
     if (!mounted || result == null) return;
     ref.invalidate(shortcutPinnedProvider(shortcutId));
     if (result == ShortcutPinResult.updated) {
-      _showSnackBar(l10n.shortcutUpdated);
+      showAppToast(context, l10n.shortcutUpdated);
     }
   }
 
@@ -497,7 +476,7 @@ class _TasksViewScreenState extends ConsumerState<TasksViewScreen> {
     if (shared || !mounted) return;
     await Clipboard.setData(ClipboardData(text: text));
     if (!mounted) return;
-    _showSnackBar(l10n.copiedToClipboard);
+    showAppToast(context, l10n.copiedToClipboard);
   }
 
   Future<void> _printList(TodoList currentList) async {
@@ -512,16 +491,8 @@ class _TasksViewScreenState extends ConsumerState<TasksViewScreen> {
         .read(listActionsServiceProvider)
         .printHtml(jobName: l10n.appTitle, html: html);
     if (!started && mounted) {
-      _showSnackBar(l10n.printError);
+      showAppToast(context, l10n.printError);
     }
-  }
-
-  void _showSnackBar(String message) {
-    final messenger = _scaffoldMessengerKey.currentState;
-    if (messenger == null) return;
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   void _handleMultiSelectAction(

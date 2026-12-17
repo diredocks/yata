@@ -6,10 +6,12 @@ import 'dart:ui' show IsolateNameServer, PluginUtilities;
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../core/logging/app_logger.dart';
 
+part 'background_sync_bridge.freezed.dart';
 part 'background_sync_bridge.g.dart';
 
 final _log = appLogFor('BackgroundSync');
@@ -23,16 +25,15 @@ enum BackgroundSyncLane { metadata, transfer }
 
 /// Lightweight notification emitted by the background worker over
 /// `IsolateNameServer` or an in-process stream when SQLite state changes.
-class BackgroundDbChangedEvent {
-  const BackgroundDbChangedEvent({
-    required this.accountKey,
-    this.lane,
-    this.reason,
-  });
+@freezed
+abstract class BackgroundDbChangedEvent with _$BackgroundDbChangedEvent {
+  const BackgroundDbChangedEvent._();
 
-  final String accountKey;
-  final BackgroundSyncLane? lane;
-  final String? reason;
+  const factory BackgroundDbChangedEvent({
+    required String accountKey,
+    BackgroundSyncLane? lane,
+    String? reason,
+  }) = _BackgroundDbChangedEvent;
 
   Map<String, Object?> toWireMap() => <String, Object?>{
     'accountKey': accountKey,
@@ -55,17 +56,6 @@ class BackgroundDbChangedEvent {
       reason: reason is String ? reason : null,
     );
   }
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is BackgroundDbChangedEvent &&
-          accountKey == other.accountKey &&
-          lane == other.lane &&
-          reason == other.reason);
-
-  @override
-  int get hashCode => Object.hash(accountKey, lane, reason);
 }
 
 /// Schedules durable background execution on the current platform's OS host

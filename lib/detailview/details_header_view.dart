@@ -59,13 +59,9 @@ class _DetailsHeaderViewState extends State<DetailsHeaderView> {
   Widget build(BuildContext context) {
     _syncController();
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final secondaryText = isDark
-        ? TodoColors.secondaryTextDark
-        : TodoColors.secondaryTextLight;
+    final secondaryText = TodoColors.secondaryText(theme.brightness);
     final accent =
-        widget.accentColor ??
-        (isDark ? TodoColors.attentionDark : TodoColors.attentionLight);
+        widget.accentColor ?? TodoColors.attention(theme.brightness);
 
     return Material(
       color: widget.backgroundColor,

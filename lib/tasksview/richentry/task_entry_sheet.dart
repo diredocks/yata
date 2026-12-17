@@ -18,6 +18,29 @@ final Stream<void> _windowFocusGained = MethodChannelEvents<void>(
   decode: (_) {},
 ).stream;
 
+/// Opens [TaskEntrySheet] inside a modal bottom sheet.
+Future<void> showTaskEntrySheet({
+  required BuildContext context,
+  required List<TodoList> lists,
+  required TodoList currentList,
+  required ValueChanged<TaskEntryDraft> onSubmit,
+  WeekStart startOfWeek = WeekStart.system,
+  bool alwaysShowListPicker = false,
+}) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (_) => TaskEntrySheet(
+      lists: lists,
+      currentList: currentList,
+      startOfWeek: startOfWeek,
+      alwaysShowListPicker: alwaysShowListPicker,
+      onSubmit: onSubmit,
+    ),
+  );
+}
+
 class TaskEntrySheet extends StatefulWidget {
   const TaskEntrySheet({
     super.key,
@@ -32,15 +55,7 @@ class TaskEntrySheet extends StatefulWidget {
   final TodoList currentList;
   final WeekStart startOfWeek;
   final bool alwaysShowListPicker;
-  final void Function({
-    required String title,
-    String? targetListId,
-    DateTime? dueDate,
-    DateTime? reminderAt,
-    RecurrenceType recurrence,
-    Map<String, dynamic>? rawRecurrence,
-  })
-  onSubmit;
+  final ValueChanged<TaskEntryDraft> onSubmit;
 
   @override
   State<TaskEntrySheet> createState() => _TaskEntrySheetState();
@@ -139,12 +154,14 @@ class _TaskEntrySheetState extends State<TaskEntrySheet>
     final text = _controller.text.trim();
     if (text.isEmpty) return;
     widget.onSubmit(
-      title: text,
-      targetListId: _targetListId,
-      dueDate: _dueDate,
-      reminderAt: _reminderAt,
-      recurrence: _recurrence,
-      rawRecurrence: _rawRecurrence,
+      TaskEntryDraft(
+        title: text,
+        targetListId: _targetListId,
+        dueDate: _dueDate,
+        reminderAt: _reminderAt,
+        recurrence: _recurrence,
+        rawRecurrence: _rawRecurrence,
+      ),
     );
     _controller.clear();
     setState(() {
@@ -278,9 +295,7 @@ class _TaskEntrySheetState extends State<TaskEntrySheet>
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: isDark
-                            ? TodoColors.secondaryTextDark
-                            : TodoColors.secondaryTextLight,
+                        color: TodoColors.secondaryText(theme.brightness),
                         width: 1.8,
                       ),
                     ),
@@ -303,9 +318,7 @@ class _TaskEntrySheetState extends State<TaskEntrySheet>
                     icon: Icon(
                       Icons.arrow_upward_rounded,
                       color: hasText
-                          ? (isDark
-                                ? TodoColors.attentionDark
-                                : TodoColors.attentionLight)
+                          ? TodoColors.attention(theme.brightness)
                           : theme.disabledColor,
                     ),
                   ),

@@ -5,6 +5,25 @@ import '../models/task_item.dart';
 import '../theme/todo_theme.dart';
 import '../ui/widgets/task_pickers.dart';
 
+/// Standard card container used across task detail sections.
+class DetailCard extends StatelessWidget {
+  const DetailCard({super.key, required this.color, required this.child});
+
+  final Color color;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      color: color,
+      elevation: 1,
+      margin: const EdgeInsets.only(bottom: 8),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      child: child,
+    );
+  }
+}
+
 /// My Day card matching `detailview/details/MyDayCardView` (`detailview_my_day.xml`).
 class MyDayCardView extends StatelessWidget {
   const MyDayCardView({
@@ -23,19 +42,12 @@ class MyDayCardView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final secondaryText = isDark
-        ? TodoColors.secondaryTextDark
-        : TodoColors.secondaryTextLight;
-    final accent =
-        accentColor ??
-        (isDark ? TodoColors.attentionDark : TodoColors.attentionLight);
+    final brightness = Theme.of(context).brightness;
+    final secondaryText = TodoColors.secondaryText(brightness);
+    final accent = accentColor ?? TodoColors.attention(brightness);
 
-    return Card(
+    return DetailCard(
       color: cardColor,
-      elevation: 1,
-      margin: const EdgeInsets.only(bottom: 8),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       child: DetailActionRow(
         icon: Icons.wb_sunny_outlined,
         iconColor: task.isInMyDay ? accent : secondaryText,
@@ -80,19 +92,12 @@ class TaskSchedulingCardView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final secondaryText = isDark
-        ? TodoColors.secondaryTextDark
-        : TodoColors.secondaryTextLight;
-    final accent =
-        accentColor ??
-        (isDark ? TodoColors.attentionDark : TodoColors.attentionLight);
+    final brightness = Theme.of(context).brightness;
+    final secondaryText = TodoColors.secondaryText(brightness);
+    final accent = accentColor ?? TodoColors.attention(brightness);
 
-    return Card(
+    return DetailCard(
       color: cardColor,
-      elevation: 1,
-      margin: const EdgeInsets.only(bottom: 8),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       child: Column(
         children: [
           DetailActionRow(

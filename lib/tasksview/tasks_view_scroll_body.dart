@@ -129,9 +129,9 @@ class TasksViewScrollBody extends StatelessWidget {
       notificationPredicate: _refreshNotificationPredicate,
       onRefresh: onRefresh,
       color: accentColor,
-      backgroundColor: isDark
-          ? TodoColors.primaryBackgroundDark
-          : TodoColors.primaryBackgroundLight,
+      backgroundColor: TodoColors.primaryBackground(
+        Theme.of(context).brightness,
+      ),
       child: scrollWithShadow,
     );
   }

@@ -31,6 +31,20 @@ class TodoColors {
 
   static const Color overdueRed = Color(0xFFD92C2C);
 
+  static Color primaryText(Brightness brightness) =>
+      brightness == Brightness.dark ? primaryTextDark : primaryTextLight;
+
+  static Color secondaryText(Brightness brightness) =>
+      brightness == Brightness.dark ? secondaryTextDark : secondaryTextLight;
+
+  static Color attention(Brightness brightness) =>
+      brightness == Brightness.dark ? attentionDark : attentionLight;
+
+  static Color primaryBackground(Brightness brightness) =>
+      brightness == Brightness.dark
+      ? primaryBackgroundDark
+      : primaryBackgroundLight;
+
   /// Matches `@color/homeview_icon_color` (attention in light, secondary_text in dark).
   static Color homeViewIconColor(Brightness brightness) {
     return brightness == Brightness.dark ? secondaryTextDark : attentionLight;

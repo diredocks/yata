@@ -8,6 +8,7 @@ import '../data/state/todo_settings_provider.dart';
 import '../l10n/app_localizations.dart';
 import '../notifications/notification_service.dart';
 import '../theme/todo_theme.dart';
+import '../ui/widgets/confirm_dialog.dart';
 
 /// Secondary settings screen for "Reminder Settings" (`RemindersSettingsActivity`).
 class ReminderSettingsScreen extends ConsumerStatefulWidget {
@@ -73,24 +74,14 @@ class _ReminderSettingsScreenState extends ConsumerState<ReminderSettingsScreen>
   Future<void> _showExactAlarmPromptDialog() async {
     final l10n = AppLocalizations.of(context);
     final service = ref.read(notificationServiceProvider);
-    final shouldOpen = await showDialog<bool>(
+    final shouldOpen = await showConfirmDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.reminderPermissionDialogTitle),
-        content: Text(l10n.reminderPermissionDialogMessage),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(l10n.turnOn),
-          ),
-        ],
-      ),
+      title: l10n.reminderPermissionDialogTitle,
+      content: l10n.reminderPermissionDialogMessage,
+      confirmLabel: l10n.turnOn,
+      cancelLabel: l10n.cancel,
     );
-    if (shouldOpen == true) {
+    if (shouldOpen) {
       await service.openExactAlarmSettings();
     }
   }

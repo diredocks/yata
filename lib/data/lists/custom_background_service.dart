@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -8,6 +9,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../core/utils.dart';
 
+part 'custom_background_service.freezed.dart';
 part 'custom_background_service.g.dart';
 
 /// Maximum allowed size for a custom background image (25 MB), matching the
@@ -26,11 +28,14 @@ class CustomBackgroundTooLargeException implements Exception {
 }
 
 /// Persisted metadata for a user-imported custom background image.
-class CustomBackground {
-  const CustomBackground({required this.id, required this.filePath});
+@freezed
+abstract class CustomBackground with _$CustomBackground {
+  const CustomBackground._();
 
-  final String id;
-  final String filePath;
+  const factory CustomBackground({
+    required String id,
+    required String filePath,
+  }) = _CustomBackground;
 
   Map<String, dynamic> toJson() => {'id': id, 'filePath': filePath};
 
@@ -42,17 +47,6 @@ class CustomBackground {
     if (filePath is! String || filePath.isEmpty) return null;
     return CustomBackground(id: id, filePath: filePath);
   }
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is CustomBackground &&
-          runtimeType == other.runtimeType &&
-          id == other.id &&
-          filePath == other.filePath;
-
-  @override
-  int get hashCode => Object.hash(id, filePath);
 }
 
 /// Copies and deletes custom background image files without compressing them.

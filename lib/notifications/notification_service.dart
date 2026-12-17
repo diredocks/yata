@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:timezone/timezone.dart' as tz;
 
@@ -15,6 +16,7 @@ import '../data/state/todo_state.dart';
 import '../l10n/app_localizations.dart';
 import '../core/utils.dart';
 
+part 'notification_service.freezed.dart';
 part 'notification_service.g.dart';
 
 final _log = appLogFor('NotificationTransport');
@@ -28,27 +30,27 @@ enum NotificationActionType {
   quickAdd,
 }
 
-@immutable
-class NotificationActionEvent {
-  const NotificationActionEvent({required this.type, this.taskId});
-
-  final NotificationActionType type;
-  final String? taskId;
+@freezed
+abstract class NotificationActionEvent with _$NotificationActionEvent {
+  const factory NotificationActionEvent({
+    required NotificationActionType type,
+    String? taskId,
+  }) = _NotificationActionEvent;
 }
 
-@immutable
-class NotificationStrings {
-  const NotificationStrings({
-    required this.completeActionLabel,
-    required this.snoozeActionLabel,
-    required this.dueTodaySingleTitle,
-    required this.dueTodayMultipleTitle,
-    required this.routineTitle,
-    required this.routineBody,
-    required this.quickAddTitle,
-    required this.quickAddBody,
-    required this.defaultTasksListName,
-  });
+@freezed
+abstract class NotificationStrings with _$NotificationStrings {
+  const factory NotificationStrings({
+    required String completeActionLabel,
+    required String snoozeActionLabel,
+    required String dueTodaySingleTitle,
+    required String dueTodayMultipleTitle,
+    required String routineTitle,
+    required String routineBody,
+    required String quickAddTitle,
+    required String quickAddBody,
+    required String defaultTasksListName,
+  }) = _NotificationStrings;
 
   factory NotificationStrings.fromLocalizations(AppLocalizations l10n) {
     return NotificationStrings(
@@ -63,62 +65,18 @@ class NotificationStrings {
       defaultTasksListName: l10n.tasks,
     );
   }
-
-  final String completeActionLabel;
-  final String snoozeActionLabel;
-  final String dueTodaySingleTitle;
-  final String dueTodayMultipleTitle;
-  final String routineTitle;
-  final String routineBody;
-  final String quickAddTitle;
-  final String quickAddBody;
-  final String defaultTasksListName;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is NotificationStrings &&
-          completeActionLabel == other.completeActionLabel &&
-          snoozeActionLabel == other.snoozeActionLabel &&
-          dueTodaySingleTitle == other.dueTodaySingleTitle &&
-          dueTodayMultipleTitle == other.dueTodayMultipleTitle &&
-          routineTitle == other.routineTitle &&
-          routineBody == other.routineBody &&
-          quickAddTitle == other.quickAddTitle &&
-          quickAddBody == other.quickAddBody &&
-          defaultTasksListName == other.defaultTasksListName;
-
-  @override
-  int get hashCode => Object.hash(
-    completeActionLabel,
-    snoozeActionLabel,
-    dueTodaySingleTitle,
-    dueTodayMultipleTitle,
-    routineTitle,
-    routineBody,
-    quickAddTitle,
-    quickAddBody,
-    defaultTasksListName,
-  );
 }
 
-@immutable
-class NotificationPermissionStatus {
-  const NotificationPermissionStatus({
-    this.notificationsEnabled = true,
-    this.exactAlarmsEnabled = true,
-    this.ignoringBatteryOptimizations = true,
-    this.backgroundRestricted = false,
-    this.isAndroid = false,
-    this.androidSdkInt = 0,
-  });
-
-  final bool notificationsEnabled;
-  final bool exactAlarmsEnabled;
-  final bool ignoringBatteryOptimizations;
-  final bool backgroundRestricted;
-  final bool isAndroid;
-  final int androidSdkInt;
+@freezed
+abstract class NotificationPermissionStatus with _$NotificationPermissionStatus {
+  const factory NotificationPermissionStatus({
+    @Default(true) bool notificationsEnabled,
+    @Default(true) bool exactAlarmsEnabled,
+    @Default(true) bool ignoringBatteryOptimizations,
+    @Default(false) bool backgroundRestricted,
+    @Default(false) bool isAndroid,
+    @Default(0) int androidSdkInt,
+  }) = _NotificationPermissionStatus;
 }
 
 /// Abstract transport so tests can verify notification scheduling without OS channels.

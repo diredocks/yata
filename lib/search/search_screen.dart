@@ -48,7 +48,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final lists = ref.watch(todoProvider.select((s) => s.lists));
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
 
     final trimmed = _query.trim().toLowerCase();
     final results = ref.watch(
@@ -56,9 +55,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     );
 
     final bodyBg = theme.scaffoldBackgroundColor;
-    final secondaryText = isDark
-        ? TodoColors.secondaryTextDark
-        : TodoColors.secondaryTextLight;
+    final secondaryText = TodoColors.secondaryText(theme.brightness);
 
     return Scaffold(
       backgroundColor: bodyBg,

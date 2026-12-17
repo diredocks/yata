@@ -19,6 +19,7 @@ import '../data/state/todo_provider.dart';
 import '../data/state/todo_settings_provider.dart';
 import '../sync/remote_deletion_provider.dart';
 import '../ui/app_toast.dart';
+import '../ui/widgets/confirm_dialog.dart';
 import '../ui/completion_sound_service.dart';
 import '../theme/todo_theme.dart';
 import 'attachments/attachment_service.dart';
@@ -135,24 +136,15 @@ class _DetailViewScreenState extends ConsumerState<DetailViewScreen> {
     if (confirmRequired) {
       final stepTitle =
           task.steps.firstWhereOrNull((s) => s.id == stepId)?.title ?? '';
-      final confirmed = await showDialog<bool>(
+      final confirmed = await showConfirmDialog(
         context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text(l10n.deleteStep),
-          content: Text(l10n.deleteTaskConfirm(stepTitle)),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(l10n.cancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: Text(l10n.delete),
-            ),
-          ],
-        ),
+        title: l10n.deleteStep,
+        content: l10n.deleteTaskConfirm(stepTitle),
+        confirmLabel: l10n.delete,
+        cancelLabel: l10n.cancel,
+        destructive: true,
       );
-      if (confirmed != true || !mounted) return;
+      if (!confirmed || !mounted) return;
     }
 
     ref.read(todoProvider.notifier).deleteStep(task.id, stepId);
@@ -250,9 +242,7 @@ class _DetailViewScreenState extends ConsumerState<DetailViewScreen> {
     if (!mounted) return;
     if (stageResult.isError()) {
       if (stageResult.exceptionOrNull() is ValidationError) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(l10n.attachmentTotalTooLarge)));
+        showAppToast(context, l10n.attachmentTotalTooLarge);
       }
       return;
     }
@@ -283,8 +273,7 @@ class _DetailViewScreenState extends ConsumerState<DetailViewScreen> {
     if (attachment.isLinkOnly) {
       final res = await service.openAttachment(attachment);
       if (res.isError() && mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(l10n.attachmentOpenError)));
+        showAppToast(context, l10n.attachmentOpenError);
       }
       return;
     }
@@ -295,8 +284,7 @@ class _DetailViewScreenState extends ConsumerState<DetailViewScreen> {
         await File(localPath).exists()) {
       final res = await service.openAttachment(attachment);
       if (res.isError() && mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(l10n.attachmentOpenError)));
+        showAppToast(context, l10n.attachmentOpenError);
       }
       return;
     }
@@ -313,8 +301,7 @@ class _DetailViewScreenState extends ConsumerState<DetailViewScreen> {
         task.id,
         attachment.copyWith(isTransferring: false),
       );
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l10n.attachmentDownloadError)));
+      showAppToast(context, l10n.attachmentDownloadError);
       return;
     }
 
@@ -327,8 +314,7 @@ class _DetailViewScreenState extends ConsumerState<DetailViewScreen> {
 
     final openRes = await service.openAttachment(updatedAttachment);
     if (openRes.isError() && mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l10n.attachmentOpenError)));
+      showAppToast(context, l10n.attachmentOpenError);
     }
   }
 
@@ -337,24 +323,15 @@ class _DetailViewScreenState extends ConsumerState<DetailViewScreen> {
     TaskAttachment attachment,
   ) async {
     final l10n = AppLocalizations.of(context);
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showConfirmDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.deleteFileTitle),
-        content: Text(l10n.deleteFileConfirm(attachment.displayName)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(l10n.delete),
-          ),
-        ],
-      ),
+      title: l10n.deleteFileTitle,
+      content: l10n.deleteFileConfirm(attachment.displayName),
+      confirmLabel: l10n.delete,
+      cancelLabel: l10n.cancel,
+      destructive: true,
     );
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
     ref.read(todoProvider.notifier).deleteAttachment(task.id, attachment.id);
   }
 
@@ -365,24 +342,15 @@ class _DetailViewScreenState extends ConsumerState<DetailViewScreen> {
         .confirmBeforeDeleting;
 
     if (confirmRequired) {
-      final confirmed = await showDialog<bool>(
+      final confirmed = await showConfirmDialog(
         context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text(l10n.deleteTaskTitle),
-          content: Text(l10n.deleteTaskConfirm(task.title)),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(l10n.cancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: Text(l10n.delete),
-            ),
-          ],
-        ),
+        title: l10n.deleteTaskTitle,
+        content: l10n.deleteTaskConfirm(task.title),
+        confirmLabel: l10n.delete,
+        cancelLabel: l10n.cancel,
+        destructive: true,
       );
-      if (confirmed != true || !mounted) return;
+      if (!confirmed || !mounted) return;
     }
 
     ref.read(todoProvider.notifier).deleteTask(task.id);
@@ -427,12 +395,10 @@ class _DetailViewScreenState extends ConsumerState<DetailViewScreen> {
     final cardBg = useDynamicColors
         ? theme.colorScheme.surfaceContainerLow
         : (isDark ? TodoColors.secondaryBackgroundDark : Colors.white);
-    final secondaryText = isDark
-        ? TodoColors.secondaryTextDark
-        : TodoColors.secondaryTextLight;
+    final secondaryText = TodoColors.secondaryText(theme.brightness);
 
     final listAccent = originList == null
-        ? (isDark ? TodoColors.attentionDark : TodoColors.attentionLight)
+        ? TodoColors.attention(theme.brightness)
         : TodoColors.listAccentFor(originList, brightness: theme.brightness);
     final originListTitle =
         widget.listTitle ??

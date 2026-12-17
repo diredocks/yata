@@ -28,10 +28,7 @@ class SettingsAccountHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final secondaryColor = isDark
-        ? TodoColors.secondaryTextDark
-        : TodoColors.secondaryTextLight;
+    final secondaryColor = TodoColors.secondaryText(theme.brightness);
     final msAccount = switch (account) {
       MicrosoftAccount ms => ms,
       _ => null,

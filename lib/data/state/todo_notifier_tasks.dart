@@ -1,6 +1,15 @@
 part of 'todo_provider.dart';
 
 extension TodoNotifierTasksX on TodoNotifier {
+  void addTaskFromDraft(TaskEntryDraft draft) => addTask(
+    title: draft.title,
+    targetListId: draft.targetListId,
+    dueDate: draft.dueDate,
+    reminderAt: draft.reminderAt,
+    recurrence: draft.recurrence,
+    rawRecurrence: draft.rawRecurrence,
+  );
+
   void addTask({
     required String title,
     String? targetListId,

@@ -91,15 +91,11 @@ class _TaskCheckboxState extends State<TaskCheckbox>
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final activeColor =
-        widget.accentColor ??
-        (isDark ? TodoColors.attentionDark : TodoColors.attentionLight);
+    final brightness = Theme.of(context).brightness;
+    final activeColor = widget.accentColor ?? TodoColors.attention(brightness);
     final uncheckedBorderColor = widget.mode == CheckboxMode.select
         ? activeColor
-        : (isDark
-              ? TodoColors.secondaryTextDark
-              : TodoColors.secondaryTextLight);
+        : TodoColors.secondaryText(brightness);
 
     return InkResponse(
       onTap: widget.onTap,

@@ -6,6 +6,7 @@ import '../models/account.dart';
 import '../onboarding/landing_screen.dart';
 import '../data/account/account_provider.dart';
 import '../theme/todo_theme.dart';
+import '../ui/widgets/confirm_dialog.dart';
 import '../ui/widgets/persona_avatar.dart';
 
 class ManageAccountsScreen extends ConsumerWidget {
@@ -17,28 +18,16 @@ class ManageAccountsScreen extends ConsumerWidget {
     Account account,
   ) async {
     final l10n = AppLocalizations.of(context);
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showConfirmDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.signOut),
-        content: Text(l10n.signOutWarning),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            style: TextButton.styleFrom(
-              foregroundColor: Theme.of(ctx).colorScheme.error,
-            ),
-            child: Text(l10n.yesSignOut),
-          ),
-        ],
-      ),
+      title: l10n.signOut,
+      content: l10n.signOutWarning,
+      confirmLabel: l10n.yesSignOut,
+      cancelLabel: l10n.cancel,
+      destructive: true,
     );
 
-    if (confirmed != true || !context.mounted) return;
+    if (!confirmed || !context.mounted) return;
     await ref.read(accountProvider.notifier).signOut(account.id);
     if (!context.mounted) return;
     if (ref.read(accountProvider).accounts.isEmpty) {
@@ -59,7 +48,6 @@ class ManageAccountsScreen extends ConsumerWidget {
     final accountState = ref.watch(accountProvider);
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
       appBar: AppBar(
@@ -141,9 +129,7 @@ class ManageAccountsScreen extends ConsumerWidget {
               account.email,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.bodySmall?.copyWith(
-                color: isDark
-                    ? TodoColors.secondaryTextDark
-                    : TodoColors.secondaryTextLight,
+                color: TodoColors.secondaryText(theme.brightness),
               ),
             ),
             trailing: TextButton(

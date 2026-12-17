@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:collection';
 
 import 'package:collection/collection.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../core/error/app_error.dart';
 import '../core/logging/app_logger.dart';
@@ -21,55 +22,25 @@ import 'realtime_sync_controller.dart';
 import 'sync_dispatcher.dart';
 import '../core/network/http_guard.dart';
 
+part 'sync_coordinator.freezed.dart';
+
 final _log = appLogFor('Sync');
 final _realtimeLog = appLogFor('SyncRealtime');
 
 enum SyncStatus { idle, syncing, success, error, requiresRelogin }
 
-const _unset = Object();
+@freezed
+abstract class SyncState with _$SyncState {
+  const SyncState._();
 
-class SyncState {
-  const SyncState({
-    this.status = SyncStatus.idle,
-    this.lastSyncedAt,
-    this.error,
-  });
-
-  final SyncStatus status;
-  final DateTime? lastSyncedAt;
-  final String? error;
+  const factory SyncState({
+    @Default(SyncStatus.idle) SyncStatus status,
+    DateTime? lastSyncedAt,
+    String? error,
+  }) = _SyncState;
 
   bool get isSyncing => status == SyncStatus.syncing;
   bool get requiresRelogin => status == SyncStatus.requiresRelogin;
-
-  SyncState copyWith({
-    SyncStatus? status,
-    Object? lastSyncedAt = _unset,
-    Object? error = _unset,
-  }) {
-    return SyncState(
-      status: status ?? this.status,
-      lastSyncedAt: identical(lastSyncedAt, _unset)
-          ? this.lastSyncedAt
-          : lastSyncedAt as DateTime?,
-      error: identical(error, _unset) ? this.error : error as String?,
-    );
-  }
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is SyncState &&
-          status == other.status &&
-          lastSyncedAt == other.lastSyncedAt &&
-          error == other.error);
-
-  @override
-  int get hashCode => Object.hash(status, lastSyncedAt, error);
-
-  @override
-  String toString() =>
-      'SyncState(status: $status, lastSyncedAt: $lastSyncedAt, error: $error)';
 }
 
 /// Host environment callbacks decouple [SyncCoordinator] from Riverpod so sync

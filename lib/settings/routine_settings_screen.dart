@@ -28,10 +28,7 @@ class RoutineSettingsScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final materialL10n = MaterialLocalizations.of(context);
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final secondaryColor = isDark
-        ? TodoColors.secondaryTextDark
-        : TodoColors.secondaryTextLight;
+    final secondaryColor = TodoColors.secondaryText(theme.brightness);
 
     final selectedDays = state.routineNotificationDays.toSet();
     final orderedDays = _orderedWeekdays(state.startOfWeek);

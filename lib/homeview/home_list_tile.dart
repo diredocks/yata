@@ -91,9 +91,7 @@ class HomeListTile extends StatelessWidget {
                     Text(
                       '$count',
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: isDark
-                            ? TodoColors.secondaryTextDark
-                            : TodoColors.secondaryTextLight,
+                        color: TodoColors.secondaryText(theme.brightness),
                       ),
                     ),
                 ],

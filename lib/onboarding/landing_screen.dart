@@ -171,12 +171,10 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final brightness = theme.brightness;
 
     return Scaffold(
-      backgroundColor: isDark
-          ? TodoColors.primaryBackgroundDark
-          : TodoColors.primaryBackgroundLight,
+      backgroundColor: TodoColors.primaryBackground(brightness),
       appBar: widget.isAddingAccount
           ? AppBar(
               backgroundColor: Colors.transparent,
@@ -199,9 +197,7 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
                     textAlign: TextAlign.center,
                     style: theme.textTheme.headlineMedium?.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: isDark
-                          ? TodoColors.primaryTextDark
-                          : TodoColors.primaryTextLight,
+                      color: TodoColors.primaryText(brightness),
                     ),
                   ),
                   const SizedBox(height: 24),
@@ -279,9 +275,7 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
                     l10n.landingSubtitle,
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: isDark
-                          ? TodoColors.secondaryTextDark
-                          : TodoColors.secondaryTextLight,
+                      color: TodoColors.secondaryText(brightness),
                     ),
                   ),
                   const SizedBox(height: 12),

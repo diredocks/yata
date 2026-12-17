@@ -61,19 +61,12 @@ class AttachmentsCardView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final secondaryText = isDark
-        ? TodoColors.secondaryTextDark
-        : TodoColors.secondaryTextLight;
-    final accent =
-        accentColor ??
-        (isDark ? TodoColors.attentionDark : TodoColors.attentionLight);
+    final brightness = Theme.of(context).brightness;
+    final secondaryText = TodoColors.secondaryText(brightness);
+    final accent = accentColor ?? TodoColors.attention(brightness);
 
-    return Card(
+    return DetailCard(
       color: cardColor,
-      elevation: 1,
-      margin: const EdgeInsets.only(bottom: 8),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       child: Column(
         children: [
           for (final attachment in task.attachments) ...[

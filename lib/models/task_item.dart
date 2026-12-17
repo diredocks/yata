@@ -162,3 +162,15 @@ abstract class TaskItem with _$TaskItem {
     return due.isBefore(today);
   }
 }
+
+@freezed
+abstract class TaskEntryDraft with _$TaskEntryDraft {
+  const factory TaskEntryDraft({
+    required String title,
+    String? targetListId,
+    DateTime? dueDate,
+    DateTime? reminderAt,
+    @Default(RecurrenceType.none) RecurrenceType recurrence,
+    Map<String, dynamic>? rawRecurrence,
+  }) = _TaskEntryDraft;
+}

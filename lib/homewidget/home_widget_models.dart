@@ -1,3 +1,4 @@
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,6 +10,8 @@ import '../models/task_item.dart';
 import '../models/todo_list.dart';
 import '../theme/todo_theme.dart';
 import '../core/utils.dart';
+
+part 'home_widget_models.freezed.dart';
 
 enum HomeWidgetActionType { quickAdd, openList, openTask }
 
@@ -43,21 +46,23 @@ class HomeWidgetAction {
   }
 }
 
-@immutable
-class HomeWidgetStrings {
-  const HomeWidgetStrings({
-    required this.localeName,
-    required this.myDay,
-    required this.important,
-    required this.planned,
-    required this.all,
-    required this.completedList,
-    required this.tasks,
-    required this.today,
-    required this.tomorrow,
-    required this.yesterday,
-    required this.emptyListMessage,
-  });
+@freezed
+abstract class HomeWidgetStrings with _$HomeWidgetStrings {
+  const HomeWidgetStrings._();
+
+  const factory HomeWidgetStrings({
+    required String localeName,
+    required String myDay,
+    required String important,
+    required String planned,
+    required String all,
+    required String completedList,
+    required String tasks,
+    required String today,
+    required String tomorrow,
+    required String yesterday,
+    required String emptyListMessage,
+  }) = _HomeWidgetStrings;
 
   factory HomeWidgetStrings.fromLocalizations(AppLocalizations l10n) {
     return HomeWidgetStrings(
@@ -92,18 +97,6 @@ class HomeWidgetStrings {
     return HomeWidgetStrings.fromLocale(resolved);
   }
 
-  final String localeName;
-  final String myDay;
-  final String important;
-  final String planned;
-  final String all;
-  final String completedList;
-  final String tasks;
-  final String today;
-  final String tomorrow;
-  final String yesterday;
-  final String emptyListMessage;
-
   String titleForList(TodoList list) {
     return switch (list.smartType) {
       SmartListType.myDay => myDay,
@@ -115,38 +108,6 @@ class HomeWidgetStrings {
       null => list.title,
     };
   }
-
-  @override
-  bool operator ==(Object other) {
-    return identical(this, other) ||
-        other is HomeWidgetStrings &&
-            other.localeName == localeName &&
-            other.myDay == myDay &&
-            other.important == important &&
-            other.planned == planned &&
-            other.all == all &&
-            other.completedList == completedList &&
-            other.tasks == tasks &&
-            other.today == today &&
-            other.tomorrow == tomorrow &&
-            other.yesterday == yesterday &&
-            other.emptyListMessage == emptyListMessage;
-  }
-
-  @override
-  int get hashCode => Object.hash(
-    localeName,
-    myDay,
-    important,
-    planned,
-    all,
-    completedList,
-    tasks,
-    today,
-    tomorrow,
-    yesterday,
-    emptyListMessage,
-  );
 }
 
 enum WidgetPendingOpType {
@@ -158,23 +119,16 @@ enum WidgetPendingOpType {
   final String wireName;
 }
 
-@immutable
-class WidgetPendingOp {
-  const WidgetPendingOp({
-    required this.opId,
-    required this.type,
-    required this.taskId,
-    required this.value,
-    this.accountId,
-    this.timestampMs = 0,
-  });
-
-  final int opId;
-  final WidgetPendingOpType type;
-  final String taskId;
-  final bool value;
-  final String? accountId;
-  final int timestampMs;
+@freezed
+abstract class WidgetPendingOp with _$WidgetPendingOp {
+  const factory WidgetPendingOp({
+    required int opId,
+    required WidgetPendingOpType type,
+    required String taskId,
+    required bool value,
+    String? accountId,
+    @Default(0) int timestampMs,
+  }) = _WidgetPendingOp;
 
   static WidgetPendingOp? fromMap(Map<Object?, Object?> raw) {
     final opId = (raw['opId'] as num?)?.toInt();

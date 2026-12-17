@@ -49,12 +49,9 @@ class TaskListTile extends StatelessWidget {
         : isSelected
         ? (isDark ? TodoColors.selectedCardDark : TodoColors.selectedCardLight)
         : (isDark ? TodoColors.cardDark : TodoColors.primaryBackgroundLight);
-    final secondaryColor = isDark
-        ? TodoColors.secondaryTextDark
-        : TodoColors.secondaryTextLight;
+    final secondaryColor = TodoColors.secondaryText(theme.brightness);
     final starActiveColor =
-        accentColor ??
-        (isDark ? TodoColors.attentionDark : TodoColors.attentionLight);
+        accentColor ?? TodoColors.attention(theme.brightness);
 
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
@@ -244,10 +241,9 @@ class TaskListTile extends StatelessWidget {
                                             : null,
                                         color: task.isCompleted
                                             ? secondaryColor
-                                            : (isDark
-                                                  ? TodoColors.primaryTextDark
-                                                  : TodoColors
-                                                        .primaryTextLight),
+                                            : TodoColors.primaryText(
+                                                theme.brightness,
+                                              ),
                                       ),
                               child: Text(task.title),
                             ),

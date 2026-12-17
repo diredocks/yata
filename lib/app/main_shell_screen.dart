@@ -201,36 +201,13 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen>
 
   void _openQuickAddSheet(TodoState state, TodoList currentList) {
     final startOfWeek = ref.read(todoSettingsProvider).startOfWeek;
-    showModalBottomSheet<void>(
+    showTaskEntrySheet(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => TaskEntrySheet(
-        lists: state.lists,
-        currentList: currentList,
-        startOfWeek: startOfWeek,
-        alwaysShowListPicker: true,
-        onSubmit:
-            ({
-              required String title,
-              String? targetListId,
-              DateTime? dueDate,
-              DateTime? reminderAt,
-              RecurrenceType recurrence = RecurrenceType.none,
-              Map<String, dynamic>? rawRecurrence,
-            }) {
-              ref
-                  .read(todoProvider.notifier)
-                  .addTask(
-                    title: title,
-                    targetListId: targetListId,
-                    dueDate: dueDate,
-                    reminderAt: reminderAt,
-                    recurrence: recurrence,
-                    rawRecurrence: rawRecurrence,
-                  );
-            },
-      ),
+      lists: state.lists,
+      currentList: currentList,
+      startOfWeek: startOfWeek,
+      alwaysShowListPicker: true,
+      onSubmit: ref.read(todoProvider.notifier).addTaskFromDraft,
     );
   }
 

@@ -39,7 +39,6 @@ class HomeAccountHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final account = activeAccount;
 
     return TweenAnimationBuilder<double>(
@@ -109,9 +108,7 @@ class HomeAccountHeader extends StatelessWidget {
                       Text(
                         displayEmail,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: isDark
-                              ? TodoColors.secondaryTextDark
-                              : TodoColors.secondaryTextLight,
+                          color: TodoColors.secondaryText(theme.brightness),
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -198,7 +195,7 @@ class HomeAccountMenuList extends ConsumerWidget {
     final activeAccount = accountState.activeAccount;
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final secondaryText = TodoColors.secondaryText(theme.brightness);
 
     return ListView(
       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -224,11 +221,7 @@ class HomeAccountMenuList extends ConsumerWidget {
             subtitle: Text(
               account.email,
               overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: isDark
-                    ? TodoColors.secondaryTextDark
-                    : TodoColors.secondaryTextLight,
-              ),
+              style: theme.textTheme.bodySmall?.copyWith(color: secondaryText),
             ),
             trailing: account.id == activeAccount?.id
                 ? Row(
@@ -285,9 +278,7 @@ class HomeAccountMenuList extends ConsumerWidget {
                 color:
                     (syncState.error != null || activeAccount.syncError != null)
                     ? theme.colorScheme.error
-                    : (isDark
-                          ? TodoColors.secondaryTextDark
-                          : TodoColors.secondaryTextLight),
+                    : secondaryText,
               ),
             ),
             onTap: syncState.isSyncing

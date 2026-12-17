@@ -245,33 +245,6 @@ Future<void> showPlannedFilterSheet({
   );
 }
 
-Future<bool> showTasksConfirmDialog({
-  required BuildContext context,
-  required String title,
-  required String content,
-  required String confirmLabel,
-  required String cancelLabel,
-}) async {
-  final confirmed = await showDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text(title),
-      content: Text(content),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(ctx, false),
-          child: Text(cancelLabel),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(ctx, true),
-          child: Text(confirmLabel),
-        ),
-      ],
-    ),
-  );
-  return confirmed == true;
-}
-
 Future<String?> pickTargetListSheet({
   required BuildContext context,
   required List<TodoList> lists,

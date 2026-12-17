@@ -168,10 +168,7 @@ class _EditListDialogState extends ConsumerState<_EditListDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final attentionColor = isDark
-        ? TodoColors.attentionDark
-        : TodoColors.attentionLight;
+    final attentionColor = TodoColors.attention(theme.brightness);
 
     return AlertDialog(
       title: Text(widget.dialogTitle),

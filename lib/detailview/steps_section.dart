@@ -212,13 +212,9 @@ class _StepsSectionState extends State<StepsSection>
   Widget _buildStepRow(BuildContext context, TaskStep step) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final secondaryText = isDark
-        ? TodoColors.secondaryTextDark
-        : TodoColors.secondaryTextLight;
+    final secondaryText = TodoColors.secondaryText(theme.brightness);
     final accent =
-        widget.accentColor ??
-        (isDark ? TodoColors.attentionDark : TodoColors.attentionLight);
+        widget.accentColor ?? TodoColors.attention(theme.brightness);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -371,12 +367,9 @@ class _StepsSectionState extends State<StepsSection>
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final secondaryText = isDark
-        ? TodoColors.secondaryTextDark
-        : TodoColors.secondaryTextLight;
+    final secondaryText = TodoColors.secondaryText(theme.brightness);
     final accent =
-        widget.accentColor ??
-        (isDark ? TodoColors.attentionDark : TodoColors.attentionLight);
+        widget.accentColor ?? TodoColors.attention(theme.brightness);
     final activeCount = _items.where((e) => !e.isExiting).length;
     final canDrag =
         widget.onReorderSteps != null &&

@@ -41,14 +41,7 @@ void main() {
           TaskEntrySheet(
             lists: lists,
             currentList: currentList,
-            onSubmit: ({
-              required title,
-              targetListId,
-              dueDate,
-              reminderAt,
-              RecurrenceType recurrence = RecurrenceType.none,
-              rawRecurrence,
-            }) {},
+            onSubmit: (_) {},
           ),
         ),
       );
@@ -71,17 +64,9 @@ void main() {
           lists: lists,
           currentList: customList,
           alwaysShowListPicker: true,
-          onSubmit:
-              ({
-                required title,
-                targetListId,
-                dueDate,
-                reminderAt,
-                RecurrenceType recurrence = RecurrenceType.none,
-                rawRecurrence,
-              }) {
-                submittedTargetListId = targetListId;
-              },
+          onSubmit: (draft) {
+            submittedTargetListId = draft.targetListId;
+          },
         ),
       ),
     );
@@ -118,17 +103,9 @@ void main() {
           TaskEntrySheet(
             lists: lists,
             currentList: plannedList,
-            onSubmit:
-                ({
-                  required title,
-                  targetListId,
-                  dueDate,
-                  reminderAt,
-                  RecurrenceType recurrence = RecurrenceType.none,
-                  rawRecurrence,
-                }) {
-                  submittedDueDate = dueDate;
-                },
+            onSubmit: (draft) {
+              submittedDueDate = draft.dueDate;
+            },
           ),
         ),
       );
@@ -165,17 +142,9 @@ void main() {
         TaskEntrySheet(
           lists: lists,
           currentList: tasksList,
-          onSubmit:
-              ({
-                required title,
-                targetListId,
-                dueDate,
-                reminderAt,
-                RecurrenceType recurrence = RecurrenceType.none,
-                rawRecurrence,
-              }) {
-                submittedRaw = rawRecurrence;
-              },
+          onSubmit: (draft) {
+            submittedRaw = draft.rawRecurrence;
+          },
         ),
       ),
     );
@@ -221,17 +190,9 @@ void main() {
           TaskEntrySheet(
             lists: lists,
             currentList: plannedList,
-            onSubmit:
-                ({
-                  required title,
-                  targetListId,
-                  dueDate,
-                  reminderAt,
-                  RecurrenceType recurrence = RecurrenceType.none,
-                  rawRecurrence,
-                }) {
-                  submittedTargetListId = targetListId;
-                },
+            onSubmit: (draft) {
+              submittedTargetListId = draft.targetListId;
+            },
           ),
         ),
       );
@@ -282,14 +243,7 @@ void main() {
           TaskEntrySheet(
             lists: smartOnly,
             currentList: plannedList,
-            onSubmit: ({
-              required title,
-              targetListId,
-              dueDate,
-              reminderAt,
-              RecurrenceType recurrence = RecurrenceType.none,
-              rawRecurrence,
-            }) {},
+            onSubmit: (_) {},
           ),
         ),
       );
