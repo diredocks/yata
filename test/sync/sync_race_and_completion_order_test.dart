@@ -228,7 +228,7 @@ void main() {
       unawaited(repo.saveTasks([task]));
       await repo.flushPendingWrites();
 
-      final rows = await db.selectTaskItemRecords('acct_flush');
+      final rows = await db.entityDao.selectTasks('acct_flush');
       expect(rows, hasLength(1));
       expect(rows.single.id, 't_flush');
     },

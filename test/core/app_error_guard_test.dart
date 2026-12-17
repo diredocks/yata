@@ -117,7 +117,7 @@ void main() {
       final write = await repository.saveLists(const [list]);
       expect(write.isSuccess(), isTrue);
 
-      final rows = await database.selectTodoListRecords('acct');
+      final rows = await database.entityDao.selectLists('acct');
       expect(rows.single.id, 'list_1');
 
       final reloaded = await repository.preload();
@@ -148,7 +148,7 @@ void main() {
 
       final cleared = await repository.deleteAccountRecords();
       expect(cleared.isSuccess(), isTrue);
-      expect(await database.selectTodoListRecords('acct'), isEmpty);
+      expect(await database.entityDao.selectLists('acct'), isEmpty);
       expect(repository.readCachedLists(), isNull);
     });
   });

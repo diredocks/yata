@@ -107,7 +107,7 @@ class TodoRepository {
     _cache.cachedEndpointFetchedAt = nowUtc;
     return _persistWrite(
       'saveCachedEndpointUrl',
-      () => _db.upsertAccountSyncState(
+      () => _db.syncDao.upsertAccountSyncState(
         AccountSyncStateRecordsCompanion(
           accountKey: Value(accountKey),
           cachedEndpointUrl: Value(url),
@@ -151,7 +151,7 @@ class TodoRepository {
       'saveSyncMetaBatch',
       () => _db.transaction(() async {
         if (updateSyncState) {
-          await _db.upsertAccountSyncState(
+          await _db.syncDao.upsertAccountSyncState(
             AccountSyncStateRecordsCompanion(
               accountKey: Value(accountKey),
               groupsDeltaLink: updateGroupsDeltaLink
@@ -164,7 +164,7 @@ class TodoRepository {
           );
         }
         if (taskDeltaLinks != null) {
-          await _db.replaceTaskDeltaLinks(accountKey, [
+          await _db.syncDao.replaceTaskDeltaLinks(accountKey, [
             for (final entry in _cache.taskDeltaLinks.entries)
               TaskDeltaLinkRecordsCompanion.insert(
                 accountKey: accountKey,
@@ -188,13 +188,13 @@ class TodoRepository {
     ({List<TodoList> lists, List<ListGroup> groups, List<TaskItem> tasks})
   >
   _loadEntityTables(TodoDatabase db, String accountKey) async {
-    final listRows = await db.selectTodoListRecords(accountKey);
-    final groupRows = await db.selectListGroupRecords(accountKey);
-    final taskRows = await db.selectTaskItemRecords(accountKey);
-    final stepRowsByTaskId = (await db.selectTaskStepRecords(
+    final listRows = await db.entityDao.selectLists(accountKey);
+    final groupRows = await db.entityDao.selectGroups(accountKey);
+    final taskRows = await db.entityDao.selectTasks(accountKey);
+    final stepRowsByTaskId = (await db.entityDao.selectSteps(
       accountKey,
     )).groupListsBy((r) => r.taskId);
-    final attachmentRowsByTaskId = (await db.selectTaskAttachmentRecords(
+    final attachmentRowsByTaskId = (await db.entityDao.selectAttachments(
       accountKey,
     )).groupListsBy((r) => r.taskId);
 
@@ -221,9 +221,9 @@ class TodoRepository {
     return guardDbCall(() async {
       await _cache.writeQueue;
       final entities = await _loadEntityTables(_db, accountKey);
-      final outboxRows = await _db.selectSyncOutboxRecords(accountKey);
-      final syncState = await _db.selectAccountSyncState(accountKey);
-      final deltaLinkRows = await _db.selectTaskDeltaLinks(accountKey);
+      final outboxRows = await _db.syncDao.selectOutbox(accountKey);
+      final syncState = await _db.syncDao.selectAccountSyncState(accountKey);
+      final deltaLinkRows = await _db.syncDao.selectTaskDeltaLinks(accountKey);
 
       final cache = _cache;
       cache.lists = entities.lists.isEmpty ? null : entities.lists;
@@ -466,7 +466,7 @@ class TodoRepository {
       'persistSyncBatch',
       () => _db.transaction(() async {
         if (groupSnapshot != null) {
-          await _db.replaceListGroupRecords(
+          await _db.entityDao.replaceGroups(
             accountKey,
             groupSnapshot
                 .mapIndexed((i, item) => listGroupToCompanion(accountKey, item, i))
@@ -474,7 +474,7 @@ class TodoRepository {
           );
         }
         if (listSnapshot != null) {
-          await _db.replaceTodoListRecords(
+          await _db.entityDao.replaceLists(
             accountKey,
             listSnapshot
                 .mapIndexed((i, item) => todoListToCompanion(accountKey, item, i))
@@ -482,7 +482,7 @@ class TodoRepository {
           );
         }
         if (hasTaskWork) {
-          await _db.applyTaskItemDiff(
+          await _db.entityDao.applyTaskDiff(
             accountKey,
             upserts: taskUpserts,
             stepRows: stepRows,
@@ -492,7 +492,7 @@ class TodoRepository {
           );
         }
         if (!outboxDelta.isEmpty) {
-          await _db.applySyncOutboxDelta(
+          await _db.syncDao.applyOutboxDelta(
             accountKey,
             deleteSeqs: outboxDelta.deleteSeqs,
             upserts: [

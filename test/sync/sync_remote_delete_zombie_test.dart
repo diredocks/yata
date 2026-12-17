@@ -1306,7 +1306,7 @@ void main() {
           .applyRemoteState(tasks: [keptTask]);
       await h.repository.flushPendingWrites();
 
-      final taskRows = await db.selectTaskItemRecords(h.repository.accountKey);
+      final taskRows = await db.entityDao.selectTasks(h.repository.accountKey);
       expect(taskRows, hasLength(1));
       expect(taskRows.single.id, 't_kept');
 

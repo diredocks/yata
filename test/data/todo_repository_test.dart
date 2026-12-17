@@ -195,8 +195,8 @@ void main() {
       );
       await writer.saveTasks([task]);
 
-      expect(await db.selectTaskStepRecords('acct_a'), hasLength(2));
-      expect(await db.selectTaskAttachmentRecords('acct_a'), hasLength(1));
+      expect(await db.entityDao.selectSteps('acct_a'), hasLength(2));
+      expect(await db.entityDao.selectAttachments('acct_a'), hasLength(1));
 
       // Edit child collections: remove s1, add s3, remove attachment.
       await writer.upsertTask(
@@ -208,17 +208,17 @@ void main() {
           attachments: const [],
         ),
       );
-      final stepRows = await db.selectTaskStepRecords('acct_a');
+      final stepRows = await db.entityDao.selectSteps('acct_a');
       expect(stepRows.map((r) => '${r.id}:${r.title}:${r.position}'), [
         's2:Two edited:0',
         's3:Three:1',
       ]);
-      expect(await db.selectTaskAttachmentRecords('acct_a'), isEmpty);
+      expect(await db.entityDao.selectAttachments('acct_a'), isEmpty);
 
       // Delete parent task -> removes child rows too.
       await writer.deleteTask('t_child');
-      expect(await db.selectTaskItemRecords('acct_a'), isEmpty);
-      expect(await db.selectTaskStepRecords('acct_a'), isEmpty);
+      expect(await db.entityDao.selectTasks('acct_a'), isEmpty);
+      expect(await db.entityDao.selectSteps('acct_a'), isEmpty);
     });
 
     test('partial AccountSyncState updates preserve sibling columns and allow clearing delta links', () async {
@@ -314,14 +314,14 @@ void main() {
 
       await writer.deleteAccountRecords();
 
-      expect(await db.selectListGroupRecords('acct_a'), isEmpty);
-      expect(await db.selectTodoListRecords('acct_a'), isEmpty);
-      expect(await db.selectTaskItemRecords('acct_a'), isEmpty);
-      expect(await db.selectTaskStepRecords('acct_a'), isEmpty);
-      expect(await db.selectTaskAttachmentRecords('acct_a'), isEmpty);
-      expect(await db.selectSyncOutboxRecords('acct_a'), isEmpty);
-      expect(await db.selectAccountSyncState('acct_a'), isNull);
-      expect(await db.selectTaskDeltaLinks('acct_a'), isEmpty);
+      expect(await db.entityDao.selectGroups('acct_a'), isEmpty);
+      expect(await db.entityDao.selectLists('acct_a'), isEmpty);
+      expect(await db.entityDao.selectTasks('acct_a'), isEmpty);
+      expect(await db.entityDao.selectSteps('acct_a'), isEmpty);
+      expect(await db.entityDao.selectAttachments('acct_a'), isEmpty);
+      expect(await db.syncDao.selectOutbox('acct_a'), isEmpty);
+      expect(await db.syncDao.selectAccountSyncState('acct_a'), isNull);
+      expect(await db.syncDao.selectTaskDeltaLinks('acct_a'), isEmpty);
 
       await otherReader.preload();
       expect(otherReader.readCachedGroups().single.title, 'Group B');
@@ -357,7 +357,7 @@ void main() {
       await writer.deleteTask('t1');
       await writer.upsertTask(t3);
 
-      final rows = await db.selectTaskItemRecords('acct_a');
+      final rows = await db.entityDao.selectTasks('acct_a');
       expect(rows.map((r) => '${r.id}:${r.position}'), ['t2:0', 't3:1']);
 
       await reader.preload();
