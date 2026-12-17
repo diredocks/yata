@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../models/todo_list.dart';
 import '../lists/custom_background_service.dart';
-import '../lists/todo_settings_store.dart';
 
 part 'todo_settings_state.freezed.dart';
 
@@ -42,35 +41,4 @@ abstract class TodoSettingsState with _$TodoSettingsState {
     @Default(false) bool quickAddNotificationEnabled,
     @Default(<CustomBackground>[]) List<CustomBackground> customBackgrounds,
   }) = _TodoSettingsState;
-
-  factory TodoSettingsState.fromStore(TodoSettings settings) =>
-      TodoSettingsState(
-        themeMode: settings.themeMode,
-        addNewTasksOnTop: settings.addNewTasksOnTop,
-        moveStarredTasksToTop: settings.moveStarredTasksToTop,
-        playCompletionSound: settings.playCompletionSound,
-        confirmBeforeDeleting: settings.confirmBeforeDeleting,
-        showDueTodayInMyDay: settings.showDueTodayInMyDay,
-        startOfWeek: settings.startOfWeek,
-        showSmartListImportant: settings.showSmartListImportant,
-        showSmartListPlanned: settings.showSmartListPlanned,
-        showSmartListAll: settings.showSmartListAll,
-        showSmartListCompleted: settings.showSmartListCompleted,
-        autoHideEmptySmartLists: settings.autoHideEmptySmartLists,
-        plannedDueDateFilter: settings.plannedDueDateFilter,
-        plannedGroupOption: settings.plannedGroupOption,
-        useDynamicColor: settings.useDynamicColor,
-        remindersEnabled: settings.remindersEnabled,
-        pinReminders: settings.pinReminders,
-        accurateReminders: settings.accurateReminders,
-        dueTodayNotificationsEnabled: settings.dueTodayNotificationsEnabled,
-        dueTodayNotificationHour: settings.dueTodayNotificationHour,
-        dueTodayNotificationMinute: settings.dueTodayNotificationMinute,
-        routineNotificationEnabled: settings.routineNotificationEnabled,
-        routineNotificationHour: settings.routineNotificationHour,
-        routineNotificationMinute: settings.routineNotificationMinute,
-        routineNotificationDays: settings.routineNotificationDays,
-        quickAddNotificationEnabled: settings.quickAddNotificationEnabled,
-        customBackgrounds: settings.customBackgrounds,
-      );
 }

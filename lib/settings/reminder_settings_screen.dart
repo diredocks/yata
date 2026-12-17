@@ -124,7 +124,7 @@ class _ReminderSettingsScreenState extends ConsumerState<ReminderSettingsScreen>
             onChanged: (value) async {
               ref
                   .read(todoSettingsProvider.notifier)
-                  .setRemindersEnabled(value);
+                  .update((s) => s.copyWith(remindersEnabled: value));
               if (value) {
                 await ref
                     .read(notificationServiceProvider)
@@ -142,8 +142,9 @@ class _ReminderSettingsScreenState extends ConsumerState<ReminderSettingsScreen>
             subtitle: Text(l10n.pinRemindersSummary),
             value: state.pinReminders,
             onChanged: effectiveRemindersEnabled
-                ? (v) =>
-                      ref.read(todoSettingsProvider.notifier).setPinReminders(v)
+                ? (v) => ref
+                      .read(todoSettingsProvider.notifier)
+                      .update((s) => s.copyWith(pinReminders: v))
                 : null,
           ),
           const Divider(),
@@ -180,7 +181,7 @@ class _ReminderSettingsScreenState extends ConsumerState<ReminderSettingsScreen>
             onChanged: effectiveRemindersEnabled
                 ? (v) => ref
                       .read(todoSettingsProvider.notifier)
-                      .setAccurateReminders(v)
+                      .update((s) => s.copyWith(accurateReminders: v))
                 : null,
           ),
           if (_status.isAndroid)

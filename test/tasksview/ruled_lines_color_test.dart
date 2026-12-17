@@ -47,7 +47,7 @@ void main() {
       );
       container
           .read(todoSettingsProvider.notifier)
-          .setThemeMode(ThemeMode.light);
+          .update((s) => s.copyWith(themeMode: ThemeMode.light));
       await tester.pumpAndSettle();
 
       // Open My Day (photo theme by default).
@@ -82,7 +82,7 @@ void main() {
       // Switch app to dark mode -> light lines for dark background.
       container
           .read(todoSettingsProvider.notifier)
-          .setThemeMode(ThemeMode.dark);
+          .update((s) => s.copyWith(themeMode: ThemeMode.dark));
       await tester.pumpAndSettle();
       expect(
         findRuledLinesPainter(tester).lineColor,

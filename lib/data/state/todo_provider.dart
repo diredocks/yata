@@ -75,6 +75,7 @@ class TodoNotifier extends _$TodoNotifier {
     final repository = ref.watch(todoRepositoryProvider);
     final settingsStore = ref.watch(todoSettingsStoreProvider);
     final settings = settingsStore.load();
+    final lastMyDayResetDate = settingsStore.loadLastMyDayResetDate();
     final now = DateTime.now();
     final todayKey = localDateKey(now);
     final synced = syncTasksMyDayFlags(
@@ -82,13 +83,13 @@ class TodoNotifier extends _$TodoNotifier {
       now: now,
       showDueTodayInMyDay: settings.showDueTodayInMyDay,
     );
-    if (synced.changed || settings.lastMyDayResetDate != todayKey) {
+    if (synced.changed || lastMyDayResetDate != todayKey) {
       Future.microtask(() {
         if (!ref.mounted) return;
         if (synced.changed) {
           unawaited(repository.saveTasks(synced.tasks));
         }
-        if (settings.lastMyDayResetDate != todayKey) {
+        if (lastMyDayResetDate != todayKey) {
           unawaited(settingsStore.saveLastMyDayResetDate(todayKey));
         }
       });
@@ -98,8 +99,8 @@ class TodoNotifier extends _$TodoNotifier {
       lists: normalizeSmartLists(repository.readCachedLists()),
       groups: repository.readCachedGroups(),
       tasks: synced.tasks,
-      selectedListId: settings.selectedListId,
-      completedExpandedByList: settings.completedExpandedByList,
+      selectedListId: settingsStore.loadSelectedListId(),
+      completedExpandedByList: settingsStore.loadCompletedExpandedByList(),
     );
   }
 

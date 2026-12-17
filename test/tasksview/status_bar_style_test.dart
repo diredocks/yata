@@ -38,8 +38,10 @@ void main() {
       );
       container
           .read(todoSettingsProvider.notifier)
-          .setThemeMode(ThemeMode.light);
-      container.read(todoSettingsProvider.notifier).setUseDynamicColor(false);
+          .update((s) => s.copyWith(themeMode: ThemeMode.light));
+      container
+          .read(todoSettingsProvider.notifier)
+          .update((s) => s.copyWith(useDynamicColor: false));
       container.read(todoProvider.notifier).addTask(title: 'Status bar task');
       await tester.pumpAndSettle();
 
@@ -129,7 +131,7 @@ void main() {
       // Switch to dark mode while on DetailViewScreen -> light status bar icons.
       container
           .read(todoSettingsProvider.notifier)
-          .setThemeMode(ThemeMode.dark);
+          .update((s) => s.copyWith(themeMode: ThemeMode.dark));
       await tester.pumpAndSettle();
       expect(
         SystemChrome.latestStyle?.statusBarIconBrightness,

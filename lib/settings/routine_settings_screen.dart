@@ -57,7 +57,7 @@ class RoutineSettingsScreen extends ConsumerWidget {
             onChanged: (value) async {
               ref
                   .read(todoSettingsProvider.notifier)
-                  .setRoutineNotificationEnabled(value);
+                  .update((s) => s.copyWith(routineNotificationEnabled: value));
               if (value) {
                 await ref
                     .read(notificationServiceProvider)
@@ -87,7 +87,12 @@ class RoutineSettingsScreen extends ConsumerWidget {
                 if (picked != null && context.mounted) {
                   ref
                       .read(todoSettingsProvider.notifier)
-                      .setRoutineNotificationTime(picked.hour, picked.minute);
+                      .update(
+                        (s) => s.copyWith(
+                          routineNotificationHour: picked.hour,
+                          routineNotificationMinute: picked.minute,
+                        ),
+                      );
                 }
               },
               child: Padding(
@@ -132,7 +137,11 @@ class RoutineSettingsScreen extends ConsumerWidget {
                         }
                         ref
                             .read(todoSettingsProvider.notifier)
-                            .setRoutineNotificationDays(next.toList());
+                            .update(
+                              (s) => s.copyWith(
+                                routineNotificationDays: next.toList(),
+                              ),
+                            );
                       },
                     ),
                 ],

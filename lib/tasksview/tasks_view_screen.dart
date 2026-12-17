@@ -418,7 +418,7 @@ class _TasksViewScreenState extends ConsumerState<TasksViewScreen> {
           currentOption: ref.read(todoSettingsProvider).plannedGroupOption,
           onSelectGroupOption: (option) => ref
               .read(todoSettingsProvider.notifier)
-              .setPlannedGroupOption(option),
+              .update((s) => s.copyWith(plannedGroupOption: option)),
         );
       case ListMenuAction.reorder:
         if (currentList.sortOption != TaskSortOption.defaultOrder) {
@@ -874,7 +874,9 @@ class _TasksViewScreenState extends ConsumerState<TasksViewScreen> {
                           currentFilter: viewSettings.plannedDueDateFilter,
                           onSelectFilter: (filter) => ref
                               .read(todoSettingsProvider.notifier)
-                              .setPlannedDueDateFilter(filter),
+                              .update(
+                                (s) => s.copyWith(plannedDueDateFilter: filter),
+                              ),
                         ),
                         onScrollOffsetChanged: (offset) =>
                             setState(() => _scrollOffset = offset),

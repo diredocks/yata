@@ -98,42 +98,42 @@ List<Widget> buildGeneralSettingsTiles({
   required TodoSettingsState state,
 }) {
   final l10n = AppLocalizations.of(context);
+  final notifier = ref.read(todoSettingsProvider.notifier);
   return [
     SettingsSectionHeader(title: l10n.general),
     SwitchListTile(
       secondary: const Icon(Icons.vertical_align_top),
       title: Text(l10n.addNewTasksOnTop),
       value: state.addNewTasksOnTop,
-      onChanged: (v) =>
-          ref.read(todoSettingsProvider.notifier).setAddNewTasksOnTop(v),
+      onChanged: (v) => notifier.update((s) => s.copyWith(addNewTasksOnTop: v)),
     ),
     SwitchListTile(
       secondary: const Icon(Icons.star_outline),
       title: Text(l10n.moveStarredTasksToTop),
       value: state.moveStarredTasksToTop,
       onChanged: (v) =>
-          ref.read(todoSettingsProvider.notifier).setMoveStarredTasksToTop(v),
+          notifier.update((s) => s.copyWith(moveStarredTasksToTop: v)),
     ),
     SwitchListTile(
       secondary: const Icon(Icons.volume_up_outlined),
       title: Text(l10n.playCompletionSound),
       value: state.playCompletionSound,
       onChanged: (v) =>
-          ref.read(todoSettingsProvider.notifier).setPlayCompletionSound(v),
+          notifier.update((s) => s.copyWith(playCompletionSound: v)),
     ),
     SwitchListTile(
       secondary: const Icon(Icons.delete_outline),
       title: Text(l10n.confirmBeforeDeleting),
       value: state.confirmBeforeDeleting,
       onChanged: (v) =>
-          ref.read(todoSettingsProvider.notifier).setConfirmBeforeDeleting(v),
+          notifier.update((s) => s.copyWith(confirmBeforeDeleting: v)),
     ),
     SwitchListTile(
       secondary: const Icon(Icons.wb_sunny_outlined),
       title: Text(l10n.showDueTodayInMyDay),
       value: state.showDueTodayInMyDay,
       onChanged: (v) =>
-          ref.read(todoSettingsProvider.notifier).setShowDueTodayInMyDay(v),
+          notifier.update((s) => s.copyWith(showDueTodayInMyDay: v)),
     ),
     ListTile(
       leading: const Icon(Icons.palette_outlined),
@@ -148,7 +148,7 @@ List<Widget> buildGeneralSettingsTiles({
           labelFor: (mode) => _themeLabel(l10n, mode),
         );
         if (selected != null && context.mounted) {
-          ref.read(todoSettingsProvider.notifier).setThemeMode(selected);
+          notifier.update((s) => s.copyWith(themeMode: selected));
         }
       },
     ),
@@ -157,8 +157,7 @@ List<Widget> buildGeneralSettingsTiles({
       title: Text(l10n.useDynamicColor),
       subtitle: Text(l10n.useDynamicColorSummary),
       value: state.useDynamicColor,
-      onChanged: (v) =>
-          ref.read(todoSettingsProvider.notifier).setUseDynamicColor(v),
+      onChanged: (v) => notifier.update((s) => s.copyWith(useDynamicColor: v)),
     ),
     ListTile(
       leading: const Icon(Icons.calendar_view_week_outlined),
@@ -173,7 +172,7 @@ List<Widget> buildGeneralSettingsTiles({
           labelFor: (option) => _weekStartLabel(l10n, option),
         );
         if (selected != null && context.mounted) {
-          ref.read(todoSettingsProvider.notifier).setStartOfWeek(selected);
+          notifier.update((s) => s.copyWith(startOfWeek: selected));
         }
       },
     ),
@@ -189,6 +188,7 @@ List<Widget> buildSmartListsSettingsTiles({
   final l10n = AppLocalizations.of(context);
   final isDark = Theme.of(context).brightness == Brightness.dark;
   final iconColor = isDark ? TodoColors.secondaryTextDark : null;
+  final notifier = ref.read(todoSettingsProvider.notifier);
 
   final items =
       <
@@ -203,40 +203,36 @@ List<Widget> buildSmartListsSettingsTiles({
           icon: Icons.star_outline,
           title: l10n.important,
           value: state.showSmartListImportant,
-          onChanged: (v) => ref
-              .read(todoSettingsProvider.notifier)
-              .setShowSmartListImportant(v),
+          onChanged: (v) =>
+              notifier.update((s) => s.copyWith(showSmartListImportant: v)),
         ),
         (
           icon: Icons.calendar_today_outlined,
           title: l10n.planned,
           value: state.showSmartListPlanned,
-          onChanged: (v) => ref
-              .read(todoSettingsProvider.notifier)
-              .setShowSmartListPlanned(v),
+          onChanged: (v) =>
+              notifier.update((s) => s.copyWith(showSmartListPlanned: v)),
         ),
         (
           icon: Icons.all_inclusive,
           title: l10n.all,
           value: state.showSmartListAll,
           onChanged: (v) =>
-              ref.read(todoSettingsProvider.notifier).setShowSmartListAll(v),
+              notifier.update((s) => s.copyWith(showSmartListAll: v)),
         ),
         (
           icon: Icons.check_circle_outline,
           title: l10n.completedList,
           value: state.showSmartListCompleted,
-          onChanged: (v) => ref
-              .read(todoSettingsProvider.notifier)
-              .setShowSmartListCompleted(v),
+          onChanged: (v) =>
+              notifier.update((s) => s.copyWith(showSmartListCompleted: v)),
         ),
         (
           icon: Icons.visibility_off_outlined,
           title: l10n.autoHideEmptySmartLists,
           value: state.autoHideEmptySmartLists,
-          onChanged: (v) => ref
-              .read(todoSettingsProvider.notifier)
-              .setAutoHideEmptySmartLists(v),
+          onChanged: (v) =>
+              notifier.update((s) => s.copyWith(autoHideEmptySmartLists: v)),
         ),
       ];
 
@@ -262,6 +258,7 @@ List<Widget> buildNotificationsSettingsTiles({
   required Future<void> Function() onEnsurePermission,
 }) {
   final l10n = AppLocalizations.of(context);
+  final notifier = ref.read(todoSettingsProvider.notifier);
   return [
     SettingsSectionHeader(title: l10n.notificationsSection),
     if (!permissionStatus.notificationsEnabled)
@@ -279,9 +276,9 @@ List<Widget> buildNotificationsSettingsTiles({
         subtitle: Text(l10n.quickAddNotificationSummary),
         value: state.quickAddNotificationEnabled,
         onChanged: (value) async {
-          ref
-              .read(todoSettingsProvider.notifier)
-              .setQuickAddNotificationEnabled(value);
+          notifier.update(
+            (s) => s.copyWith(quickAddNotificationEnabled: value),
+          );
           if (value) await onEnsurePermission();
         },
       ),
@@ -309,9 +306,9 @@ List<Widget> buildNotificationsSettingsTiles({
         title: Text(l10n.dueTodayNotifications),
         value: state.dueTodayNotificationsEnabled,
         onChanged: (value) async {
-          ref
-              .read(todoSettingsProvider.notifier)
-              .setDueTodayNotificationsEnabled(value);
+          notifier.update(
+            (s) => s.copyWith(dueTodayNotificationsEnabled: value),
+          );
           if (value) await onEnsurePermission();
         },
       ),
@@ -334,9 +331,12 @@ List<Widget> buildNotificationsSettingsTiles({
               ),
             );
             if (picked != null && context.mounted) {
-              ref
-                  .read(todoSettingsProvider.notifier)
-                  .setDueTodayNotificationTime(picked.hour, picked.minute);
+              notifier.update(
+                (s) => s.copyWith(
+                  dueTodayNotificationHour: picked.hour,
+                  dueTodayNotificationMinute: picked.minute,
+                ),
+              );
             }
           },
         ),

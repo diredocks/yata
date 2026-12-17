@@ -252,7 +252,7 @@ void main() {
       // 1. Settings mutation must not notify todoProvider or selectedTaskIdProvider.
       container
           .read(todoSettingsProvider.notifier)
-          .setPlayCompletionSound(false);
+          .update((s) => s.copyWith(playCompletionSound: false));
       await container.pump();
       expect(settingsUpdates, 1);
       expect(todoUpdates, 0);

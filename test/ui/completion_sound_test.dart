@@ -137,7 +137,7 @@ void main() {
       // Re-enable via notifier and confirm persistence
       container
           .read(todoSettingsProvider.notifier)
-          .setPlayCompletionSound(true);
+          .update((s) => s.copyWith(playCompletionSound: true));
       expect(prefs.getBool('yata.acct.test.play_completion_sound'), isTrue);
     },
   );

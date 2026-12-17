@@ -234,16 +234,15 @@ Future<({bool shouldRetry, bool hasPendingTransfers})> _runHeadlessSyncPass({
   TodoRepository repository,
   TodoSettingsStore settings,
 ) {
-  final loaded = settings.load();
   return (
     state: TodoState(
       lists: normalizeSmartLists(repository.readCachedLists()),
       groups: repository.readCachedGroups(),
       tasks: repository.readCachedTasks(),
-      selectedListId: loaded.selectedListId,
-      completedExpandedByList: loaded.completedExpandedByList,
+      selectedListId: settings.loadSelectedListId(),
+      completedExpandedByList: settings.loadCompletedExpandedByList(),
     ),
-    settings: TodoSettingsState.fromStore(loaded),
+    settings: settings.load(),
   );
 }
 

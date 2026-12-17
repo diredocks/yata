@@ -40,8 +40,8 @@ void main() {
     expect(updated.isInMyDay, isFalse);
     expect(updated.postponedDay, isNotNull);
 
-    settingsNotifier.setShowDueTodayInMyDay(false);
-    settingsNotifier.setShowDueTodayInMyDay(true);
+    settingsNotifier.update((s) => s.copyWith(showDueTodayInMyDay: false));
+    settingsNotifier.update((s) => s.copyWith(showDueTodayInMyDay: true));
     updated = container.read(todoProvider).tasks.first;
     expect(updated.isInMyDay, isFalse);
 

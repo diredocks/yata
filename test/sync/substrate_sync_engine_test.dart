@@ -449,13 +449,13 @@ void main() {
 
         h.container
             .read(todoSettingsProvider.notifier)
-            .setConfirmBeforeDeleting(false);
-        h.container
-            .read(todoSettingsProvider.notifier)
-            .setPlannedDueDateFilter(PlannedDueDateFilter.thisWeek);
-        h.container
-            .read(todoSettingsProvider.notifier)
-            .setPlannedGroupOption(PlannedGroupOption.byList);
+            .update(
+              (s) => s.copyWith(
+                confirmBeforeDeleting: false,
+                plannedDueDateFilter: PlannedDueDateFilter.thisWeek,
+                plannedGroupOption: PlannedGroupOption.byList,
+              ),
+            );
 
         final originalTask = TaskItem(
           id: 't_src',
