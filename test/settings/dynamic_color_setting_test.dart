@@ -6,7 +6,7 @@ import 'package:yata/data/db/todo_repository.dart';
 import 'package:yata/data/lists/todo_settings_store.dart';
 import 'package:yata/detailview/detail_view_screen.dart';
 import 'package:yata/detailview/detail_cards.dart';
-import 'package:yata/detailview/note_card_view.dart';
+import 'package:yata/detailview/note/note_card_view.dart';
 import 'package:yata/l10n/app_localizations.dart';
 import 'package:yata/models/task_item.dart';
 import 'package:yata/settings/settings_screen.dart';
