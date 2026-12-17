@@ -3,21 +3,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'data/account/account_local_storage.dart';
-import 'data/account/account_provider.dart';
-import 'data/state/todo_provider.dart';
-import 'data/state/todo_settings_provider.dart';
-import 'data/db/todo_repository.dart';
+import 'features/accounts/data/account_local_storage.dart';
+import 'features/accounts/data/account_provider.dart';
+import 'features/tasks/state/todo_provider.dart';
+import 'features/settings/state/todo_settings_provider.dart';
+import 'shared/data/db/todo_repository.dart';
 import 'l10n/app_localizations.dart';
-import 'onboarding/landing_screen.dart';
-import 'sync/background_sync_bridge.dart';
+import 'features/accounts/presentation/landing_screen.dart';
+import 'features/sync/data/background_sync_bridge.dart';
 import 'app/background_sync_entrypoint.dart';
-import 'theme/system_font_loader.dart';
-import 'theme/todo_theme.dart';
+import 'shared/theme/system_font_loader.dart';
+import 'shared/theme/todo_theme.dart';
 import 'app/main_shell_screen.dart';
-import 'homewidget/home_widget_sync.dart';
-import 'data/preferences.dart';
-import 'data/db/todo_database.dart';
+import 'features/home_widget/data/home_widget_sync.dart';
+import 'shared/data/preferences.dart';
+import 'shared/data/db/todo_database.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();

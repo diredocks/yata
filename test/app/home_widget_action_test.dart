@@ -2,11 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:yata/data/preferences.dart';
-import 'package:yata/homewidget/home_widget_service.dart';
+import 'package:yata/shared/data/preferences.dart';
+import 'package:yata/features/home_widget/state/home_widget_service.dart';
 import 'package:yata/main.dart';
-import 'package:yata/tasksview/richentry/task_entry_sheet.dart';
-import 'package:yata/tasksview/tasks_view_screen.dart';
+import 'package:yata/features/tasks/presentation/list/richentry/task_entry_sheet.dart';
+import 'package:yata/features/tasks/presentation/list/tasks_view_screen.dart';
 
 import '../helpers/home_widget_fakes.dart';
 

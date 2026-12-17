@@ -5,9 +5,9 @@ import 'package:result_dart/result_dart.dart';
 import 'package:yata/core/error/app_error.dart';
 import 'package:yata/core/logging/app_logger.dart';
 import 'package:yata/core/result/app_result.dart';
-import 'package:yata/data/db/todo_database.dart';
-import 'package:yata/data/db/todo_repository.dart';
-import 'package:yata/models/todo_list.dart';
+import 'package:yata/shared/data/db/todo_database.dart';
+import 'package:yata/shared/data/db/todo_repository.dart';
+import 'package:yata/shared/models/todo_list.dart';
 
 void main() {
   group('AppError', () {
