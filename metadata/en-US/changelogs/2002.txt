@@ -1,0 +1,5 @@
+Improvements:
+- Rebuilt local database schema and sync pipeline for more reliable offline-first storage
+- Unified settings, task detail views, dialogs, and task draft handling
+- Updated state management to Riverpod 3 code generation
+- Removed dead code and refreshed derived task providers automatically at midnight
