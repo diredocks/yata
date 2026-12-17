@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../l10n/app_localizations.dart';
-import '../../models/task_item.dart';
-import '../../theme/todo_theme.dart';
-import '../../ui/widgets/task_pickers.dart';
+import '../l10n/app_localizations.dart';
+import '../models/task_item.dart';
+import '../theme/todo_theme.dart';
+import '../ui/widgets/task_pickers.dart';
 
 /// My Day card matching `detailview/details/MyDayCardView` (`detailview_my_day.xml`).
 class MyDayCardView extends StatelessWidget {

@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/task_item.dart';
 import '../../theme/todo_theme.dart';
-import '../details/detail_cards.dart';
+import '../detail_cards.dart';
 import 'attachment_format.dart';
 
 enum AttachmentSourceChoice { camera, file }

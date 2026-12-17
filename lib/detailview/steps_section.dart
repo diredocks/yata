@@ -4,10 +4,10 @@ import 'dart:ui' show lerpDouble;
 import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../l10n/app_localizations.dart';
-import '../../models/task_item.dart';
-import '../../theme/todo_theme.dart';
-import '../../ui/widgets/task_checkbox.dart';
+import '../l10n/app_localizations.dart';
+import '../models/task_item.dart';
+import '../theme/todo_theme.dart';
+import '../ui/widgets/task_checkbox.dart';
 
 class _StepItem {
   _StepItem({required this.step, this.controller});

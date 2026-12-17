@@ -23,11 +23,11 @@ import '../ui/completion_sound_service.dart';
 import '../theme/todo_theme.dart';
 import 'attachments/attachment_service.dart';
 import 'attachments/attachments_card_view.dart';
-import 'details/detail_cards.dart';
-import 'header/details_header_view.dart';
-import 'note/note_card_view.dart';
+import 'detail_cards.dart';
+import 'details_header_view.dart';
+import 'note_card_view.dart';
 import '../ui/widgets/task_pickers.dart';
-import 'steps/steps_section.dart';
+import 'steps_section.dart';
 import 'attachments/attachment_format.dart';
 import '../data/attachments/attachment_storage.dart';
 

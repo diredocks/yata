@@ -7,10 +7,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_all/webview_all.dart';
 
-import '../../l10n/app_localizations.dart';
-import '../../models/task_item.dart';
-import '../../theme/todo_theme.dart';
-import '../../ui/widgets/task_pickers.dart';
+import '../l10n/app_localizations.dart';
+import '../models/task_item.dart';
+import '../theme/todo_theme.dart';
+import '../ui/widgets/task_pickers.dart';
 import 'note_editor_screen.dart';
 
 /// Read-only note preview card matching `detailview/note/NoteCardView`.
