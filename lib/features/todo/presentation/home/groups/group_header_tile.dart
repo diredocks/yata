@@ -5,22 +5,14 @@ import 'package:yata/shared/models/todo_list.dart';
 import 'package:yata/shared/theme/todo_theme.dart';
 
 /// Group header row matching `homeview/groups/GroupViewHolder`.
-class GroupHeaderTile extends StatelessWidget {
-  const GroupHeaderTile({
-    super.key,
-    required this.group,
-    required this.onTap,
-    required this.onModifyLists,
-    required this.onRename,
-    required this.onUngroup,
-  });
-
-  final ListGroup group;
-  final VoidCallback onTap;
-  final VoidCallback onModifyLists;
-  final VoidCallback onRename;
-  final VoidCallback onUngroup;
-
+class const GroupHeaderTile({
+  super.key,
+  required final ListGroup group,
+  required final VoidCallback onTap,
+  required final VoidCallback onModifyLists,
+  required final VoidCallback onRename,
+  required final VoidCallback onUngroup,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);

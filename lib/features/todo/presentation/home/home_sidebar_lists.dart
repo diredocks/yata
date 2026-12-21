@@ -12,26 +12,16 @@ import 'package:yata/features/todo/data/list_ordering.dart';
 import 'package:yata/features/todo/presentation/list_icons.dart';
 
 /// Scrollable smart lists and reorderable custom lists/groups in [HomeViewScreen].
-class HomeSidebarListsView extends ConsumerWidget {
-  const HomeSidebarListsView({
-    super.key,
-    required this.selectedListId,
-    required this.smartLists,
-    required this.orderedCustomLists,
-    required this.orderedEntries,
-    required this.activeCounts,
-    required this.isSidebar,
-    required this.onSelectList,
-  });
-
-  final String selectedListId;
-  final List<TodoList> smartLists;
-  final List<TodoList> orderedCustomLists;
-  final List<HomeSidebarEntry> orderedEntries;
-  final Map<String, int> activeCounts;
-  final bool isSidebar;
-  final void Function(TodoList list) onSelectList;
-
+class const HomeSidebarListsView({
+  super.key,
+  required final String selectedListId,
+  required final List<TodoList> smartLists,
+  required final List<TodoList> orderedCustomLists,
+  required final List<HomeSidebarEntry> orderedEntries,
+  required final Map<String, int> activeCounts,
+  required final bool isSidebar,
+  required final void Function(TodoList list) onSelectList,
+}) extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -129,18 +119,12 @@ class HomeSidebarListsView extends ConsumerWidget {
 }
 
 /// Bottom "New list" and "New group" action bar in [HomeViewScreen].
-class HomeBottomActionBar extends StatelessWidget {
-  const HomeBottomActionBar({
-    super.key,
-    required this.hidden,
-    required this.onCreateList,
-    required this.onCreateGroup,
-  });
-
-  final bool hidden;
-  final VoidCallback onCreateList;
-  final VoidCallback onCreateGroup;
-
+class const HomeBottomActionBar({
+  super.key,
+  required final bool hidden,
+  required final VoidCallback onCreateList,
+  required final VoidCallback onCreateGroup,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);

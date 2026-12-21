@@ -30,12 +30,10 @@ void showAppToast(BuildContext context, String message) {
   overlay.insert(entry);
 }
 
-class _AppToast extends StatefulWidget {
-  const _AppToast({required this.message, required this.onDismissed});
-
-  final String message;
-  final VoidCallback onDismissed;
-
+class const _AppToast({
+  required final String message,
+  required final VoidCallback onDismissed,
+}) extends StatefulWidget {
   @override
   State<_AppToast> createState() => _AppToastState();
 }

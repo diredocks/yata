@@ -384,26 +384,16 @@ class TasksSliverBuilder {
   }
 }
 
-class _ReorderableModeTaskTile extends StatelessWidget {
-  const _ReorderableModeTaskTile({
-    super.key,
-    required this.task,
-    required this.index,
-    required this.totalCount,
-    required this.originListName,
-    required this.showMyDayBadge,
-    required this.accentColor,
-    required this.onAnimatedStep,
-  });
-
-  final TaskItem task;
-  final int index;
-  final int totalCount;
-  final String? originListName;
-  final bool showMyDayBadge;
-  final Color accentColor;
-  final void Function(int from, int to) onAnimatedStep;
-
+class const _ReorderableModeTaskTile({
+  super.key,
+  required final TaskItem task,
+  required final int index,
+  required final int totalCount,
+  required final String? originListName,
+  required final bool showMyDayBadge,
+  required final Color accentColor,
+  required final void Function(int from, int to) onAnimatedStep,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(

@@ -6,12 +6,11 @@ import 'package:yata/shared/theme/todo_theme.dart';
 import 'package:yata/features/todo/presentation/widgets/task_pickers.dart';
 
 /// Standard card container used across task detail sections.
-class DetailCard extends StatelessWidget {
-  const DetailCard({super.key, required this.color, required this.child});
-
-  final Color color;
-  final Widget child;
-
+class const DetailCard({
+  super.key,
+  required final Color color,
+  required final Widget child,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
@@ -25,20 +24,13 @@ class DetailCard extends StatelessWidget {
 }
 
 /// My Day card matching `detailview/details/MyDayCardView` (`detailview_my_day.xml`).
-class MyDayCardView extends StatelessWidget {
-  const MyDayCardView({
-    super.key,
-    required this.task,
-    required this.cardColor,
-    required this.onToggleMyDay,
-    this.accentColor,
-  });
-
-  final TaskItem task;
-  final Color cardColor;
-  final VoidCallback onToggleMyDay;
-  final Color? accentColor;
-
+class const MyDayCardView({
+  super.key,
+  required final TaskItem task,
+  required final Color cardColor,
+  required final VoidCallback onToggleMyDay,
+  final Color? accentColor,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -63,32 +55,19 @@ class MyDayCardView extends StatelessWidget {
 
 /// Reminder / DueDate / Recurrence card matching `detailview/details/`
 /// (`ReminderCardView`, `DueDateCardView`, `RecurrenceCardView` in `detailview_date.xml`).
-class TaskSchedulingCardView extends StatelessWidget {
-  const TaskSchedulingCardView({
-    super.key,
-    required this.task,
-    required this.cardColor,
-    required this.recurrenceLabel,
-    required this.onPickReminder,
-    required this.onClearReminder,
-    required this.onPickDueDate,
-    required this.onClearDueDate,
-    required this.onPickRecurrence,
-    required this.onClearRecurrence,
-    this.accentColor,
-  });
-
-  final TaskItem task;
-  final Color cardColor;
-  final String recurrenceLabel;
-  final VoidCallback onPickReminder;
-  final VoidCallback onClearReminder;
-  final VoidCallback onPickDueDate;
-  final VoidCallback onClearDueDate;
-  final VoidCallback onPickRecurrence;
-  final VoidCallback onClearRecurrence;
-  final Color? accentColor;
-
+class const TaskSchedulingCardView({
+  super.key,
+  required final TaskItem task,
+  required final Color cardColor,
+  required final String recurrenceLabel,
+  required final VoidCallback onPickReminder,
+  required final VoidCallback onClearReminder,
+  required final VoidCallback onPickDueDate,
+  required final VoidCallback onClearDueDate,
+  required final VoidCallback onPickRecurrence,
+  required final VoidCallback onClearRecurrence,
+  final Color? accentColor,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -144,26 +123,16 @@ class TaskSchedulingCardView extends StatelessWidget {
 }
 
 /// Row layout matching `DetailViewCardRow` & `DetailViewRowRemove` in `styles.xml`.
-class DetailActionRow extends StatelessWidget {
-  const DetailActionRow({
-    super.key,
-    required this.icon,
-    required this.iconColor,
-    required this.label,
-    required this.labelColor,
-    required this.removeColor,
-    required this.onTap,
-    this.onRemove,
-  });
-
-  final IconData icon;
-  final Color iconColor;
-  final String label;
-  final Color labelColor;
-  final Color removeColor;
-  final VoidCallback onTap;
-  final VoidCallback? onRemove;
-
+class const DetailActionRow({
+  super.key,
+  required final IconData icon,
+  required final Color iconColor,
+  required final String label,
+  required final Color labelColor,
+  required final Color removeColor,
+  required final VoidCallback onTap,
+  final VoidCallback? onRemove,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(

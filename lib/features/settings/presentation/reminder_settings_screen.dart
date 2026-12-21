@@ -9,9 +9,7 @@ import 'package:yata/shared/theme/todo_theme.dart';
 import 'package:yata/shared/ui/widgets/confirm_dialog.dart';
 
 /// Secondary settings screen for "Reminder Settings" (`RemindersSettingsActivity`).
-class ReminderSettingsScreen extends ConsumerStatefulWidget {
-  const ReminderSettingsScreen({super.key});
-
+class const ReminderSettingsScreen({super.key}) extends ConsumerStatefulWidget {
   @override
   ConsumerState<ReminderSettingsScreen> createState() =>
       _ReminderSettingsScreenState();

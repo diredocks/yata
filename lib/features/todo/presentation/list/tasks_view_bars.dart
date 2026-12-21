@@ -258,42 +258,24 @@ PreferredSizeWidget buildMultiSelectAppBar({
   );
 }
 
-class TasksSliverAppBar extends StatelessWidget {
-  const TasksSliverAppBar({
-    super.key,
-    required this.l10n,
-    required this.currentList,
-    required this.listTitle,
-    required this.subtitle,
-    required this.headerFg,
-    required this.backgroundColor,
-    required this.activeTasksCount,
-    required this.showShortcut,
-    required this.isShortcutPinned,
-    required this.showPrint,
-    required this.isDark,
-    required this.overlayStyle,
-    required this.onBackPressed,
-    required this.onScrollToTop,
-    required this.onSelectMenuAction,
-  });
-
-  final AppLocalizations l10n;
-  final TodoList currentList;
-  final String listTitle;
-  final String? subtitle;
-  final Color headerFg;
-  final Color backgroundColor;
-  final int activeTasksCount;
-  final bool showShortcut;
-  final bool isShortcutPinned;
-  final bool showPrint;
-  final bool isDark;
-  final SystemUiOverlayStyle overlayStyle;
-  final VoidCallback? onBackPressed;
-  final VoidCallback onScrollToTop;
-  final ValueChanged<ListMenuAction> onSelectMenuAction;
-
+class const TasksSliverAppBar({
+  super.key,
+  required final AppLocalizations l10n,
+  required final TodoList currentList,
+  required final String listTitle,
+  required final String? subtitle,
+  required final Color headerFg,
+  required final Color backgroundColor,
+  required final int activeTasksCount,
+  required final bool showShortcut,
+  required final bool isShortcutPinned,
+  required final bool showPrint,
+  required final bool isDark,
+  required final SystemUiOverlayStyle overlayStyle,
+  required final VoidCallback? onBackPressed,
+  required final VoidCallback onScrollToTop,
+  required final ValueChanged<ListMenuAction> onSelectMenuAction,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SliverAppBar(
@@ -466,22 +448,14 @@ Color tasksBannerBackgroundColor(BuildContext context, TodoList currentList) {
       : Colors.black.withValues(alpha: 0.25);
 }
 
-class TasksSortBanner extends StatelessWidget {
-  const TasksSortBanner({
-    super.key,
-    required this.l10n,
-    required this.currentList,
-    required this.headerFg,
-    required this.onToggleSortDirection,
-    required this.onClearSort,
-  });
-
-  final AppLocalizations l10n;
-  final TodoList currentList;
-  final Color headerFg;
-  final VoidCallback onToggleSortDirection;
-  final VoidCallback onClearSort;
-
+class const TasksSortBanner({
+  super.key,
+  required final AppLocalizations l10n,
+  required final TodoList currentList,
+  required final Color headerFg,
+  required final VoidCallback onToggleSortDirection,
+  required final VoidCallback onClearSort,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SliverToBoxAdapter(
@@ -559,22 +533,14 @@ class TasksSortBanner extends StatelessWidget {
   }
 }
 
-class TasksPlannedFilterBanner extends StatelessWidget {
-  const TasksPlannedFilterBanner({
-    super.key,
-    required this.l10n,
-    required this.currentList,
-    required this.currentFilter,
-    required this.headerFg,
-    required this.onTap,
-  });
-
-  final AppLocalizations l10n;
-  final TodoList currentList;
-  final PlannedDueDateFilter currentFilter;
-  final Color headerFg;
-  final VoidCallback onTap;
-
+class const TasksPlannedFilterBanner({
+  super.key,
+  required final AppLocalizations l10n,
+  required final TodoList currentList,
+  required final PlannedDueDateFilter currentFilter,
+  required final Color headerFg,
+  required final VoidCallback onTap,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SliverToBoxAdapter(
@@ -619,24 +585,15 @@ class TasksPlannedFilterBanner extends StatelessWidget {
   }
 }
 
-class TasksBucketPill extends StatelessWidget {
-  const TasksBucketPill({
-    super.key,
-    required this.label,
-    required this.count,
-    required this.isExpanded,
-    required this.onTap,
-    required this.currentList,
-    required this.headerFg,
-  });
-
-  final String label;
-  final int count;
-  final bool isExpanded;
-  final VoidCallback onTap;
-  final TodoList currentList;
-  final Color headerFg;
-
+class const TasksBucketPill({
+  super.key,
+  required final String label,
+  required final int count,
+  required final bool isExpanded,
+  required final VoidCallback onTap,
+  required final TodoList currentList,
+  required final Color headerFg,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(

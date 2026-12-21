@@ -56,17 +56,11 @@ Future<bool?> showGroupListsDialog({
   );
 }
 
-class _GroupListsDialog extends StatefulWidget {
-  const _GroupListsDialog({
-    required this.group,
-    required this.customLists,
-    required this.onSave,
-  });
-
-  final ListGroup group;
-  final List<TodoList> customLists;
-  final void Function(Set<String> memberListIds) onSave;
-
+class const _GroupListsDialog({
+  required final ListGroup group,
+  required final List<TodoList> customLists,
+  required final void Function(Set<String> memberListIds) onSave,
+}) extends StatefulWidget {
   @override
   State<_GroupListsDialog> createState() => _GroupListsDialogState();
 }
@@ -137,21 +131,13 @@ class _GroupListsDialogState extends State<_GroupListsDialog> {
   }
 }
 
-class _SingleFieldDialog extends StatefulWidget {
-  const _SingleFieldDialog({
-    required this.title,
-    required this.hintText,
-    required this.confirmLabel,
-    required this.onConfirm,
-    this.initialValue = '',
-  });
-
-  final String title;
-  final String hintText;
-  final String confirmLabel;
-  final String initialValue;
-  final void Function(String value) onConfirm;
-
+class const _SingleFieldDialog({
+  required final String title,
+  required final String hintText,
+  required final String confirmLabel,
+  required final void Function(String value) onConfirm,
+  final String initialValue = '',
+}) extends StatefulWidget {
   @override
   State<_SingleFieldDialog> createState() => _SingleFieldDialogState();
 }

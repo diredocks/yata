@@ -9,9 +9,7 @@ import 'package:yata/shared/theme/todo_theme.dart';
 import 'package:yata/shared/ui/widgets/confirm_dialog.dart';
 import 'package:yata/features/accounts/presentation/widgets/persona_avatar.dart';
 
-class ManageAccountsScreen extends ConsumerWidget {
-  const ManageAccountsScreen({super.key});
-
+class const ManageAccountsScreen({super.key}) extends ConsumerWidget {
   Future<void> _confirmSignOut(
     BuildContext context,
     WidgetRef ref,

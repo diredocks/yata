@@ -13,28 +13,17 @@ import 'package:yata/features/accounts/presentation/widgets/persona_avatar.dart'
 import 'package:yata/features/sync/presentation/widgets/sync_status_label.dart';
 
 /// Animated header morphing between `homeview_header_collapsed.xml` and `homeview_header.xml`.
-class HomeAccountHeader extends StatelessWidget {
-  const HomeAccountHeader({
-    super.key,
-    required this.displayName,
-    required this.displayEmail,
-    required this.activeAccount,
-    required this.expanded,
-    required this.collapsedAvatarSize,
-    required this.onToggleExpanded,
-    required this.onCollapse,
-    required this.onOpenSearch,
-  });
-
-  final String displayName;
-  final String displayEmail;
-  final Account? activeAccount;
-  final bool expanded;
-  final double collapsedAvatarSize;
-  final VoidCallback onToggleExpanded;
-  final VoidCallback onCollapse;
-  final VoidCallback onOpenSearch;
-
+class const HomeAccountHeader({
+  super.key,
+  required final String displayName,
+  required final String displayEmail,
+  required final Account? activeAccount,
+  required final bool expanded,
+  required final double collapsedAvatarSize,
+  required final VoidCallback onToggleExpanded,
+  required final VoidCallback onCollapse,
+  required final VoidCallback onOpenSearch,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -174,20 +163,13 @@ class HomeAccountHeader extends StatelessWidget {
 }
 
 /// Account switcher menu displayed when [HomeAccountHeader] is expanded.
-class HomeAccountMenuList extends ConsumerWidget {
-  const HomeAccountMenuList({
-    super.key,
-    required this.onSwitchAccount,
-    required this.onAddAccount,
-    required this.onManageAccounts,
-    required this.onOpenSettings,
-  });
-
-  final ValueChanged<String> onSwitchAccount;
-  final VoidCallback onAddAccount;
-  final VoidCallback onManageAccounts;
-  final VoidCallback onOpenSettings;
-
+class const HomeAccountMenuList({
+  super.key,
+  required final ValueChanged<String> onSwitchAccount,
+  required final VoidCallback onAddAccount,
+  required final VoidCallback onManageAccounts,
+  required final VoidCallback onOpenSettings,
+}) extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final accountState = ref.watch(accountProvider);

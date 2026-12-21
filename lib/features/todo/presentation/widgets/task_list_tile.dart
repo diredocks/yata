@@ -7,38 +7,22 @@ import 'package:yata/shared/models/task_item.dart';
 import 'package:yata/shared/theme/todo_theme.dart';
 import 'package:yata/features/todo/presentation/widgets/task_checkbox.dart';
 
-class TaskListTile extends StatelessWidget {
-  const TaskListTile({
-    super.key,
-    required this.task,
-    required this.onTap,
-    required this.onToggleCompleted,
-    required this.onToggleImportant,
-    this.onLongPress,
-    this.listName,
-    this.showMyDayBadge = false,
-    this.accentColor,
-    this.isSelected = false,
-    this.isMultiSelecting = false,
-    this.isMultiSelected = false,
-    this.isReordering = false,
-    this.trailingHandle,
-  });
-
-  final TaskItem task;
-  final VoidCallback onTap;
-  final VoidCallback onToggleCompleted;
-  final VoidCallback onToggleImportant;
-  final VoidCallback? onLongPress;
-  final String? listName;
-  final bool showMyDayBadge;
-  final Color? accentColor;
-  final bool isSelected;
-  final bool isMultiSelecting;
-  final bool isMultiSelected;
-  final bool isReordering;
-  final Widget? trailingHandle;
-
+class const TaskListTile({
+  super.key,
+  required final TaskItem task,
+  required final VoidCallback onTap,
+  required final VoidCallback onToggleCompleted,
+  required final VoidCallback onToggleImportant,
+  final VoidCallback? onLongPress,
+  final String? listName,
+  final bool showMyDayBadge = false,
+  final Color? accentColor,
+  final bool isSelected = false,
+  final bool isMultiSelecting = false,
+  final bool isMultiSelected = false,
+  final bool isReordering = false,
+  final Widget? trailingHandle,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -301,17 +285,11 @@ class TaskListTile extends StatelessWidget {
   }
 }
 
-class _MetaItem extends StatelessWidget {
-  const _MetaItem({
-    required this.icon,
-    required this.label,
-    required this.color,
-  });
-
-  final IconData icon;
-  final String label;
-  final Color color;
-
+class const _MetaItem({
+  required final IconData icon,
+  required final String label,
+  required final Color color,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
@@ -325,12 +303,8 @@ class _MetaItem extends StatelessWidget {
   }
 }
 
-class _MetaText extends StatelessWidget {
-  const _MetaText({required this.label, required this.color});
-
-  final String label;
-  final Color color;
-
+class const _MetaText({required final String label, required final Color color})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Text(label, style: TextStyle(fontSize: 12, color: color));

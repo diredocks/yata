@@ -33,16 +33,11 @@ import 'package:yata/features/todo/presentation/list/tasks_view_scroll_body.dart
 import 'package:yata/features/todo/presentation/list/tasks_view_slivers.dart';
 import 'package:yata/features/todo/presentation/list/tasks_view_widgets.dart';
 
-class TasksViewScreen extends ConsumerStatefulWidget {
-  const TasksViewScreen({
-    super.key,
-    required this.onOpenTask,
-    this.onBackPressed,
-  });
-
-  final void Function(TaskItem task) onOpenTask;
-  final VoidCallback? onBackPressed;
-
+class const TasksViewScreen({
+  super.key,
+  required final void Function(TaskItem task) onOpenTask,
+  final VoidCallback? onBackPressed,
+}) extends ConsumerStatefulWidget {
   @override
   ConsumerState<TasksViewScreen> createState() => _TasksViewScreenState();
 }

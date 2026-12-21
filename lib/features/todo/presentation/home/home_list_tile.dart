@@ -3,28 +3,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:yata/shared/theme/todo_theme.dart';
 
 /// List row item in `homeview/HomeViewFragment`.
-class HomeListTile extends StatelessWidget {
-  const HomeListTile({
-    super.key,
-    required this.title,
-    required this.icon,
-    required this.iconColor,
-    required this.count,
-    required this.onTap,
-    this.emoji,
-    this.isSelected = false,
-    this.isGrouped = false,
-  });
-
-  final String title;
-  final String? emoji;
-  final IconData icon;
-  final Color iconColor;
-  final int count;
-  final VoidCallback onTap;
-  final bool isSelected;
-  final bool isGrouped;
-
+class const HomeListTile({
+  super.key,
+  required final String title,
+  required final IconData icon,
+  required final Color iconColor,
+  required final int count,
+  required final VoidCallback onTap,
+  final String? emoji,
+  final bool isSelected = false,
+  final bool isGrouped = false,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);

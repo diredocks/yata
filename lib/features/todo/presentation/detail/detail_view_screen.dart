@@ -53,18 +53,12 @@ Route<void> buildDetailViewRoute({required String taskId}) {
   );
 }
 
-class DetailViewScreen extends ConsumerStatefulWidget {
-  const DetailViewScreen({
-    super.key,
-    required this.taskId,
-    this.listTitle,
-    this.onClose,
-  });
-
-  final String taskId;
-  final String? listTitle;
-  final VoidCallback? onClose;
-
+class const DetailViewScreen({
+  super.key,
+  required final String taskId,
+  final String? listTitle,
+  final VoidCallback? onClose,
+}) extends ConsumerStatefulWidget {
   @override
   ConsumerState<DetailViewScreen> createState() => _DetailViewScreenState();
 }
@@ -581,21 +575,13 @@ class _DetailViewScreenState extends ConsumerState<DetailViewScreen> {
   }
 }
 
-class _DetailHeroContainer extends StatelessWidget {
-  const _DetailHeroContainer({
-    required this.taskId,
-    required this.enabled,
-    required this.cardColor,
-    required this.bodyColor,
-    required this.child,
-  });
-
-  final String taskId;
-  final bool enabled;
-  final Color cardColor;
-  final Color bodyColor;
-  final Widget child;
-
+class const _DetailHeroContainer({
+  required final String taskId,
+  required final bool enabled,
+  required final Color cardColor,
+  required final Color bodyColor,
+  required final Widget child,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return HeroMode(
@@ -632,21 +618,13 @@ class _DetailHeroContainer extends StatelessWidget {
   }
 }
 
-class _DetailFooterBar extends StatelessWidget {
-  const _DetailFooterBar({
-    required this.backgroundColor,
-    required this.textColor,
-    required this.createdAt,
-    required this.deleteTooltip,
-    required this.onDelete,
-  });
-
-  final Color backgroundColor;
-  final Color textColor;
-  final DateTime createdAt;
-  final String deleteTooltip;
-  final VoidCallback onDelete;
-
+class const _DetailFooterBar({
+  required final Color backgroundColor,
+  required final Color textColor,
+  required final DateTime createdAt,
+  required final String deleteTooltip,
+  required final VoidCallback onDelete,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);

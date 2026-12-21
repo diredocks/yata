@@ -16,9 +16,7 @@ import 'package:yata/shared/ui/widgets/confirm_dialog.dart';
 export 'package:yata/features/settings/presentation/settings_sections.dart'
     show appPackageInfoProvider;
 
-class SettingsScreen extends ConsumerStatefulWidget {
-  const SettingsScreen({super.key});
-
+class const SettingsScreen({super.key}) extends ConsumerStatefulWidget {
   @override
   ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
 }

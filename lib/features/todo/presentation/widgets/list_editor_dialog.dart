@@ -77,25 +77,15 @@ Future<ListEditorResult?> showListEditorDialog({
   );
 }
 
-class _EditListDialog extends ConsumerStatefulWidget {
-  const _EditListDialog({
-    required this.dialogTitle,
-    required this.confirmLabel,
-    required this.initialTitle,
-    this.initialEmoji,
-    required this.initialColor,
-    this.initialPhoto,
-    this.initialCustomBackgroundPath,
-  });
-
-  final String dialogTitle;
-  final String confirmLabel;
-  final String initialTitle;
-  final String? initialEmoji;
-  final ListThemeColor initialColor;
-  final ListThemePhoto? initialPhoto;
-  final String? initialCustomBackgroundPath;
-
+class const _EditListDialog({
+  required final String dialogTitle,
+  required final String confirmLabel,
+  required final String initialTitle,
+  final String? initialEmoji,
+  required final ListThemeColor initialColor,
+  final ListThemePhoto? initialPhoto,
+  final String? initialCustomBackgroundPath,
+}) extends ConsumerStatefulWidget {
   @override
   ConsumerState<_EditListDialog> createState() => _EditListDialogState();
 }

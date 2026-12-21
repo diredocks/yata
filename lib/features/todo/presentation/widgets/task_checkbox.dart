@@ -14,24 +14,15 @@ enum CheckboxMode { complete, select }
 ///   `confetti.json` plays at 5x speed.
 /// - Unchecking: `emptyCircle` restores (10ms), `filledCircle` shrinks out
 ///   (100ms), `checkmark` scales 1.0->1.8 & fades out (20ms).
-class TaskCheckbox extends StatefulWidget {
-  const TaskCheckbox({
-    super.key,
-    required this.isChecked,
-    required this.onTap,
-    this.accentColor,
-    this.size = 22,
-    this.showConfetti = true,
-    this.mode = CheckboxMode.complete,
-  });
-
-  final bool isChecked;
-  final VoidCallback onTap;
-  final Color? accentColor;
-  final double size;
-  final bool showConfetti;
-  final CheckboxMode mode;
-
+class const TaskCheckbox({
+  super.key,
+  required final bool isChecked,
+  required final VoidCallback onTap,
+  final Color? accentColor,
+  final double size = 22,
+  final bool showConfetti = true,
+  final CheckboxMode mode = CheckboxMode.complete,
+}) extends StatefulWidget {
   @override
   State<TaskCheckbox> createState() => _TaskCheckboxState();
 }

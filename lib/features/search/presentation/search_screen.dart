@@ -11,11 +11,10 @@ import 'package:yata/shared/theme/todo_theme.dart';
 import 'package:yata/features/todo/presentation/widgets/delayed_task_completion.dart';
 import 'package:yata/features/search/state/search_providers.dart';
 
-class SearchScreen extends ConsumerStatefulWidget {
-  const SearchScreen({super.key, required this.onOpenTask});
-
-  final void Function(TaskItem task) onOpenTask;
-
+class const SearchScreen({
+  super.key,
+  required final void Function(TaskItem task) onOpenTask,
+}) extends ConsumerStatefulWidget {
   @override
   ConsumerState<SearchScreen> createState() => _SearchScreenState();
 }

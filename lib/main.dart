@@ -46,9 +46,7 @@ Future<void> main() async {
   );
 }
 
-class YataApp extends ConsumerStatefulWidget {
-  const YataApp({super.key});
-
+class const YataApp({super.key}) extends ConsumerStatefulWidget {
   @override
   ConsumerState<YataApp> createState() => _YataAppState();
 }

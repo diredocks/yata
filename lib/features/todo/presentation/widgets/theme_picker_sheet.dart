@@ -215,31 +215,21 @@ Future<void> showThemePickerBottomSheet({
 }
 
 /// Horizontal theme picker matching `theme_picker_view.xml` (`customizations/ThemePickerView`).
-class ThemePickerView extends StatefulWidget {
-  const ThemePickerView({
-    super.key,
-    required this.selectedColor,
-    this.selectedPhoto,
-    this.selectedCustomBackgroundPath,
-    this.customBackgrounds = const [],
-    required this.onSelectTheme,
-    this.onAddCustomBackground,
-    this.onDeleteCustomBackground,
-  });
-
-  final ListThemeColor selectedColor;
-  final ListThemePhoto? selectedPhoto;
-  final String? selectedCustomBackgroundPath;
-  final List<CustomBackground> customBackgrounds;
-  final void Function(
+class const ThemePickerView({
+  super.key,
+  required final ListThemeColor selectedColor,
+  final ListThemePhoto? selectedPhoto,
+  final String? selectedCustomBackgroundPath,
+  final List<CustomBackground> customBackgrounds = const [],
+  required final void Function(
     ListThemeColor color,
     ListThemePhoto? photo,
     String? customBackgroundPath,
   )
-  onSelectTheme;
-  final VoidCallback? onAddCustomBackground;
-  final void Function(CustomBackground background)? onDeleteCustomBackground;
-
+  onSelectTheme,
+  final VoidCallback? onAddCustomBackground,
+  final void Function(CustomBackground background)? onDeleteCustomBackground,
+}) extends StatefulWidget {
   @override
   State<ThemePickerView> createState() => _ThemePickerViewState();
 }
@@ -407,22 +397,14 @@ class _ThemePickerViewState extends State<ThemePickerView> {
   }
 }
 
-class _CustomThemeList extends StatelessWidget {
-  const _CustomThemeList({
-    super.key,
-    required this.customBackgrounds,
-    required this.selectedCustomBackgroundPath,
-    this.onAdd,
-    required this.onSelect,
-    this.onDelete,
-  });
-
-  final List<CustomBackground> customBackgrounds;
-  final String? selectedCustomBackgroundPath;
-  final VoidCallback? onAdd;
-  final void Function(CustomBackground background) onSelect;
-  final void Function(CustomBackground background)? onDelete;
-
+class const _CustomThemeList({
+  super.key,
+  required final List<CustomBackground> customBackgrounds,
+  required final String? selectedCustomBackgroundPath,
+  final VoidCallback? onAdd,
+  required final void Function(CustomBackground background) onSelect,
+  final void Function(CustomBackground background)? onDelete,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -508,17 +490,11 @@ class _CustomThemeList extends StatelessWidget {
   }
 }
 
-class _SelectionDot extends StatelessWidget {
-  const _SelectionDot({
-    required this.visible,
-    required this.color,
-    this.withShadow = false,
-  });
-
-  final bool visible;
-  final Color color;
-  final bool withShadow;
-
+class const _SelectionDot({
+  required final bool visible,
+  required final Color color,
+  final bool withShadow = false,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(

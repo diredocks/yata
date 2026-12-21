@@ -80,16 +80,11 @@ Widget _buildEditorWebView(WebViewController controller) {
   return WebViewWidget.fromPlatformCreationParams(params: params);
 }
 
-class NoteEditorScreen extends StatefulWidget {
-  const NoteEditorScreen({
-    super.key,
-    required this.task,
-    required this.onNoteSaved,
-  });
-
-  final TaskItem task;
-  final RichNoteChangedCallback onNoteSaved;
-
+class const NoteEditorScreen({
+  super.key,
+  required final TaskItem task,
+  required final RichNoteChangedCallback onNoteSaved,
+}) extends StatefulWidget {
   @override
   State<NoteEditorScreen> createState() => _NoteEditorScreenState();
 }
@@ -422,17 +417,11 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
   }
 }
 
-class _RichFormatBar extends StatelessWidget {
-  const _RichFormatBar({
-    required this.state,
-    required this.onExec,
-    required this.onLinkTap,
-  });
-
-  final _EditorFormatState state;
-  final void Function(String cmd, [String? arg]) onExec;
-  final VoidCallback onLinkTap;
-
+class const _RichFormatBar({
+  required final _EditorFormatState state,
+  required final void Function(String cmd, [String? arg]) onExec,
+  required final VoidCallback onLinkTap,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);

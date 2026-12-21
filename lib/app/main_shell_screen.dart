@@ -27,9 +27,7 @@ import 'package:yata/features/home_widget/state/home_widget_sync.dart';
 import 'package:yata/app/app_session_coordinator.dart';
 import 'package:yata/app/quick_actions_service.dart';
 
-class MainShellScreen extends ConsumerStatefulWidget {
-  const MainShellScreen({super.key});
-
+class const MainShellScreen({super.key}) extends ConsumerStatefulWidget {
   @override
   ConsumerState<MainShellScreen> createState() => _MainShellScreenState();
 }

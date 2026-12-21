@@ -490,17 +490,11 @@ Future<RecurrencePickResult?> showCustomRecurrenceDialog(
   );
 }
 
-class _CustomRecurrenceDialog extends StatefulWidget {
-  const _CustomRecurrenceDialog({
-    required this.initialRecurrence,
-    required this.initialRawRecurrence,
-    required this.dueDate,
-  });
-
-  final RecurrenceType initialRecurrence;
-  final Map<String, dynamic>? initialRawRecurrence;
-  final DateTime? dueDate;
-
+class const _CustomRecurrenceDialog({
+  required final RecurrenceType initialRecurrence,
+  required final Map<String, dynamic>? initialRawRecurrence,
+  required final DateTime? dueDate,
+}) extends StatefulWidget {
   @override
   State<_CustomRecurrenceDialog> createState() =>
       _CustomRecurrenceDialogState();

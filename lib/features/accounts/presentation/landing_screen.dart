@@ -11,11 +11,8 @@ import 'package:yata/features/accounts/state/account_provider.dart';
 import 'package:yata/l10n/app_localizations.dart';
 import 'package:yata/shared/theme/todo_theme.dart';
 
-class LandingScreen extends ConsumerStatefulWidget {
-  const LandingScreen({super.key, this.isAddingAccount = false});
-
-  final bool isAddingAccount;
-
+class const LandingScreen({super.key, final bool isAddingAccount = false})
+    extends ConsumerStatefulWidget {
   @override
   ConsumerState<LandingScreen> createState() => _LandingScreenState();
 }
@@ -298,15 +295,10 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
   }
 }
 
-class _MsaBrowserCodeDialog extends StatefulWidget {
-  const _MsaBrowserCodeDialog({
-    required this.onOpenBrowser,
-    required this.onExtractCode,
-  });
-
-  final Future<bool> Function() onOpenBrowser;
-  final AppResult<String> Function(String rawInput) onExtractCode;
-
+class const _MsaBrowserCodeDialog({
+  required final Future<bool> Function() onOpenBrowser,
+  required final AppResult<String> Function(String rawInput) onExtractCode,
+}) extends StatefulWidget {
   @override
   State<_MsaBrowserCodeDialog> createState() => _MsaBrowserCodeDialogState();
 }

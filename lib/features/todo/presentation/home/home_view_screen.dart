@@ -15,20 +15,13 @@ import 'package:yata/features/todo/presentation/home/groups/group_dialogs.dart';
 import 'package:yata/features/todo/presentation/home/home_account_header.dart';
 import 'package:yata/features/todo/presentation/home/home_sidebar_lists.dart';
 
-class HomeViewScreen extends ConsumerStatefulWidget {
-  const HomeViewScreen({
-    super.key,
-    required this.onSelectList,
-    required this.onOpenSearch,
-    required this.onOpenSettings,
-    this.isSidebar = false,
-  });
-
-  final void Function(TodoList list) onSelectList;
-  final VoidCallback onOpenSearch;
-  final VoidCallback onOpenSettings;
-  final bool isSidebar;
-
+class const HomeViewScreen({
+  super.key,
+  required final void Function(TodoList list) onSelectList,
+  required final VoidCallback onOpenSearch,
+  required final VoidCallback onOpenSettings,
+  final bool isSidebar = false,
+}) extends ConsumerStatefulWidget {
   @override
   ConsumerState<HomeViewScreen> createState() => _HomeViewScreenState();
 }

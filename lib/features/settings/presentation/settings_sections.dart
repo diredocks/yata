@@ -19,11 +19,8 @@ Future<PackageInfo> appPackageInfo(Ref ref) {
 }
 
 /// Section title header used across [SettingsScreen].
-class SettingsSectionHeader extends StatelessWidget {
-  const SettingsSectionHeader({super.key, required this.title});
-
-  final String title;
-
+class const SettingsSectionHeader({super.key, required final String title})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -345,9 +342,7 @@ List<Widget> buildNotificationsSettingsTiles({
 }
 
 /// App version tile in the About section.
-class SettingsAppVersionTile extends ConsumerWidget {
-  const SettingsAppVersionTile({super.key});
-
+class const SettingsAppVersionTile({super.key}) extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);

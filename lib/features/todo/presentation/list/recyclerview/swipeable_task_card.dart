@@ -10,24 +10,15 @@ import 'package:yata/features/todo/presentation/list/tasks_view_widgets.dart';
 ///   and an expanding circular reveal in `accentColor` once past the 40% threshold.
 /// - Swipe left (`dx < 0`): delete task with `item_swiped` base and an expanding
 ///   circular reveal in `TodoColors.overdueRed` once past the 40% threshold.
-class SwipeableTaskCard extends StatefulWidget {
-  const SwipeableTaskCard({
-    super.key,
-    required this.enabled,
-    required this.isInMyDay,
-    required this.accentColor,
-    required this.onSwipeRight,
-    required this.onSwipeLeft,
-    required this.child,
-  });
-
-  final bool enabled;
-  final bool isInMyDay;
-  final Color accentColor;
-  final VoidCallback onSwipeRight;
-  final VoidCallback onSwipeLeft;
-  final Widget child;
-
+class const SwipeableTaskCard({
+  super.key,
+  required final bool enabled,
+  required final bool isInMyDay,
+  required final Color accentColor,
+  required final VoidCallback onSwipeRight,
+  required final VoidCallback onSwipeLeft,
+  required final Widget child,
+}) extends StatefulWidget {
   @override
   State<SwipeableTaskCard> createState() => _SwipeableTaskCardState();
 }

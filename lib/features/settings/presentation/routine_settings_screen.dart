@@ -8,9 +8,7 @@ import 'package:yata/features/notifications/state/notification_service.dart';
 import 'package:yata/shared/theme/todo_theme.dart';
 
 /// Secondary settings screen for "Plan your day reminders" (`RoutineSettingsActivity`).
-class RoutineSettingsScreen extends ConsumerWidget {
-  const RoutineSettingsScreen({super.key});
-
+class const RoutineSettingsScreen({super.key}) extends ConsumerWidget {
   List<int> _orderedWeekdays(WeekStart startOfWeek) {
     final first = startOfWeek.resolvedWeekday;
     return List.generate(7, (i) => ((first - 1 + i) % 7) + 1);
@@ -151,17 +149,11 @@ class RoutineSettingsScreen extends ConsumerWidget {
   }
 }
 
-class _DayCircleButton extends StatelessWidget {
-  const _DayCircleButton({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
+class const _DayCircleButton({
+  required final String label,
+  required final bool selected,
+  required final VoidCallback onTap,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);

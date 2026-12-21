@@ -4,18 +4,12 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:yata/shared/theme/todo_theme.dart';
 
-class PersonaAvatar extends StatelessWidget {
-  const PersonaAvatar({
-    super.key,
-    required this.name,
-    this.size = 36,
-    this.avatarBase64,
-  });
-
-  final String name;
-  final double size;
-  final String? avatarBase64;
-
+class const PersonaAvatar({
+  super.key,
+  required final String name,
+  final double size = 36,
+  final String? avatarBase64,
+}) extends StatelessWidget {
   static final Map<String, MemoryImage> _imageCache = {};
 
   String get _initials {

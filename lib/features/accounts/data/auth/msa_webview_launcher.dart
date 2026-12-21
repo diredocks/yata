@@ -126,18 +126,12 @@ MsaInteractiveSignInResult? parseMsaRedirectUrl({
   return const MsaInteractiveSignInResult.cancelled();
 }
 
-class MsaWebViewSignInScreen extends StatefulWidget {
-  const MsaWebViewSignInScreen({
-    super.key,
-    required this.authorizeUrl,
-    required this.redirectUri,
-    this.clearCookies = true,
-  });
-
-  final String authorizeUrl;
-  final String redirectUri;
-  final bool clearCookies;
-
+class const MsaWebViewSignInScreen({
+  super.key,
+  required final String authorizeUrl,
+  required final String redirectUri,
+  final bool clearCookies = true,
+}) extends StatefulWidget {
   @override
   State<MsaWebViewSignInScreen> createState() => _MsaWebViewSignInScreenState();
 }

@@ -8,18 +8,13 @@ import 'package:yata/shared/models/task_item.dart';
 /// removals, and in-list moves (e.g. starring to top, sorting, completing,
 /// collapsing/expanding buckets), matching `RecyclerView` `DefaultItemAnimator`
 /// + `DiffUtil` in the original app.
-class AnimatedTaskSliverList extends StatefulWidget {
-  const AnimatedTaskSliverList({
-    super.key,
-    required this.tasks,
-    required this.itemBuilder,
-    this.swipedTaskIds = const {},
-  });
-
-  final List<TaskItem> tasks;
-  final Widget Function(BuildContext context, TaskItem task) itemBuilder;
-  final Set<String> swipedTaskIds;
-
+class const AnimatedTaskSliverList({
+  super.key,
+  required final List<TaskItem> tasks,
+  required final Widget Function(BuildContext context, TaskItem task)
+  itemBuilder,
+  final Set<String> swipedTaskIds = const {},
+}) extends StatefulWidget {
   @override
   State<AnimatedTaskSliverList> createState() => _AnimatedTaskSliverListState();
 }
@@ -188,22 +183,15 @@ class _AnimatedTaskSliverListState extends State<AnimatedTaskSliverList>
 /// `SliverFadeTransition` (matching `RecyclerView` `DefaultItemAnimator`
 /// without per-item `SizeTransition` relayouts), while delegating in-place
 /// task additions, removals, and reorders to `AnimatedTaskSliverList`.
-class CollapsibleTaskBucketSliver extends StatefulWidget {
-  const CollapsibleTaskBucketSliver({
-    super.key,
-    required this.isExpanded,
-    required this.tasks,
-    required this.padding,
-    required this.itemBuilder,
-    this.swipedTaskIds = const {},
-  });
-
-  final bool isExpanded;
-  final List<TaskItem> tasks;
-  final EdgeInsetsGeometry padding;
-  final Widget Function(BuildContext context, TaskItem task) itemBuilder;
-  final Set<String> swipedTaskIds;
-
+class const CollapsibleTaskBucketSliver({
+  super.key,
+  required final bool isExpanded,
+  required final List<TaskItem> tasks,
+  required final EdgeInsetsGeometry padding,
+  required final Widget Function(BuildContext context, TaskItem task)
+  itemBuilder,
+  final Set<String> swipedTaskIds = const {},
+}) extends StatefulWidget {
   @override
   State<CollapsibleTaskBucketSliver> createState() =>
       _CollapsibleTaskBucketSliverState();
@@ -282,32 +270,22 @@ class _CollapsibleTaskBucketSliverState
 
 /// Reorderable sliver list that smoothly animates programmatic up/down arrow
 /// swaps as well as drag-and-drop reorders.
-class AnimatedReorderableTaskSliver extends StatefulWidget {
-  const AnimatedReorderableTaskSliver({
-    super.key,
-    required this.tasks,
-    required this.onReorder,
-    required this.itemBuilder,
-    this.swipedTaskIds = const {},
-    this.proxyDecorator,
-    this.onReorderStart,
-    this.onReorderEnd,
-  });
-
-  final List<TaskItem> tasks;
-  final void Function(int oldIndex, int newIndex) onReorder;
-  final Set<String> swipedTaskIds;
-  final ReorderItemProxyDecorator? proxyDecorator;
-  final void Function(int index)? onReorderStart;
-  final void Function(int index)? onReorderEnd;
-  final Widget Function(
+class const AnimatedReorderableTaskSliver({
+  super.key,
+  required final List<TaskItem> tasks,
+  required final void Function(int oldIndex, int newIndex) onReorder,
+  required final Widget Function(
     BuildContext context,
     int index,
     TaskItem task,
     void Function(int oldIndex, int newIndex) onAnimatedStep,
   )
-  itemBuilder;
-
+  itemBuilder,
+  final Set<String> swipedTaskIds = const {},
+  final ReorderItemProxyDecorator? proxyDecorator,
+  final void Function(int index)? onReorderStart,
+  final void Function(int index)? onReorderEnd,
+}) extends StatefulWidget {
   @override
   State<AnimatedReorderableTaskSliver> createState() =>
       _AnimatedReorderableTaskSliverState();
@@ -769,17 +747,12 @@ class _FlipCoordinator {
   }
 }
 
-class _FlipItem extends SingleChildRenderObjectWidget {
-  const _FlipItem({
-    super.key,
-    required this.id,
-    required this.coordinator,
-    required super.child,
-  });
-
-  final String id;
-  final _FlipCoordinator coordinator;
-
+class const _FlipItem({
+  super.key,
+  required final String id,
+  required final _FlipCoordinator coordinator,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
   @override
   _RenderFlipItem createRenderObject(BuildContext context) {
     return _RenderFlipItem(id: id, coordinator: coordinator);

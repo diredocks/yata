@@ -41,22 +41,14 @@ Future<void> showTaskEntrySheet({
   );
 }
 
-class TaskEntrySheet extends StatefulWidget {
-  const TaskEntrySheet({
-    super.key,
-    required this.lists,
-    required this.currentList,
-    required this.onSubmit,
-    this.startOfWeek = WeekStart.system,
-    this.alwaysShowListPicker = false,
-  });
-
-  final List<TodoList> lists;
-  final TodoList currentList;
-  final WeekStart startOfWeek;
-  final bool alwaysShowListPicker;
-  final ValueChanged<TaskEntryDraft> onSubmit;
-
+class const TaskEntrySheet({
+  super.key,
+  required final List<TodoList> lists,
+  required final TodoList currentList,
+  required final ValueChanged<TaskEntryDraft> onSubmit,
+  final WeekStart startOfWeek = WeekStart.system,
+  final bool alwaysShowListPicker = false,
+}) extends StatefulWidget {
   @override
   State<TaskEntrySheet> createState() => _TaskEntrySheetState();
 }

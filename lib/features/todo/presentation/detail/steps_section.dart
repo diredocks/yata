@@ -19,30 +19,18 @@ class _StepItem {
 
 /// Steps list and add-step row matching `detailview/steps/`
 /// (`StepViewHolder` + `AddStepViewHolder`).
-class StepsSection extends StatefulWidget {
-  const StepsSection({
-    super.key,
-    required this.task,
-    required this.backgroundColor,
-    required this.onToggleStepCompleted,
-    required this.onRenameStep,
-    required this.onPromoteStepToTask,
-    required this.onDeleteStep,
-    required this.onAddStep,
-    this.onReorderSteps,
-    this.accentColor,
-  });
-
-  final TaskItem task;
-  final Color backgroundColor;
-  final ValueChanged<String> onToggleStepCompleted;
-  final void Function(String stepId, String title) onRenameStep;
-  final ValueChanged<String> onPromoteStepToTask;
-  final ValueChanged<String> onDeleteStep;
-  final ValueChanged<String> onAddStep;
-  final void Function(int oldIndex, int newIndex)? onReorderSteps;
-  final Color? accentColor;
-
+class const StepsSection({
+  super.key,
+  required final TaskItem task,
+  required final Color backgroundColor,
+  required final ValueChanged<String> onToggleStepCompleted,
+  required final void Function(String stepId, String title) onRenameStep,
+  required final ValueChanged<String> onPromoteStepToTask,
+  required final ValueChanged<String> onDeleteStep,
+  required final ValueChanged<String> onAddStep,
+  final void Function(int oldIndex, int newIndex)? onReorderSteps,
+  final Color? accentColor,
+}) extends StatefulWidget {
   @override
   State<StepsSection> createState() => _StepsSectionState();
 }

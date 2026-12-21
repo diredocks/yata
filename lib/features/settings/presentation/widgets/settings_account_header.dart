@@ -8,22 +8,14 @@ import 'package:yata/features/accounts/presentation/widgets/persona_avatar.dart'
 import 'package:yata/features/sync/presentation/widgets/sync_status_label.dart';
 
 /// Account summary card at the top of [SettingsScreen] with sync, manage, and sign-out actions.
-class SettingsAccountHeader extends StatelessWidget {
-  const SettingsAccountHeader({
-    super.key,
-    required this.account,
-    required this.syncState,
-    required this.onSyncNow,
-    required this.onManageAccounts,
-    required this.onSignOut,
-  });
-
-  final Account account;
-  final SyncState syncState;
-  final VoidCallback onSyncNow;
-  final VoidCallback onManageAccounts;
-  final VoidCallback onSignOut;
-
+class const SettingsAccountHeader({
+  super.key,
+  required final Account account,
+  required final SyncState syncState,
+  required final VoidCallback onSyncNow,
+  required final VoidCallback onManageAccounts,
+  required final VoidCallback onSignOut,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -103,19 +95,12 @@ class SettingsAccountHeader extends StatelessWidget {
   }
 }
 
-class _SyncActionRow extends StatelessWidget {
-  const _SyncActionRow({
-    required this.account,
-    required this.syncState,
-    required this.secondaryColor,
-    required this.onTap,
-  });
-
-  final MicrosoftAccount account;
-  final SyncState syncState;
-  final Color secondaryColor;
-  final VoidCallback onTap;
-
+class const _SyncActionRow({
+  required final MicrosoftAccount account,
+  required final SyncState syncState,
+  required final Color secondaryColor,
+  required final VoidCallback onTap,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -182,17 +167,11 @@ class _SyncActionRow extends StatelessWidget {
   }
 }
 
-class _AccountActionRow extends StatelessWidget {
-  const _AccountActionRow({
-    required this.label,
-    required this.color,
-    required this.onTap,
-  });
-
-  final String label;
-  final Color color;
-  final VoidCallback onTap;
-
+class const _AccountActionRow({
+  required final String label,
+  required final Color color,
+  required final VoidCallback onTap,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);

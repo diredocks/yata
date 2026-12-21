@@ -15,18 +15,12 @@ import 'package:yata/features/todo/data/task_grouping.dart';
 
 /// Bottom-center floating pill button matching `suggestions_entry_point`
 /// in `tasksview_layout.xml`, using the same color scheme as the add FAB.
-class MyDaySuggestionsButton extends StatelessWidget {
-  const MyDaySuggestionsButton({
-    super.key,
-    required this.currentList,
-    required this.label,
-    required this.onPressed,
-  });
-
-  final TodoList currentList;
-  final String label;
-  final VoidCallback onPressed;
-
+class const MyDaySuggestionsButton({
+  super.key,
+  required final TodoList currentList,
+  required final String label,
+  required final VoidCallback onPressed,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fabColors = TodoColors.fabColorsFor(
@@ -106,17 +100,11 @@ Future<void> showMyDaySuggestionsSheet({
   );
 }
 
-class _MyDaySuggestionsSheetBody extends ConsumerWidget {
-  const _MyDaySuggestionsSheetBody({
-    required this.accentColor,
-    required this.scrollController,
-    required this.onOpenTask,
-  });
-
-  final Color accentColor;
-  final ScrollController scrollController;
-  final ValueChanged<TaskItem> onOpenTask;
-
+class const _MyDaySuggestionsSheetBody({
+  required final Color accentColor,
+  required final ScrollController scrollController,
+  required final ValueChanged<TaskItem> onOpenTask,
+}) extends ConsumerWidget {
   String _bucketTitle(AppLocalizations l10n, SuggestionBucketType type) {
     return switch (type) {
       SuggestionBucketType.today => l10n.suggestionsBucketToday,
@@ -294,25 +282,15 @@ class _MyDaySuggestionsSheetBody extends ConsumerWidget {
   }
 }
 
-class _SuggestionTaskRow extends StatelessWidget {
-  const _SuggestionTaskRow({
-    required this.task,
-    required this.subtitle,
-    required this.accentColor,
-    required this.addTooltip,
-    required this.onTap,
-    required this.onAddToMyDay,
-    required this.onToggleComplete,
-  });
-
-  final TaskItem task;
-  final String? subtitle;
-  final Color accentColor;
-  final String addTooltip;
-  final VoidCallback onTap;
-  final VoidCallback onAddToMyDay;
-  final VoidCallback onToggleComplete;
-
+class const _SuggestionTaskRow({
+  required final TaskItem task,
+  required final String? subtitle,
+  required final Color accentColor,
+  required final String addTooltip,
+  required final VoidCallback onTap,
+  required final VoidCallback onAddToMyDay,
+  required final VoidCallback onToggleComplete,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);

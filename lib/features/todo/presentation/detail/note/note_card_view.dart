@@ -19,20 +19,13 @@ import 'package:yata/features/todo/presentation/detail/note/note_editor_screen.d
 /// Renders HTML notes in a bounded read-only WebView on Android (falling back
 /// to plain text on Linux/desktop where `webview_all` requires a full-screen
 /// transparent scaffold) and opens [NoteEditorScreen] on tap.
-class NoteCardView extends StatefulWidget {
-  const NoteCardView({
-    super.key,
-    required this.task,
-    required this.cardColor,
-    required this.onNoteChanged,
-    this.onRichNoteChanged,
-  });
-
-  final TaskItem task;
-  final Color cardColor;
-  final ValueChanged<String> onNoteChanged;
-  final RichNoteChangedCallback? onRichNoteChanged;
-
+class const NoteCardView({
+  super.key,
+  required final TaskItem task,
+  required final Color cardColor,
+  required final ValueChanged<String> onNoteChanged,
+  final RichNoteChangedCallback? onRichNoteChanged,
+}) extends StatefulWidget {
   @override
   State<NoteCardView> createState() => _NoteCardViewState();
 }
@@ -332,9 +325,7 @@ class _NoteCardViewState extends State<NoteCardView> {
   }
 }
 
-class _NotePreviewSkeleton extends StatefulWidget {
-  const _NotePreviewSkeleton();
-
+class const _NotePreviewSkeleton() extends StatefulWidget {
   @override
   State<_NotePreviewSkeleton> createState() => _NotePreviewSkeletonState();
 }

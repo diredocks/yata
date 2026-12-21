@@ -40,24 +40,15 @@ Future<AttachmentSourceChoice?> showAttachmentSourceSheet(
 
 /// Attachments card matching `detailview/linked entity` (`FileViewHolder` and
 /// `AddFileViewHolder`).
-class AttachmentsCardView extends StatelessWidget {
-  const AttachmentsCardView({
-    super.key,
-    required this.task,
-    required this.cardColor,
-    required this.onAddAttachment,
-    required this.onTapAttachment,
-    required this.onDeleteAttachment,
-    this.accentColor,
-  });
-
-  final TaskItem task;
-  final Color cardColor;
-  final VoidCallback onAddAttachment;
-  final ValueChanged<TaskAttachment> onTapAttachment;
-  final ValueChanged<TaskAttachment> onDeleteAttachment;
-  final Color? accentColor;
-
+class const AttachmentsCardView({
+  super.key,
+  required final TaskItem task,
+  required final Color cardColor,
+  required final VoidCallback onAddAttachment,
+  required final ValueChanged<TaskAttachment> onTapAttachment,
+  required final ValueChanged<TaskAttachment> onDeleteAttachment,
+  final Color? accentColor,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -95,21 +86,13 @@ class AttachmentsCardView extends StatelessWidget {
   }
 }
 
-class _AttachmentRow extends StatelessWidget {
-  const _AttachmentRow({
-    required this.attachment,
-    required this.accentColor,
-    required this.secondaryText,
-    required this.onTap,
-    required this.onDelete,
-  });
-
-  final TaskAttachment attachment;
-  final Color accentColor;
-  final Color secondaryText;
-  final VoidCallback onTap;
-  final VoidCallback? onDelete;
-
+class const _AttachmentRow({
+  required final TaskAttachment attachment,
+  required final Color accentColor,
+  required final Color secondaryText,
+  required final VoidCallback onTap,
+  required final VoidCallback? onDelete,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -184,17 +167,11 @@ class _AttachmentRow extends StatelessWidget {
   }
 }
 
-class _AttachmentLeadingBadge extends StatelessWidget {
-  const _AttachmentLeadingBadge({
-    required this.attachment,
-    required this.accentColor,
-    required this.secondaryText,
-  });
-
-  final TaskAttachment attachment;
-  final Color accentColor;
-  final Color secondaryText;
-
+class const _AttachmentLeadingBadge({
+  required final TaskAttachment attachment,
+  required final Color accentColor,
+  required final Color secondaryText,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final badge = attachment.badgeLabel;

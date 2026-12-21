@@ -27,16 +27,11 @@ bool isInScreenEdgeZone(
 }
 
 /// Animated photo or color backdrop for [TasksViewScreen].
-class TasksViewBackground extends StatelessWidget {
-  const TasksViewBackground({
-    super.key,
-    required this.currentList,
-    required this.backgroundColor,
-  });
-
-  final TodoList currentList;
-  final Color backgroundColor;
-
+class const TasksViewBackground({
+  super.key,
+  required final TodoList currentList,
+  required final Color backgroundColor,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final customPath = currentList.customBackgroundPath;
@@ -75,22 +70,14 @@ class TasksViewBackground extends StatelessWidget {
 }
 
 /// Floating action button for adding tasks in browsing mode.
-class TasksViewFab extends StatelessWidget {
-  const TasksViewFab({
-    super.key,
-    required this.mode,
-    required this.currentList,
-    required this.l10n,
-    required this.brightness,
-    required this.onPressed,
-  });
-
-  final TasksViewMode mode;
-  final TodoList currentList;
-  final AppLocalizations l10n;
-  final Brightness brightness;
-  final VoidCallback onPressed;
-
+class const TasksViewFab({
+  super.key,
+  required final TasksViewMode mode,
+  required final TodoList currentList,
+  required final AppLocalizations l10n,
+  required final Brightness brightness,
+  required final VoidCallback onPressed,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hideFab =
@@ -124,20 +111,13 @@ class TasksViewFab extends StatelessWidget {
 }
 
 /// Static list title header shown when not in browsing mode (reordering / multi-select).
-class TasksCollapsedHeaderSliver extends StatelessWidget {
-  const TasksCollapsedHeaderSliver({
-    super.key,
-    required this.listTitle,
-    required this.subtitle,
-    required this.headerFg,
-    required this.hasBackButton,
-  });
-
-  final String listTitle;
-  final String? subtitle;
-  final Color headerFg;
-  final bool hasBackButton;
-
+class const TasksCollapsedHeaderSliver({
+  super.key,
+  required final String listTitle,
+  required final String? subtitle,
+  required final Color headerFg,
+  required final bool hasBackButton,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final startPadding = hasBackButton ? 16.0 : 15.0;
@@ -205,18 +185,12 @@ class TasksCollapsedHeaderSliver extends StatelessWidget {
 }
 
 /// Subtle horizontal drop shadow pinned below the collapsing header on scroll.
-class TasksScrollShadow extends StatelessWidget {
-  const TasksScrollShadow({
-    super.key,
-    required this.subtitle,
-    required this.scrollOffset,
-    required this.visible,
-  });
-
-  final String? subtitle;
-  final double scrollOffset;
-  final bool visible;
-
+class const TasksScrollShadow({
+  super.key,
+  required final String? subtitle,
+  required final double scrollOffset,
+  required final bool visible,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final topPadding = MediaQuery.paddingOf(context).top;
@@ -240,16 +214,11 @@ class TasksScrollShadow extends StatelessWidget {
 }
 
 /// Notebook-style ruled lines filling the remaining viewport below tasks.
-class TasksRuledLinesSliver extends StatelessWidget {
-  const TasksRuledLinesSliver({
-    super.key,
-    required this.isDark,
-    this.collapseDelta = 0.0,
-  });
-
-  final bool isDark;
-  final double collapseDelta;
-
+class const TasksRuledLinesSliver({
+  super.key,
+  required final bool isDark,
+  final double collapseDelta = 0.0,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SliverLayoutBuilder(
@@ -295,20 +264,13 @@ bool hasSmartListEmptyState(SmartListType? smartType) {
 
 /// Illustrated empty state matching `list_empty_state.xml` and
 /// `TasksViewFragment.p7`/`q7` in the original app.
-class SmartListEmptyState extends StatelessWidget {
-  const SmartListEmptyState({
-    super.key,
-    required this.l10n,
-    required this.currentList,
-    required this.textColor,
-    required this.isDark,
-  });
-
-  final AppLocalizations l10n;
-  final TodoList currentList;
-  final Color textColor;
-  final bool isDark;
-
+class const SmartListEmptyState({
+  super.key,
+  required final AppLocalizations l10n,
+  required final TodoList currentList,
+  required final Color textColor,
+  required final bool isDark,
+}) extends StatelessWidget {
   String? _assetName() {
     final suffix = isDark ? 'dark' : 'light';
     return switch (currentList.smartType) {

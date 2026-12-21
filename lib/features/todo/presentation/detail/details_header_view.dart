@@ -5,28 +5,17 @@ import 'package:yata/shared/theme/todo_theme.dart';
 import 'package:yata/features/todo/presentation/widgets/task_checkbox.dart';
 
 /// Header section matching `detailview/header/DetailsHeaderView` (`detailview_header.xml`).
-class DetailsHeaderView extends StatefulWidget {
-  const DetailsHeaderView({
-    super.key,
-    required this.task,
-    required this.originListTitle,
-    required this.backgroundColor,
-    required this.onToggleCompleted,
-    required this.onToggleImportant,
-    required this.onTitleSubmitted,
-    this.accentColor,
-    this.onClose,
-  });
-
-  final TaskItem task;
-  final String originListTitle;
-  final Color backgroundColor;
-  final VoidCallback onToggleCompleted;
-  final VoidCallback onToggleImportant;
-  final ValueChanged<String> onTitleSubmitted;
-  final Color? accentColor;
-  final VoidCallback? onClose;
-
+class const DetailsHeaderView({
+  super.key,
+  required final TaskItem task,
+  required final String originListTitle,
+  required final Color backgroundColor,
+  required final VoidCallback onToggleCompleted,
+  required final VoidCallback onToggleImportant,
+  required final ValueChanged<String> onTitleSubmitted,
+  final Color? accentColor,
+  final VoidCallback? onClose,
+}) extends StatefulWidget {
   @override
   State<DetailsHeaderView> createState() => _DetailsHeaderViewState();
 }

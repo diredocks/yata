@@ -9,81 +9,44 @@ import 'package:yata/features/todo/presentation/list/tasks_view_widgets.dart';
 
 /// Scrollable body of [TasksViewScreen] combining the collapsing header,
 /// task slivers, ruled lines, scroll shadow, and optional pull-to-refresh.
-class TasksViewScrollBody extends StatelessWidget {
-  const TasksViewScrollBody({
-    super.key,
-    required this.l10n,
-    required this.plannedDueDateFilter,
-    required this.currentList,
-    required this.listTitle,
-    required this.subtitle,
-    required this.headerFg,
-    required this.backgroundColor,
-    required this.accentColor,
-    required this.activeTasksCount,
-    required this.showShortcut,
-    required this.isShortcutPinned,
-    required this.showPrint,
-    required this.isDark,
-    required this.isMicrosoft,
-    required this.mode,
-    required this.scrollOffset,
-    required this.scrollController,
-    required this.nestedScrollKey,
-    required this.overlayStyle,
-    required this.hasBackButton,
-    required this.taskSlivers,
-    this.showEmptyState = false,
-    required this.onBackPressed,
-    required this.onScrollToTop,
-    required this.onSelectMenuAction,
-    required this.onToggleSortDirection,
-    required this.onClearSort,
-    required this.onOpenPlannedFilter,
-    required this.onScrollOffsetChanged,
-    required this.onScrollEnd,
-    required this.onPointerDown,
-    required this.onPointerMove,
-    required this.onPointerEnd,
-    required this.onRefresh,
-  });
-
-  final AppLocalizations l10n;
-  final PlannedDueDateFilter plannedDueDateFilter;
-  final TodoList currentList;
-  final String listTitle;
-  final String? subtitle;
-  final Color headerFg;
-  final Color backgroundColor;
-  final Color accentColor;
-  final int activeTasksCount;
-  final bool showShortcut;
-  final bool isShortcutPinned;
-  final bool showPrint;
-  final bool isDark;
-  final bool isMicrosoft;
-  final TasksViewMode mode;
-  final double scrollOffset;
-  final ScrollController scrollController;
-  final GlobalKey<NestedScrollViewState> nestedScrollKey;
-  final SystemUiOverlayStyle overlayStyle;
-  final bool hasBackButton;
-  final List<Widget> taskSlivers;
-  final bool showEmptyState;
-
-  final VoidCallback? onBackPressed;
-  final VoidCallback onScrollToTop;
-  final void Function(ListMenuAction action) onSelectMenuAction;
-  final VoidCallback onToggleSortDirection;
-  final VoidCallback onClearSort;
-  final VoidCallback onOpenPlannedFilter;
-  final ValueChanged<double> onScrollOffsetChanged;
-  final ValueChanged<double> onScrollEnd;
-  final ValueChanged<double> onPointerDown;
-  final void Function(double pointerY, double visibleTop) onPointerMove;
-  final VoidCallback onPointerEnd;
-  final Future<void> Function() onRefresh;
-
+class const TasksViewScrollBody({
+  super.key,
+  required final AppLocalizations l10n,
+  required final PlannedDueDateFilter plannedDueDateFilter,
+  required final TodoList currentList,
+  required final String listTitle,
+  required final String? subtitle,
+  required final Color headerFg,
+  required final Color backgroundColor,
+  required final Color accentColor,
+  required final int activeTasksCount,
+  required final bool showShortcut,
+  required final bool isShortcutPinned,
+  required final bool showPrint,
+  required final bool isDark,
+  required final bool isMicrosoft,
+  required final TasksViewMode mode,
+  required final double scrollOffset,
+  required final ScrollController scrollController,
+  required final GlobalKey<NestedScrollViewState> nestedScrollKey,
+  required final SystemUiOverlayStyle overlayStyle,
+  required final bool hasBackButton,
+  required final List<Widget> taskSlivers,
+  final bool showEmptyState = false,
+  required final VoidCallback? onBackPressed,
+  required final VoidCallback onScrollToTop,
+  required final void Function(ListMenuAction action) onSelectMenuAction,
+  required final VoidCallback onToggleSortDirection,
+  required final VoidCallback onClearSort,
+  required final VoidCallback onOpenPlannedFilter,
+  required final ValueChanged<double> onScrollOffsetChanged,
+  required final ValueChanged<double> onScrollEnd,
+  required final ValueChanged<double> onPointerDown,
+  required final void Function(double pointerY, double visibleTop)
+  onPointerMove,
+  required final VoidCallback onPointerEnd,
+  required final Future<void> Function() onRefresh,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scrollBehavior = ScrollConfiguration.of(context);
@@ -253,23 +216,14 @@ class TasksViewScrollBody extends StatelessWidget {
 /// Wraps [RefreshIndicator] so drags starting in the left/right screen edge
 /// zones (e.g. mobile side-swipe back gestures with slight downward motion)
 /// do not pull out the refresh indicator.
-class _EdgeSafeRefreshIndicator extends StatefulWidget {
-  const _EdgeSafeRefreshIndicator({
-    required this.edgeOffset,
-    required this.notificationPredicate,
-    required this.onRefresh,
-    required this.color,
-    required this.backgroundColor,
-    required this.child,
-  });
-
-  final double edgeOffset;
-  final ScrollNotificationPredicate notificationPredicate;
-  final RefreshCallback onRefresh;
-  final Color color;
-  final Color backgroundColor;
-  final Widget child;
-
+class const _EdgeSafeRefreshIndicator({
+  required final double edgeOffset,
+  required final ScrollNotificationPredicate notificationPredicate,
+  required final RefreshCallback onRefresh,
+  required final Color color,
+  required final Color backgroundColor,
+  required final Widget child,
+}) extends StatefulWidget {
   @override
   State<_EdgeSafeRefreshIndicator> createState() =>
       _EdgeSafeRefreshIndicatorState();
