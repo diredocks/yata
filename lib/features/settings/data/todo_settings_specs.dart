@@ -20,12 +20,10 @@ typedef PrefsWriter = Future<void> Function(
 );
 typedef PrefsPersistCallback = Future<void> Function(PrefsWriter writer);
 
-class _RoutineNotificationConfig {
-  const _RoutineNotificationConfig({required this.time, required this.days});
-
-  final TimeOfDay time;
-  final List<int> days;
-
+class const _RoutineNotificationConfig({
+  required final TimeOfDay time,
+  required final List<int> days,
+}) {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -40,10 +38,7 @@ class _RoutineNotificationConfig {
 List<int> normalizeRoutineDays(Iterable<int> days) =>
     SplayTreeSet<int>.of(days).toList(growable: false);
 
-TodoSettings normalizeTodoSettings(
-  TodoSettings prev,
-  TodoSettings next,
-) {
+TodoSettings normalizeTodoSettings(TodoSettings prev, TodoSettings next) {
   if (!identical(prev.routineNotificationDays, next.routineNotificationDays)) {
     final normalized = normalizeRoutineDays(next.routineNotificationDays);
     if (!const ListEquality<int>().equals(
@@ -104,26 +99,36 @@ List<CustomBackground>? _parseCustomBackgrounds(
 /// Table-driven descriptor linking a [TodoSettings] field (or compound
 /// group of fields) to `SharedPreferences` persistence, change detection, and
 /// optional Substrate `/settings` wire synchronization.
-class TodoSettingSpec<T extends Object> {
-  TodoSettingSpec({
-    required this.read,
-    required this.apply,
-    required this.loadFromPrefs,
-    required this.saveToPrefs,
-    this.wireKey,
-    this.decodeWire,
-    this.encodeWire,
-  }) : assert(
-         wireKey == null || (decodeWire != null && encodeWire != null),
-         'Synced setting spec must provide both decodeWire and encodeWire',
-       );
+class TodoSettingSpec<T extends Object>({
+  required final T Function(TodoSettings state) read,
+  required final TodoSettings Function(TodoSettings state, T value) apply,
+  required final T? Function(
+    SharedPreferences prefs,
+    PrefsKeyResolver keyOf,
+    TodoSettings current,
+  )
+  loadFromPrefs,
+  required final Future<void> Function(
+    SharedPreferences prefs,
+    PrefsKeyResolver keyOf,
+    T value,
+  )
+  saveToPrefs,
+  final String? wireKey,
+  final T? Function(String raw)? decodeWire,
+  final String Function(T value)? encodeWire,
+}) {
+  this
+    : assert(
+        wireKey == null || (decodeWire != null && encodeWire != null),
+        'Synced setting spec must provide both decodeWire and encodeWire',
+      );
 
   factory TodoSettingSpec.boolean({
     required String prefsSuffix,
     String? wireKey,
     required bool Function(TodoSettings state) read,
-    required TodoSettings Function(TodoSettings state, bool value)
-    apply,
+    required TodoSettings Function(TodoSettings state, bool value) apply,
   }) {
     return TodoSettingSpec<bool>(
       read: read,
@@ -164,24 +169,6 @@ class TodoSettingSpec<T extends Object> {
       encodeWire: encodeWire,
     );
   }
-
-  final T Function(TodoSettings state) read;
-  final TodoSettings Function(TodoSettings state, T value) apply;
-  final T? Function(
-    SharedPreferences prefs,
-    PrefsKeyResolver keyOf,
-    TodoSettings current,
-  )
-  loadFromPrefs;
-  final Future<void> Function(
-    SharedPreferences prefs,
-    PrefsKeyResolver keyOf,
-    T value,
-  )
-  saveToPrefs;
-  final String? wireKey;
-  final T? Function(String raw)? decodeWire;
-  final String Function(T value)? encodeWire;
 
   bool hasChanged(TodoSettings prev, TodoSettings next) =>
       !const DeepCollectionEquality().equals(read(prev), read(next));

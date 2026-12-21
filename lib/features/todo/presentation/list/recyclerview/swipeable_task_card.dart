@@ -236,23 +236,14 @@ class _SwipeableTaskCardState extends State<SwipeableTaskCard>
   }
 }
 
-class _SwipeBackgroundPainter extends CustomPainter {
-  _SwipeBackgroundPainter({
-    required this.dragOffset,
-    required this.progress,
-    required this.threshold,
-    required this.growthFactor,
-    required this.baseColor,
-    required this.revealColor,
-  });
-
-  final double dragOffset;
-  final double progress;
-  final double threshold;
-  final double growthFactor;
-  final Color baseColor;
-  final Color revealColor;
-
+class _SwipeBackgroundPainter({
+  required final double dragOffset,
+  required final double progress,
+  required final double threshold,
+  required final double growthFactor,
+  required final Color baseColor,
+  required final Color revealColor,
+}) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final isRight = dragOffset > 0;
@@ -296,15 +287,10 @@ class _SwipeBackgroundPainter extends CustomPainter {
   }
 }
 
-class _EdgeExcludingHorizontalDragGestureRecognizer
-    extends HorizontalDragGestureRecognizer {
-  _EdgeExcludingHorizontalDragGestureRecognizer({
-    super.debugOwner,
-    required this.shouldAcceptPointer,
-  });
-
-  bool Function(PointerEvent event) shouldAcceptPointer;
-
+class _EdgeExcludingHorizontalDragGestureRecognizer({
+  super.debugOwner,
+  required var bool Function(PointerEvent event) shouldAcceptPointer,
+}) extends HorizontalDragGestureRecognizer {
   @override
   bool isPointerAllowed(PointerEvent event) {
     if (!shouldAcceptPointer(event)) {

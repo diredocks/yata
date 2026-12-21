@@ -14,12 +14,10 @@ final _log = appLogFor('TodoSettingsStore');
 ///
 /// It also derives the repository cache scope, so one prefs session cannot read
 /// data cached by another.
-class TodoSettingsStore implements SessionScope {
-  TodoSettingsStore(this._prefs, {this.accountId});
-
-  final SharedPreferences _prefs;
-  final String? accountId;
-
+class TodoSettingsStore(
+  final SharedPreferences _prefs, {
+  final String? accountId,
+}) implements SessionScope {
   SessionScope get sessionScope =>
       SessionScope.resolve(_prefs, accountId: accountId);
 

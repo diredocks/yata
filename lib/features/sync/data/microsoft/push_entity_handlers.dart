@@ -19,11 +19,7 @@ final _log = appLogFor('SyncEngine');
 
 /// Entity-specific push handlers for settings, deletions, folder groups,
 /// folders, and attachment uploads.
-class EntityPushHandlers {
-  const EntityPushHandlers(this.ctx);
-
-  final PushContext ctx;
-
+class const EntityPushHandlers(final PushContext ctx) {
   AsyncAppResult<Unit> pushSetting(SyncOutboxOp op) async {
     final wireValue = extractSettingValueForKey(
       ctx.readState(),

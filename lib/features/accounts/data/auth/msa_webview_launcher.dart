@@ -10,35 +10,27 @@ import 'package:yata/core/logging/app_logger.dart';
 final _log = appLogFor('MsaWebView');
 
 /// Result returned from an in-app interactive MSA OAuth sign-in flow.
-class MsaInteractiveSignInResult {
-  const MsaInteractiveSignInResult({
-    this.code,
-    this.redirectUrl,
-    this.cancelled = false,
-    this.error,
-  });
-
+class const MsaInteractiveSignInResult({
+  final String? code,
+  final String? redirectUrl,
+  final bool cancelled = false,
+  final String? error,
+}) {
   const MsaInteractiveSignInResult.success({
-    required String this.code,
-    this.redirectUrl,
-  }) : cancelled = false,
-       error = null;
+    required String code,
+    String? redirectUrl,
+  }) : this(
+         code: code,
+         redirectUrl: redirectUrl,
+         cancelled: false,
+         error: null,
+       );
 
   const MsaInteractiveSignInResult.cancelled()
-    : code = null,
-      redirectUrl = null,
-      cancelled = true,
-      error = null;
+    : this(code: null, redirectUrl: null, cancelled: true, error: null);
 
-  const MsaInteractiveSignInResult.failure(String this.error)
-    : code = null,
-      redirectUrl = null,
-      cancelled = false;
-
-  final String? code;
-  final String? redirectUrl;
-  final bool cancelled;
-  final String? error;
+  const MsaInteractiveSignInResult.failure(String error)
+    : this(code: null, redirectUrl: null, cancelled: false, error: error);
 }
 
 /// Abstracts launching an in-app WebView MSA sign-in page (Android & Linux via

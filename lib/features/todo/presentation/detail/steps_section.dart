@@ -9,11 +9,10 @@ import 'package:yata/shared/models/task_item.dart';
 import 'package:yata/shared/theme/todo_theme.dart';
 import 'package:yata/features/todo/presentation/widgets/task_checkbox.dart';
 
-class _StepItem {
-  _StepItem({required this.step, this.controller});
-
-  TaskStep step;
-  AnimationController? controller;
+class _StepItem({
+  required var TaskStep step,
+  var AnimationController? controller,
+}) {
   bool isExiting = false;
 }
 

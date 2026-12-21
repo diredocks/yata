@@ -7,19 +7,12 @@ import 'package:yata/features/settings/data/todo_settings_store.dart';
 import 'package:yata/shared/models/todo_settings.dart';
 import 'package:yata/shared/models/todo_state.dart';
 
-class SmartListSettingKeys {
-  const SmartListSettingKeys({
-    this.showCompletedKey,
-    this.themeColorKey,
-    this.sortTypeKey,
-    this.sortAscKey,
-  });
-
-  final String? showCompletedKey;
-  final String? themeColorKey;
-  final String? sortTypeKey;
-  final String? sortAscKey;
-}
+class const SmartListSettingKeys({
+  final String? showCompletedKey,
+  final String? themeColorKey,
+  final String? sortTypeKey,
+  final String? sortAscKey,
+}) {}
 
 const Map<String, SmartListSettingKeys> smartListSettingKeyMap = {
   'my_day': SmartListSettingKeys(
@@ -68,13 +61,11 @@ Set<String> smartListChangedSettingKeys(TodoList prev, TodoList next) {
   };
 }
 
-Set<String> detectGlobalSettingChanges(
-  TodoSettings prev,
-  TodoSettings next,
-) => {
-  for (final spec in syncedTodoSettingSpecs)
-    if (spec.hasChanged(prev, next)) spec.wireKey!,
-};
+Set<String> detectGlobalSettingChanges(TodoSettings prev, TodoSettings next) =>
+    {
+      for (final spec in syncedTodoSettingSpecs)
+        if (spec.hasChanged(prev, next)) spec.wireKey!,
+    };
 
 /// Decodes and applies raw Substrate `/settings` wire key/value entries
 /// directly into [currentSettings] and [lists], skipping any locally dirty keys.

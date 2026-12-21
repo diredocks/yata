@@ -12,12 +12,10 @@ final _log = appLogFor('AuthTokenStorage');
 
 /// Persists personal MSA OAuth2 tokens in encrypted OS storage via
 /// [FlutterSecureStorage], with fallback in headless test environments.
-class AuthTokenStorage {
-  const AuthTokenStorage(this._prefs, {this.secureStorage});
-
-  final SharedPreferences _prefs;
-  final FlutterSecureStorage? secureStorage;
-
+class const AuthTokenStorage(
+  final SharedPreferences _prefs, {
+  final FlutterSecureStorage? secureStorage,
+}) {
   static const FlutterSecureStorage _defaultSecureStorage =
       FlutterSecureStorage();
 

@@ -2,12 +2,10 @@ import 'package:yata/shared/models/task_item.dart';
 
 enum SuggestionBucketType { today, yesterday, overdue, upcoming, recentlyAdded }
 
-class SuggestionBucket {
-  const SuggestionBucket({required this.type, required this.tasks});
-
-  final SuggestionBucketType type;
-  final List<TaskItem> tasks;
-}
+class const SuggestionBucket({
+  required final SuggestionBucketType type,
+  required final List<TaskItem> tasks,
+}) {}
 
 DateTime _dateOnly(DateTime dt) => DateTime(dt.year, dt.month, dt.day);
 

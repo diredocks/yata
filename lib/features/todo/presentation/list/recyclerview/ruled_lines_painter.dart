@@ -1,17 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 /// Ruled background lines painter for `tasksview/TasksViewFragment`.
-class RuledLinesPainter extends CustomPainter {
-  const RuledLinesPainter({
-    required this.lineColor,
-    required this.rowHeight,
-    required this.horizontalInset,
-  });
-
-  final Color lineColor;
-  final double rowHeight;
-  final double horizontalInset;
-
+class const RuledLinesPainter({
+  required final Color lineColor,
+  required final double rowHeight,
+  required final double horizontalInset,
+}) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()

@@ -14,76 +14,43 @@ import 'package:yata/features/todo/data/task_grouping.dart';
 import 'package:yata/features/todo/presentation/list/tasks_view_widgets.dart';
 
 /// Builds the task slivers (active, grouped, reorderable, completed) for [TasksViewScreen].
-class TasksSliverBuilder {
-  const TasksSliverBuilder({
-    required this.l10n,
-    required this.lists,
-    required this.currentList,
-    required this.selectedTaskId,
-    required this.isCompletedExpanded,
-    required this.plannedGroupOption,
-    required this.startOfWeek,
-    required this.currentDate,
-    required this.accentColor,
-    required this.headerFg,
-    required this.isDark,
-    required this.mode,
-    required this.multiSelectedIds,
-    required this.selectionNotifier,
-    required this.draggingTaskId,
-    this.swipedTaskIds = const {},
-    required this.collapsedPlannedBuckets,
-    required this.collapsedCompletedListBuckets,
-    required this.completionController,
-    required this.onToggleBucket,
-    required this.onToggleCompletedExpanded,
-    required this.onOpenTask,
-    required this.onToggleSelection,
-    required this.onSwipeMyDay,
-    required this.onSwipeDelete,
-    required this.onToggleCompleted,
-    required this.onToggleImportant,
-    required this.onReorderActiveTasks,
-    required this.onDragReorderStart,
-    required this.onDragReorderComplete,
-    required this.onDragReorderEnd,
-  });
-
-  final AppLocalizations l10n;
-  final List<TodoList> lists;
-  final TodoList currentList;
-  final String? selectedTaskId;
-  final bool isCompletedExpanded;
-  final PlannedGroupOption plannedGroupOption;
-  final WeekStart startOfWeek;
-  final DateTime currentDate;
-  final Color accentColor;
-  final Color headerFg;
-  final bool isDark;
-  final TasksViewMode mode;
-  final Set<String> multiSelectedIds;
-  final ValueListenable<Set<String>> selectionNotifier;
-  final String? draggingTaskId;
-  final Set<String> swipedTaskIds;
-  final Set<String> collapsedPlannedBuckets;
-  final Set<String> collapsedCompletedListBuckets;
-  final DelayedTaskCompletionController completionController;
-
-  final void Function(Set<String> collapsed, String key) onToggleBucket;
-  final void Function(String listId, bool expanded) onToggleCompletedExpanded;
-  final void Function(TaskItem task) onOpenTask;
-  final void Function(String taskId) onToggleSelection;
-  final void Function(TaskItem task) onSwipeMyDay;
-  final void Function(TaskItem task) onSwipeDelete;
-  final void Function(TaskItem task) onToggleCompleted;
-  final void Function(TaskItem task) onToggleImportant;
-  final void Function(List<TaskItem> tasks, int oldIndex, int newIndex)
-  onReorderActiveTasks;
-  final void Function(int index, String taskId) onDragReorderStart;
-  final void Function(List<TaskItem> tasks, int oldIndex, int newIndex)
-  onDragReorderComplete;
-  final void Function(int insertIndex) onDragReorderEnd;
-
+class const TasksSliverBuilder({
+  required final AppLocalizations l10n,
+  required final List<TodoList> lists,
+  required final TodoList currentList,
+  required final String? selectedTaskId,
+  required final bool isCompletedExpanded,
+  required final PlannedGroupOption plannedGroupOption,
+  required final WeekStart startOfWeek,
+  required final DateTime currentDate,
+  required final Color accentColor,
+  required final Color headerFg,
+  required final bool isDark,
+  required final TasksViewMode mode,
+  required final Set<String> multiSelectedIds,
+  required final ValueListenable<Set<String>> selectionNotifier,
+  required final String? draggingTaskId,
+  final Set<String> swipedTaskIds = const {},
+  required final Set<String> collapsedPlannedBuckets,
+  required final Set<String> collapsedCompletedListBuckets,
+  required final DelayedTaskCompletionController completionController,
+  required final void Function(Set<String> collapsed, String key)
+  onToggleBucket,
+  required final void Function(String listId, bool expanded)
+  onToggleCompletedExpanded,
+  required final void Function(TaskItem task) onOpenTask,
+  required final void Function(String taskId) onToggleSelection,
+  required final void Function(TaskItem task) onSwipeMyDay,
+  required final void Function(TaskItem task) onSwipeDelete,
+  required final void Function(TaskItem task) onToggleCompleted,
+  required final void Function(TaskItem task) onToggleImportant,
+  required final void Function(List<TaskItem> tasks, int oldIndex, int newIndex)
+  onReorderActiveTasks,
+  required final void Function(int index, String taskId) onDragReorderStart,
+  required final void Function(List<TaskItem> tasks, int oldIndex, int newIndex)
+  onDragReorderComplete,
+  required final void Function(int insertIndex) onDragReorderEnd,
+}) {
   bool get _showMyDayBadge => currentList.smartType != SmartListType.myDay;
 
   bool get _showOriginList =>

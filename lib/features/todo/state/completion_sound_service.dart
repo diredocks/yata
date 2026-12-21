@@ -12,13 +12,12 @@ part 'completion_sound_service.g.dart';
 /// Plays `assets/sounds/wl_completion_sound.mp3` when a task is completed
 /// and `playCompletionSound` (`sound_checkoff_enabled`) is enabled, matching
 /// `PlaySoundUseCase.java` (`yp/s1.java`).
-class CompletionSoundService {
-  CompletionSoundService({
-    this.isEnabled = true,
-    AudioPlayer Function()? playerFactory,
-  }) : _playerFactory = playerFactory ?? AudioPlayer.new;
+class CompletionSoundService({
+  final bool isEnabled = true,
+  AudioPlayer Function()? playerFactory,
+}) {
+  this : _playerFactory = playerFactory ?? AudioPlayer.new;
 
-  final bool isEnabled;
   final AudioPlayer Function() _playerFactory;
   AudioPlayer? _player;
 

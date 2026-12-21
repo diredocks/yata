@@ -12,12 +12,10 @@ import 'package:yata/features/todo/data/my_day.dart';
 
 /// Unified persistence and reconciliation facade shared by foreground
 /// (`TodoNotifier`) and headless background sync passes.
-class SyncStore {
-  const SyncStore({required this.repository, required this.settings});
-
-  final TodoRepository repository;
-  final TodoSettingsStore settings;
-
+class const SyncStore({
+  required final TodoRepository repository,
+  required final TodoSettingsStore settings,
+}) {
   static ({List<TodoList> lists, bool changed}) _clearDanglingGroupIds(
     List<TodoList> lists,
     Set<String> validGroupIds,
@@ -238,11 +236,7 @@ class SyncStore {
   /// Applies reconciled remote state/settings to [currentState] and
   /// [currentSettings] synchronously and returns futures covering changed
   /// entity/preference persistence.
-  ({
-    TodoState nextState,
-    TodoSettings nextSettings,
-    Future<void> persisted,
-  })
+  ({TodoState nextState, TodoSettings nextSettings, Future<void> persisted})
   applyRemoteState({
     required TodoState currentState,
     TodoSettings currentSettings = const TodoSettings(),

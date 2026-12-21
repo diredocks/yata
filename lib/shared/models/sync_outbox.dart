@@ -6,31 +6,18 @@ typedef SyncEntityKey = ({SyncEntityType type, String localId});
 typedef SyncRemoteKey = ({SyncEntityType type, String remoteId});
 
 /// A single ordered local mutation queued for push to Substrate.
-class SyncOutboxOp {
-  const SyncOutboxOp({
-    required this.seq,
-    required this.entityType,
-    required this.kind,
-    required this.localId,
-    this.remoteId,
-    this.parentLocalId,
-    this.parentRemoteId,
-    this.fields = const <String>{},
-    this.stepIds = const <String>{},
-    this.baseNote,
-  });
-
-  final int seq;
-  final SyncEntityType entityType;
-  final SyncOpKind kind;
-  final String localId;
-  final String? remoteId;
-  final String? parentLocalId;
-  final String? parentRemoteId;
-  final Set<String> fields;
-  final Set<String> stepIds;
-  final String? baseNote;
-
+class const SyncOutboxOp({
+  required final int seq,
+  required final SyncEntityType entityType,
+  required final SyncOpKind kind,
+  required final String localId,
+  final String? remoteId,
+  final String? parentLocalId,
+  final String? parentRemoteId,
+  final Set<String> fields = const <String>{},
+  final Set<String> stepIds = const <String>{},
+  final String? baseNote,
+}) {
   SyncEntityKey get entityKey => (type: entityType, localId: localId);
 
   SyncRemoteKey? get remoteKey =>
@@ -63,15 +50,10 @@ class SyncOutboxOp {
 }
 
 /// Row-level diff describing pending persistence work for [SyncOutboxQueue].
-class OutboxPersistenceDelta {
-  const OutboxPersistenceDelta({
-    this.upsertOps = const [],
-    this.deleteSeqs = const [],
-  });
-
-  final List<SyncOutboxOp> upsertOps;
-  final List<int> deleteSeqs;
-
+class const OutboxPersistenceDelta({
+  final List<SyncOutboxOp> upsertOps = const [],
+  final List<int> deleteSeqs = const [],
+}) {
   bool get isEmpty => upsertOps.isEmpty && deleteSeqs.isEmpty;
 }
 
@@ -436,17 +418,11 @@ class SyncOutboxQueue {
 
 /// Snapshot of dirty local IDs and deleted remote IDs used by pull
 /// reconciliation to protect concurrent local edits and delete tombstones.
-class OutboxPullProtection {
-  const OutboxPullProtection({
-    this.dirtyIdsByType = const {},
-    this.pruneKeepIdsByType = const {},
-    this.deletedRemotesByType = const {},
-  });
-
-  final Map<SyncEntityType, Set<String>> dirtyIdsByType;
-  final Map<SyncEntityType, Set<String>> pruneKeepIdsByType;
-  final Map<SyncEntityType, Set<String>> deletedRemotesByType;
-
+class const OutboxPullProtection({
+  final Map<SyncEntityType, Set<String>> dirtyIdsByType = const {},
+  final Map<SyncEntityType, Set<String>> pruneKeepIdsByType = const {},
+  final Map<SyncEntityType, Set<String>> deletedRemotesByType = const {},
+}) {
   Set<String> dirtyIds(SyncEntityType type) => dirtyIdsByType[type] ?? const {};
 
   Set<String> pruneKeepIds(SyncEntityType type) =>

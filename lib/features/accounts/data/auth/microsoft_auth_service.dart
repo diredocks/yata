@@ -74,21 +74,14 @@ abstract final class MsaAuthConfig {
 }
 
 /// OAuth2 token bundle persisted per personal Microsoft account.
-class MicrosoftAuthTokens {
-  const MicrosoftAuthTokens({
-    required this.accessToken,
-    required this.refreshToken,
-    required this.expiresAt,
-    required this.userId,
-  });
-
-  final String accessToken;
-  final String refreshToken;
-  final DateTime expiresAt;
+class const MicrosoftAuthTokens({
+  required final String accessToken,
+  required final String refreshToken,
+  required final DateTime expiresAt,
 
   /// Personal MSA `user_id` (CID) returned by `login.live.com/oauth20_token.srf`.
-  final String userId;
-
+  required final String userId,
+}) {
   bool get isExpired {
     return DateTime.now().toUtc().isAfter(
       expiresAt.toUtc().subtract(const Duration(minutes: 5)),
@@ -129,28 +122,19 @@ class MicrosoftAuthTokens {
 }
 
 /// User identity fetched from Substrate `/profile/v1.0/me/profile` + avatar.
-class MicrosoftUserProfile {
-  const MicrosoftUserProfile({
-    required this.id,
-    required this.displayName,
-    required this.email,
-    this.avatarBase64,
-  });
-
+class const MicrosoftUserProfile({
   /// Canonical MSA CID (`tokens.userId`).
-  final String id;
-  final String displayName;
-  final String email;
-  final String? avatarBase64;
-}
+  required final String id,
+  required final String displayName,
+  required final String email,
+  final String? avatarBase64,
+}) {}
 
 /// Complete personal MSA sign-in payload passed to [AccountNotifier.signInMicrosoft].
-class MicrosoftSignInResult {
-  const MicrosoftSignInResult({required this.profile, required this.tokens});
-
-  final MicrosoftUserProfile profile;
-  final MicrosoftAuthTokens tokens;
-}
+class const MicrosoftSignInResult({
+  required final MicrosoftUserProfile profile,
+  required final MicrosoftAuthTokens tokens,
+}) {}
 
 AppError _mapAuthError(Object error) => switch (error) {
   AppError() => error,

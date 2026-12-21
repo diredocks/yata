@@ -10,21 +10,15 @@ final _log = appLogFor('SyncRealtime');
 /// Pure transport manager for the foreground Substrate `/realtime` long-polling
 /// stream: handles connection lifecycle, own-request filtering, and exponential
 /// reconnect backoff without coupling to Riverpod or sync scheduling lanes.
-class RealtimeSyncStream {
-  RealtimeSyncStream({
-    required this.apiOf,
-    required this.isEnabled,
-    required this.onEvent,
-    required this.onReconnected,
-  });
-
+class RealtimeSyncStream({
+  required final MicrosoftTodoApi Function() apiOf,
+  required final bool Function() isEnabled,
+  required final void Function(MicrosoftAccount account, RealtimeEvent event)
+  onEvent,
+  required final void Function(MicrosoftAccount account) onReconnected,
+}) {
   static const _initialBackoff = Duration(seconds: 2);
   static const _maxBackoff = Duration(seconds: 60);
-
-  final MicrosoftTodoApi Function() apiOf;
-  final bool Function() isEnabled;
-  final void Function(MicrosoftAccount account, RealtimeEvent event) onEvent;
-  final void Function(MicrosoftAccount account) onReconnected;
 
   Timer? _reconnectTimer;
   StreamSubscription<RealtimeEvent>? _sub;

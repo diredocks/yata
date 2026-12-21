@@ -8,7 +8,8 @@ import 'package:yata/features/sync/data/microsoft/substrate_time_codecs.dart';
 
 export 'package:yata/core/utils.dart' show generateUuidV4;
 export 'package:yata/shared/data/ordering/order_date_time.dart';
-export 'package:yata/features/sync/data/microsoft/substrate_time_codecs.dart' hide kIsoWeekdayNames;
+export 'package:yata/features/sync/data/microsoft/substrate_time_codecs.dart'
+    hide kIsoWeekdayNames;
 
 /// Substrate `/settings` keys synchronized for personal Microsoft To Do accounts.
 abstract final class TodoSettingKeys {
@@ -69,20 +70,16 @@ abstract final class TodoSettingKeys {
 }
 
 /// Decoded folder/smart-list theme pair from Substrate `ThemeColor`.
-class DecodedTheme {
-  const DecodedTheme({required this.themeColor, this.themePhoto});
-
-  final ListThemeColor themeColor;
-  final ListThemePhoto? themePhoto;
-}
+class const DecodedTheme({
+  required final ListThemeColor themeColor,
+  final ListThemePhoto? themePhoto,
+}) {}
 
 /// Decoded folder title + optional leading emoji from Substrate `Name`.
-class DecodedFolderName {
-  const DecodedFolderName({this.emoji, required this.title});
-
-  final String? emoji;
-  final String title;
-}
+class const DecodedFolderName({
+  final String? emoji,
+  required final String title,
+}) {}
 
 const Map<ListThemeColor, String> _colorToWire = {
   ListThemeColor.blue: 'dark_blue',

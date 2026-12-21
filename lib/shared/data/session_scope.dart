@@ -5,14 +5,12 @@ import 'package:yata/core/utils.dart';
 
 /// Shared account/session scoping for Drift [TodoRepository] and
 /// SharedPreferences-backed stores.
-class SessionScope {
-  const SessionScope({required this.accountKey, required this.scopeKey});
-
+class const SessionScope({
+  required final String accountKey,
+  required final String scopeKey,
+}) {
   static const String _sessionKey = 'yata._db_session_id';
   static const String _accountPrefix = 'yata.acct.';
-
-  final String accountKey;
-  final String scopeKey;
 
   static String accountKeyFor(String? accountId) =>
       (accountId == null || accountId.isEmpty) ? 'default' : accountId;

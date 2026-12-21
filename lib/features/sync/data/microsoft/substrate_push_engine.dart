@@ -13,7 +13,8 @@ import 'package:yata/features/sync/data/microsoft/push_entity_handlers.dart';
 import 'package:yata/features/sync/data/microsoft/push_task_handler.dart';
 import 'package:yata/features/sync/data/microsoft/substrate_push_context.dart';
 
-export 'package:yata/features/sync/data/microsoft/substrate_push_context.dart' show OutboxPushOutcome, PushLaneFilter;
+export 'package:yata/features/sync/data/microsoft/substrate_push_context.dart'
+    show OutboxPushOutcome, PushLaneFilter;
 
 final _log = appLogFor('SyncEngine');
 
@@ -28,12 +29,8 @@ enum _PushStage {
 }
 
 /// Pushes ordered [SyncOutboxOp] batches to Substrate To Do v1.
-class SubstratePushEngine {
-  const SubstratePushEngine(this.todoApi);
-
+class const SubstratePushEngine(final MicrosoftTodoApi todoApi) {
   static const int _maxConcurrentTaskPushes = 4;
-
-  final MicrosoftTodoApi todoApi;
 
   /// Drains the current Outbox batch in dependency order:
   /// settings -> step/task/folder deletions -> groups -> folders ->
@@ -89,12 +86,9 @@ class SubstratePushEngine {
   }
 }
 
-class _PushStageRunner {
-  _PushStageRunner(this.ctx)
-    : _entities = EntityPushHandlers(ctx),
-      _tasks = TaskPushHandler(ctx);
+class _PushStageRunner(final PushContext ctx) {
+  this : _entities = EntityPushHandlers(ctx), _tasks = TaskPushHandler(ctx);
 
-  final PushContext ctx;
   final EntityPushHandlers _entities;
   final TaskPushHandler _tasks;
   AppError? _firstItemError;

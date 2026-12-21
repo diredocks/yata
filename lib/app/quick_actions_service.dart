@@ -11,13 +11,9 @@ import 'package:yata/core/result/app_result.dart';
 part 'quick_actions_service.g.dart';
 
 /// App-icon quick actions supported by Yata.
-enum QuickActionType {
+enum QuickActionType(final String id) {
   search('search'),
   newTask('new_task');
-
-  const QuickActionType(this.id);
-
-  final String id;
 
   static QuickActionType? fromId(String id) {
     for (final value in values) {
@@ -67,10 +63,7 @@ QuickActionsService quickActionsService(Ref ref) {
 }
 
 /// Registers and dispatches launcher quick actions for searching and adding tasks.
-class QuickActionsService {
-  QuickActionsService(this._transport);
-
-  final QuickActionsTransport _transport;
+class QuickActionsService(final QuickActionsTransport _transport) {
   final StreamController<QuickActionType> _actionsController =
       StreamController<QuickActionType>.broadcast();
 

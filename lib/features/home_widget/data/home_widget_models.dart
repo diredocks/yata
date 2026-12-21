@@ -16,13 +16,11 @@ part 'home_widget_models.freezed.dart';
 
 enum HomeWidgetActionType { quickAdd, openList, openTask }
 
-class HomeWidgetAction {
-  const HomeWidgetAction({required this.type, this.listId, this.taskId});
-
-  final HomeWidgetActionType type;
-  final String? listId;
-  final String? taskId;
-
+class const HomeWidgetAction({
+  required final HomeWidgetActionType type,
+  final String? listId,
+  final String? taskId,
+}) {
   static HomeWidgetAction? fromUri(Uri? uri) {
     if (uri == null || uri.scheme != 'yata' || uri.host != 'widget') {
       return null;

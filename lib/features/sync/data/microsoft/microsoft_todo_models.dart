@@ -6,17 +6,17 @@ import 'package:yata/shared/models/todo_list.dart';
 import 'package:yata/features/sync/data/microsoft/todo_wire_codecs.dart';
 
 /// Per-request routing & auth context for Substrate To Do v1 API calls.
-class SubstrateRequestContext {
-  SubstrateRequestContext({
-    required String baseUrl,
-    required this.accessToken,
-    required String cid,
-  }) : baseUrl = _normalizeBaseUrl(baseUrl),
-       cid = MsaAuthConfig.normalizeCid(cid);
+class SubstrateRequestContext({
+  required String baseUrl,
+  required final String accessToken,
+  required String cid,
+}) {
+  this
+    : baseUrl = _normalizeBaseUrl(baseUrl),
+      cid = MsaAuthConfig.normalizeCid(cid);
 
   /// Discovered Substrate To Do `/api/v1/` base URL (guaranteed trailing `/`).
   final String baseUrl;
-  final String accessToken;
 
   /// Normalized personal MSA CID (without `CID:` prefix).
   final String cid;
@@ -39,19 +39,12 @@ class SubstrateRequestContext {
   }
 }
 
-class RemoteFolderGroup {
-  const RemoteFolderGroup({
-    required this.id,
-    required this.name,
-    this.orderDateTime,
-    this.isDeleted = false,
-  });
-
-  final String id;
-  final String name;
-  final DateTime? orderDateTime;
-  final bool isDeleted;
-
+class const RemoteFolderGroup({
+  required final String id,
+  required final String name,
+  final DateTime? orderDateTime,
+  final bool isDeleted = false,
+}) {
   factory RemoteFolderGroup.fromJson(Map<String, dynamic> json) {
     final reason = (json['Reason'] as String?)?.toLowerCase();
     return RemoteFolderGroup(
@@ -63,33 +56,19 @@ class RemoteFolderGroup {
   }
 }
 
-class RemoteTodoFolder {
-  const RemoteTodoFolder({
-    required this.id,
-    required this.name,
-    this.isDefaultFolder = false,
-    this.folderType,
-    this.parentFolderGroupId,
-    this.themeColor,
-    this.showCompletedTasks = true,
-    this.sortOption = TaskSortOption.defaultOrder,
-    this.sortAscending = false,
-    this.orderDateTime,
-    this.isDeleted = false,
-  });
-
-  final String id;
-  final String name;
-  final bool isDefaultFolder;
-  final String? folderType;
-  final String? parentFolderGroupId;
-  final String? themeColor;
-  final bool showCompletedTasks;
-  final TaskSortOption sortOption;
-  final bool sortAscending;
-  final DateTime? orderDateTime;
-  final bool isDeleted;
-
+class const RemoteTodoFolder({
+  required final String id,
+  required final String name,
+  final bool isDefaultFolder = false,
+  final String? folderType,
+  final String? parentFolderGroupId,
+  final String? themeColor,
+  final bool showCompletedTasks = true,
+  final TaskSortOption sortOption = TaskSortOption.defaultOrder,
+  final bool sortAscending = false,
+  final DateTime? orderDateTime,
+  final bool isDeleted = false,
+}) {
   bool get isIgnoredSpecialFolder =>
       folderType == 'com.microsoft.outlook.email.flagged' ||
       folderType == 'com.microsoft.planner';
@@ -117,19 +96,12 @@ class RemoteTodoFolder {
   }
 }
 
-class RemoteTaskStep {
-  const RemoteTaskStep({
-    required this.id,
-    required this.subject,
-    this.isCompleted = false,
-    this.orderDateTime,
-  });
-
-  final String id;
-  final String subject;
-  final bool isCompleted;
-  final DateTime? orderDateTime;
-
+class const RemoteTaskStep({
+  required final String id,
+  required final String subject,
+  final bool isCompleted = false,
+  final DateTime? orderDateTime,
+}) {
   factory RemoteTaskStep.fromJson(Map<String, dynamic> json) {
     return RemoteTaskStep(
       id: json['Id'] as String? ?? '',
@@ -140,27 +112,16 @@ class RemoteTaskStep {
   }
 }
 
-class RemoteLinkedEntity {
-  const RemoteLinkedEntity({
-    required this.id,
-    required this.displayName,
-    this.entityType = 'file',
-    this.entitySubType,
-    this.webLink,
-    this.size = 0,
-    this.contentType,
-    this.lastModifiedDateTime,
-  });
-
-  final String id;
-  final String displayName;
-  final String entityType;
-  final String? entitySubType;
-  final String? webLink;
-  final int size;
-  final String? contentType;
-  final DateTime? lastModifiedDateTime;
-
+class const RemoteLinkedEntity({
+  required final String id,
+  required final String displayName,
+  final String entityType = 'file',
+  final String? entitySubType,
+  final String? webLink,
+  final int size = 0,
+  final String? contentType,
+  final DateTime? lastModifiedDateTime,
+}) {
   factory RemoteLinkedEntity.fromJson(Map<String, dynamic> json) {
     final rawPreview = json['Preview'];
     final previewMap =
@@ -182,19 +143,12 @@ class RemoteLinkedEntity {
   }
 }
 
-class RemoteFileUpload {
-  const RemoteFileUpload({
-    required this.id,
-    this.size = 0,
-    this.contentType,
-    this.lastModifiedDateTime,
-  });
-
-  final String id;
-  final int size;
-  final String? contentType;
-  final DateTime? lastModifiedDateTime;
-
+class const RemoteFileUpload({
+  required final String id,
+  final int size = 0,
+  final String? contentType,
+  final DateTime? lastModifiedDateTime,
+}) {
   factory RemoteFileUpload.fromJson(Map<String, dynamic> json) {
     return RemoteFileUpload(
       id: json['Id'] as String? ?? '',
@@ -241,61 +195,33 @@ enum RemoteTaskImportance {
       };
 }
 
-class RemoteTodoTask {
-  const RemoteTodoTask({
-    required this.id,
-    required this.subject,
-    this.changeKey,
-    this.parentFolderId,
-    this.bodyContent = '',
-    this.bodyContentType,
-    this.bodyLastModifiedTime,
-    this.orderDateTime,
-    this.dueDate,
-    this.reminderDateTime,
-    this.isReminderOn = false,
-    this.completedDateTime,
-    this.status = 'NotStarted',
-    this.importance = 'Normal',
-    this.isIgnored = false,
-    this.committedDay,
-    this.committedOrder,
-    this.postponedDay,
-    this.createdDateTime,
-    this.lastModifiedDateTime,
-    this.recurrence = RecurrenceType.none,
-    this.rawRecurrence,
-    this.subtasks = const [],
-    this.linkedEntities = const [],
-    this.isDeleted = false,
-  });
-
-  final String id;
-  final String? changeKey;
-  final String? parentFolderId;
-  final String subject;
-  final String bodyContent;
-  final String? bodyContentType;
-  final DateTime? bodyLastModifiedTime;
-  final DateTime? orderDateTime;
-  final DateTime? dueDate;
-  final DateTime? reminderDateTime;
-  final bool isReminderOn;
-  final DateTime? completedDateTime;
-  final String status;
-  final String importance;
-  final bool isIgnored;
-  final DateTime? committedDay;
-  final DateTime? committedOrder;
-  final DateTime? postponedDay;
-  final DateTime? createdDateTime;
-  final DateTime? lastModifiedDateTime;
-  final RecurrenceType recurrence;
-  final Map<String, dynamic>? rawRecurrence;
-  final List<RemoteTaskStep> subtasks;
-  final List<RemoteLinkedEntity> linkedEntities;
-  final bool isDeleted;
-
+class const RemoteTodoTask({
+  required final String id,
+  required final String subject,
+  final String? changeKey,
+  final String? parentFolderId,
+  final String bodyContent = '',
+  final String? bodyContentType,
+  final DateTime? bodyLastModifiedTime,
+  final DateTime? orderDateTime,
+  final DateTime? dueDate,
+  final DateTime? reminderDateTime,
+  final bool isReminderOn = false,
+  final DateTime? completedDateTime,
+  final String status = 'NotStarted',
+  final String importance = 'Normal',
+  final bool isIgnored = false,
+  final DateTime? committedDay,
+  final DateTime? committedOrder,
+  final DateTime? postponedDay,
+  final DateTime? createdDateTime,
+  final DateTime? lastModifiedDateTime,
+  final RecurrenceType recurrence = RecurrenceType.none,
+  final Map<String, dynamic>? rawRecurrence,
+  final List<RemoteTaskStep> subtasks = const [],
+  final List<RemoteLinkedEntity> linkedEntities = const [],
+  final bool isDeleted = false,
+}) {
   RemoteTaskStatus get parsedStatus => RemoteTaskStatus.parse(status);
 
   RemoteTaskImportance get parsedImportance =>
@@ -378,12 +304,10 @@ class RemoteTodoTask {
   }
 }
 
-class DeltaPageResult<T> {
-  const DeltaPageResult({required this.items, this.deltaLink});
-
-  final List<T> items;
-  final String? deltaLink;
-}
+class const DeltaPageResult<T>({
+  required final List<T> items,
+  final String? deltaLink,
+}) {}
 
 enum RealtimeEventEntityType {
   task,
@@ -419,21 +343,13 @@ enum RealtimeEventOperation {
       };
 }
 
-class RealtimeEvent {
-  const RealtimeEvent({
-    this.id,
-    required this.type,
-    this.operation,
-    this.requestId,
-    this.payload,
-  });
-
-  final String? id;
-  final String type;
-  final String? operation;
-  final String? requestId;
-  final Map<String, dynamic>? payload;
-
+class const RealtimeEvent({
+  final String? id,
+  required final String type,
+  final String? operation,
+  final String? requestId,
+  final Map<String, dynamic>? payload,
+}) {
   RealtimeEventEntityType get entityType => RealtimeEventEntityType.parse(type);
 
   RealtimeEventOperation get op => RealtimeEventOperation.parse(operation);

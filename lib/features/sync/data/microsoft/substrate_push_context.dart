@@ -13,16 +13,17 @@ final _log = appLogFor('SyncEngine');
 
 TodoSettings _defaultReadSettings() => const TodoSettings();
 
-class OutboxPushOutcome {
-  const OutboxPushOutcome({
-    required this.ackedSeqs,
-    required this.pushedGroups,
-    required this.pushedLists,
-    required this.pushedTasks,
-    required this.followUpPullFolderRemoteIds,
-    this.deletedEntities = const {},
-  });
+class const OutboxPushOutcome({
+  required final List<int> ackedSeqs,
+  required final Map<String, ListGroup> pushedGroups,
+  required final Map<String, TodoList> pushedLists,
+  required final Map<String, TaskItem> pushedTasks,
 
+  /// Folders needing one targeted task pull (recurring task completion or
+  /// attachment upload where the server creates extra entities/links).
+  required final Set<String> followUpPullFolderRemoteIds,
+  final Set<SyncEntityKey> deletedEntities = const {},
+}) {
   static const empty = OutboxPushOutcome(
     ackedSeqs: [],
     pushedGroups: {},
@@ -30,16 +31,6 @@ class OutboxPushOutcome {
     pushedTasks: {},
     followUpPullFolderRemoteIds: {},
   );
-
-  final List<int> ackedSeqs;
-  final Map<String, ListGroup> pushedGroups;
-  final Map<String, TodoList> pushedLists;
-  final Map<String, TaskItem> pushedTasks;
-
-  /// Folders needing one targeted task pull (recurring task completion or
-  /// attachment upload where the server creates extra entities/links).
-  final Set<String> followUpPullFolderRemoteIds;
-  final Set<SyncEntityKey> deletedEntities;
 
   bool get didWork =>
       ackedSeqs.isNotEmpty ||
@@ -55,25 +46,15 @@ enum PushLaneFilter { all, metadataOnly, attachmentsOnly }
 
 /// Shared per-pass push state, live entity resolution, and commit helpers
 /// used by entity-specific push handlers and the stage runner.
-class PushContext {
-  PushContext({
-    required this.todoApi,
-    required this.readState,
-    this.readSettings = _defaultReadSettings,
-    required this.startOfWeek,
-    required this.outbox,
-    required this.nowUtc,
-    this.onItemCommitted,
-  });
-
-  final MicrosoftTodoApi todoApi;
-  final TodoState Function() readState;
-  final TodoSettings Function() readSettings;
-  final WeekStart startOfWeek;
-  final SyncOutboxQueue outbox;
-  final DateTime nowUtc;
-  final Future<void> Function(OutboxPushOutcome itemOutcome)? onItemCommitted;
-
+class PushContext({
+  required final MicrosoftTodoApi todoApi,
+  required final TodoState Function() readState,
+  final TodoSettings Function() readSettings = _defaultReadSettings,
+  required final WeekStart startOfWeek,
+  required final SyncOutboxQueue outbox,
+  required final DateTime nowUtc,
+  final Future<void> Function(OutboxPushOutcome itemOutcome)? onItemCommitted,
+}) {
   final List<int> _ackedSeqs = [];
   final Map<String, ListGroup> _pushedGroups = {};
   final Map<String, TodoList> _pushedLists = {};

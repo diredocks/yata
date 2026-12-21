@@ -16,8 +16,10 @@ typedef TaskCompletionCommit = void Function(
 /// Keeping the task row in place for 300ms lets `TaskCheckbox` play its fill,
 /// checkmark, and confetti animations before the task moves or disappears.
 /// Automatically flushes pending completions when the app pauses or on [dispose].
-class DelayedTaskCompletionController {
-  DelayedTaskCompletionController({required this.onCommit}) {
+class DelayedTaskCompletionController({
+  required final TaskCompletionCommit onCommit,
+}) {
+  this {
     _lifecycleListener = AppLifecycleListener(
       onStateChange: (state) {
         if (state == AppLifecycleState.paused) {
@@ -29,7 +31,6 @@ class DelayedTaskCompletionController {
 
   static const mediumDelay = Duration(milliseconds: 300);
 
-  final TaskCompletionCommit onCommit;
   final Map<String, Timer> _pendingTimers = {};
   late final AppLifecycleListener _lifecycleListener;
 

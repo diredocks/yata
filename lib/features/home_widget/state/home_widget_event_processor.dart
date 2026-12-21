@@ -17,25 +17,15 @@ import 'package:yata/features/sync/state/sync_provider.dart';
 import 'package:yata/features/home_widget/data/home_widget_service.dart';
 
 @immutable
-class WidgetEventProcessResult {
-  const WidgetEventProcessResult({
-    this.didMutate = false,
-    this.didSync = false,
-  });
+class const WidgetEventProcessResult({
+  final bool didMutate = false,
+  final bool didSync = false,
+}) {}
 
-  final bool didMutate;
-  final bool didSync;
-}
-
-class WidgetEventProcessor {
-  const WidgetEventProcessor({
-    required this._ref,
-    required this._widgetService,
-  });
-
-  final Ref _ref;
-  final HomeWidgetService _widgetService;
-
+class const WidgetEventProcessor({
+  required final Ref _ref,
+  required final HomeWidgetService _widgetService,
+}) {
   Future<WidgetEventProcessResult> process({
     required HomeWidgetStrings strings,
     required bool isBackground,
@@ -54,25 +44,16 @@ class WidgetEventProcessor {
   }
 }
 
-class _WidgetEventRun {
-  _WidgetEventRun({
-    required this._ref,
-    required this._widgetService,
-    required this._strings,
-    required this._isBackground,
-    required this._isAppForeground,
-    this._isActive,
-  });
-
+class _WidgetEventRun({
+  required final Ref _ref,
+  required final HomeWidgetService _widgetService,
+  required final HomeWidgetStrings _strings,
+  required final bool _isBackground,
+  required final bool _isAppForeground,
+  final bool Function()? _isActive,
+}) {
   static const Duration _refreshSyncTimeout = Duration(seconds: 20);
   static const Duration _bgMutationSyncTimeout = Duration(seconds: 15);
-
-  final Ref _ref;
-  final HomeWidgetService _widgetService;
-  final HomeWidgetStrings _strings;
-  final bool _isBackground;
-  final bool _isAppForeground;
-  final bool Function()? _isActive;
 
   bool _didMutate = false;
   bool _didSync = false;

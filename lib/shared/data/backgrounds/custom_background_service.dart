@@ -17,11 +17,8 @@ part 'custom_background_service.g.dart';
 const int kMaxCustomBackgroundBytes = 25 * 1024 * 1024;
 
 /// Thrown when the user picks an image larger than [kMaxCustomBackgroundBytes].
-class CustomBackgroundTooLargeException implements Exception {
-  const CustomBackgroundTooLargeException([this.sizeBytes]);
-
-  final int? sizeBytes;
-
+class const CustomBackgroundTooLargeException([final int? sizeBytes])
+    implements Exception {
   @override
   String toString() =>
       'CustomBackgroundTooLargeException(sizeBytes: $sizeBytes)';

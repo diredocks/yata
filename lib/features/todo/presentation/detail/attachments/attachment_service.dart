@@ -41,21 +41,18 @@ AttachmentService attachmentService(Ref ref) {
   );
 }
 
-class AttachmentService {
-  AttachmentService({
-    required this._storage,
-    required this._accountId,
-    required this._isMicrosoftAccount,
-    this._todoApi,
-    Future<OpenResult> Function(String filePath, {String? type})? openFileFn,
-    Future<bool> Function(Uri uri)? launchUrlFn,
-  }) : _openFileFn = openFileFn ?? _defaultOpenFile,
-       _launchUrlFn = launchUrlFn ?? _defaultLaunchUrl;
+class AttachmentService({
+  required final AttachmentStorage _storage,
+  required final String _accountId,
+  required final bool _isMicrosoftAccount,
+  final MicrosoftTodoApi? _todoApi,
+  Future<OpenResult> Function(String filePath, {String? type})? openFileFn,
+  Future<bool> Function(Uri uri)? launchUrlFn,
+}) {
+  this
+    : _openFileFn = openFileFn ?? _defaultOpenFile,
+      _launchUrlFn = launchUrlFn ?? _defaultLaunchUrl;
 
-  final AttachmentStorage _storage;
-  final String _accountId;
-  final bool _isMicrosoftAccount;
-  final MicrosoftTodoApi? _todoApi;
   final Future<OpenResult> Function(String filePath, {String? type})
   _openFileFn;
   final Future<bool> Function(Uri uri) _launchUrlFn;

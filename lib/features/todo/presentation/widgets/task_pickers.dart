@@ -121,12 +121,10 @@ String formatNoteUpdatedDateLabel(
   );
 }
 
-class DueDatePickResult {
-  const DueDatePickResult({this.date, this.cleared = false});
-
-  final DateTime? date;
-  final bool cleared;
-}
+class const DueDatePickResult({
+  final DateTime? date,
+  final bool cleared = false,
+}) {}
 
 /// Shared due-date bottom sheet matching `task_due_date_menu.xml`.
 Future<DueDatePickResult?> showDueDatePickerSheet(
@@ -331,12 +329,10 @@ Future<DateTime?> showReminderPickerSheet(
 
 enum CustomRecurrenceUnit { days, weeks, months, years }
 
-class RecurrencePickResult {
-  const RecurrencePickResult({required this.recurrence, this.rawRecurrence});
-
-  final RecurrenceType recurrence;
-  final Map<String, dynamic>? rawRecurrence;
-}
+class const RecurrencePickResult({
+  required final RecurrenceType recurrence,
+  final Map<String, dynamic>? rawRecurrence,
+}) {}
 
 String _unitLabel(AppLocalizations l10n, CustomRecurrenceUnit unit, int count) {
   return switch (unit) {

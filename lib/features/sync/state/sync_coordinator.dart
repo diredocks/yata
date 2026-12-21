@@ -47,20 +47,20 @@ abstract class SyncState with _$SyncState {
 
 /// Sync coordinator owning the independent Push/Pull lanes, foreground
 /// lifecycle, durable background handoff, and realtime intake.
-class SyncCoordinator {
-  SyncCoordinator({
-    required this._ref,
-    required this._repository,
-    required this._todoApi,
-    required this._backgroundScheduler,
-    required this._authClient,
-    required this._tokenStorage,
-    required this._realtimeEnabled,
-    required this._periodicEnabled,
-    required this._startupSyncEnabled,
-    required this._onStateChanged,
-    SyncState initialState = const SyncState(),
-  }) : _state = initialState;
+class SyncCoordinator({
+  required final Ref _ref,
+  required final TodoRepository _repository,
+  required final MicrosoftTodoApi _todoApi,
+  required final BackgroundSyncScheduler _backgroundScheduler,
+  required final MicrosoftAuthClient _authClient,
+  required final AuthTokenStorage _tokenStorage,
+  required final bool _realtimeEnabled,
+  required final bool _periodicEnabled,
+  required final bool _startupSyncEnabled,
+  required final void Function(SyncState next) _onStateChanged,
+  SyncState initialState = const SyncState(),
+}) {
+  this : _state = initialState;
 
   static const mutationDebounceDuration = Duration(milliseconds: 300);
   static const maxCoalesceDelay = Duration(seconds: 1);
@@ -70,17 +70,6 @@ class SyncCoordinator {
   static const _reconnectDebounceDuration = Duration(milliseconds: 500);
   static const _fallbackDebounceDuration = Duration(milliseconds: 200);
   static const _maxPendingRealtimeEvents = 200;
-
-  final Ref _ref;
-  final TodoRepository _repository;
-  final MicrosoftTodoApi _todoApi;
-  final BackgroundSyncScheduler _backgroundScheduler;
-  final MicrosoftAuthClient _authClient;
-  final AuthTokenStorage _tokenStorage;
-  final bool _realtimeEnabled;
-  final bool _periodicEnabled;
-  final bool _startupSyncEnabled;
-  final void Function(SyncState next) _onStateChanged;
 
   MicrosoftAccount? get _activeAccount {
     final active = _ref.read(accountProvider).activeAccount;

@@ -42,11 +42,7 @@ bool _sameCalendarDay(DateTime a, DateTime b) =>
 
 /// Handles task upserts, subtask synchronization, 409 conflict retries, and
 /// three-way note merging against Substrate.
-class TaskPushHandler {
-  const TaskPushHandler(this.ctx);
-
-  final PushContext ctx;
-
+class const TaskPushHandler(final PushContext ctx) {
   AsyncAppResult<Unit> pushTaskOp(SyncOutboxOp op) async {
     final task = ctx.resolveTask(op.localId);
     if (task == null) {

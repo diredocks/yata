@@ -153,17 +153,11 @@ bool _hunksOverlapOrTouchAtSamePoint(_EditHunk a, _EditHunk b) {
   return a.baseStart < b.baseEnd && b.baseStart < a.baseEnd;
 }
 
-class _EditHunk {
-  const _EditHunk({
-    required this.baseStart,
-    required this.baseEnd,
-    required this.replacement,
-  });
-
-  final int baseStart;
-  final int baseEnd;
-  final List<String> replacement;
-}
+class const _EditHunk({
+  required final int baseStart,
+  required final int baseEnd,
+  required final List<String> replacement,
+}) {}
 
 List<_EditHunk> _diffHunks(List<String> base, List<String> target) {
   final n = base.length;

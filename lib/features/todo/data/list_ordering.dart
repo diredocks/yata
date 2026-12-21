@@ -11,12 +11,10 @@ sealed class HomeSidebarEntry {
 }
 
 /// Collapsible folder group and its ordered member custom lists.
-final class HomeGroupEntry extends HomeSidebarEntry {
-  const HomeGroupEntry({required this.group, required this.lists});
-
-  final ListGroup group;
-  final List<TodoList> lists;
-
+final class const HomeGroupEntry({
+  required final ListGroup group,
+  required final List<TodoList> lists,
+}) extends HomeSidebarEntry {
   @override
   DateTime? get orderDateTime => group.orderDateTime;
 
@@ -25,11 +23,8 @@ final class HomeGroupEntry extends HomeSidebarEntry {
 }
 
 /// Top-level ungrouped custom list row in the sidebar.
-final class HomeListEntry extends HomeSidebarEntry {
-  const HomeListEntry({required this.list});
-
-  final TodoList list;
-
+final class const HomeListEntry({required final TodoList list})
+    extends HomeSidebarEntry {
   @override
   DateTime? get orderDateTime => list.orderDateTime;
 

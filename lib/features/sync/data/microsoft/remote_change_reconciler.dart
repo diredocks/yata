@@ -189,43 +189,24 @@ _reconcileRemoteTaskChanges({
 }
 
 /// Unified remote delta payload shared by Full/Delta Pulls and Realtime events.
-class RemoteDelta {
-  const RemoteDelta({
-    this.groups = const [],
-    this.folders = const [],
-    this.tasks = const [],
-    this.remoteSettings,
-    this.pruneGroups = false,
-    this.pruneFolders = false,
-    this.fullSyncedFolderRemoteIds = const {},
-  });
+class const RemoteDelta({
+  final List<RemoteFolderGroup> groups = const [],
+  final List<RemoteTodoFolder> folders = const [],
+  final List<RemoteTaskChange> tasks = const [],
+  final Map<String, String>? remoteSettings,
+  final bool pruneGroups = false,
+  final bool pruneFolders = false,
+  final Set<String> fullSyncedFolderRemoteIds = const {},
+}) {}
 
-  final List<RemoteFolderGroup> groups;
-  final List<RemoteTodoFolder> folders;
-  final List<RemoteTaskChange> tasks;
-  final Map<String, String>? remoteSettings;
-  final bool pruneGroups;
-  final bool pruneFolders;
-  final Set<String> fullSyncedFolderRemoteIds;
-}
-
-class ReconciledRemoteDelta {
-  const ReconciledRemoteDelta({
-    this.groups,
-    this.lists,
-    this.tasks,
-    this.remoteSettings,
-    this.hasUnhandledEntity = false,
-    this.deferredDeleteFolderRemoteIds = const {},
-  });
-
-  final List<ListGroup>? groups;
-  final List<TodoList>? lists;
-  final List<TaskItem>? tasks;
-  final Map<String, String>? remoteSettings;
-  final bool hasUnhandledEntity;
-  final Set<String> deferredDeleteFolderRemoteIds;
-
+class const ReconciledRemoteDelta({
+  final List<ListGroup>? groups,
+  final List<TodoList>? lists,
+  final List<TaskItem>? tasks,
+  final Map<String, String>? remoteSettings,
+  final bool hasUnhandledEntity = false,
+  final Set<String> deferredDeleteFolderRemoteIds = const {},
+}) {
   bool get hasChanges =>
       groups != null ||
       lists != null ||

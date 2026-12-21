@@ -14,47 +14,30 @@ import 'package:yata/features/sync/data/microsoft/remote_change_reconciler.dart'
 final _log = appLogFor('SyncEngine');
 
 /// Result returned by a completed [SubstratePullEngine.pull] pass.
-class PullOutcome {
-  const PullOutcome({
-    required this.groups,
-    required this.lists,
-    required this.tasks,
-    required this.syncedAt,
-    this.remoteSettings,
-    this.isSelective = false,
-    this.cancelled = false,
-  });
-
-  final List<ListGroup> groups;
-  final List<TodoList> lists;
-  final List<TaskItem> tasks;
+class const PullOutcome({
+  required final List<ListGroup> groups,
+  required final List<TodoList> lists,
+  required final List<TaskItem> tasks,
+  required final DateTime syncedAt,
 
   /// Null when the pass was selective or cancelled without settings.
-  final Map<String, String>? remoteSettings;
-  final DateTime syncedAt;
-  final bool isSelective;
-  final bool cancelled;
-}
+  final Map<String, String>? remoteSettings,
+  final bool isSelective = false,
+  final bool cancelled = false,
+}) {}
 
-enum _DeltaFetchMode {
+enum _DeltaFetchMode(final String label, {required final bool isFullFetch}) {
   forcedFull('full(forced)', isFullFetch: true),
   recovered410('full(410)', isFullFetch: true),
   initialFull('full(initial)', isFullFetch: true),
   delta('delta', isFullFetch: false),
-  missing('missing', isFullFetch: false);
-
-  const _DeltaFetchMode(this.label, {required this.isFullFetch});
-
-  final String label;
-  final bool isFullFetch;
+  missing('missing', isFullFetch: false),
 }
 
-class _DeltaFetchResult<T> {
-  const _DeltaFetchResult({required this.page, required this.mode});
-
-  final DeltaPageResult<T> page;
-  final _DeltaFetchMode mode;
-
+class const _DeltaFetchResult<T>({
+  required final DeltaPageResult<T> page,
+  required final _DeltaFetchMode mode,
+}) {
   bool get didFullFetch => mode.isFullFetch;
 }
 
@@ -66,35 +49,23 @@ final class _PullCancelled extends _PullFetch {
   const _PullCancelled();
 }
 
-final class _RemotePullPatch extends _PullFetch {
-  const _RemotePullPatch({
-    required this.forceFullSync,
-    required this.isSelective,
-    this.remoteSettings,
-    this.groupsFetch,
-    this.foldersFetch,
-    this.taskFetchesByFolderRemoteId = const {},
-  });
-
-  final bool forceFullSync;
-  final bool isSelective;
-  final Map<String, String>? remoteSettings;
-  final _DeltaFetchResult<RemoteFolderGroup>? groupsFetch;
-  final _DeltaFetchResult<RemoteTodoFolder>? foldersFetch;
+final class const _RemotePullPatch({
+  required final bool forceFullSync,
+  required final bool isSelective,
+  final Map<String, String>? remoteSettings,
+  final _DeltaFetchResult<RemoteFolderGroup>? groupsFetch,
+  final _DeltaFetchResult<RemoteTodoFolder>? foldersFetch,
   final Map<String, _DeltaFetchResult<RemoteTodoTask>>
-  taskFetchesByFolderRemoteId;
-}
+      taskFetchesByFolderRemoteId =
+      const {},
+}) extends _PullFetch {}
 
 /// Stateless remote fetcher & patch reconciler for Substrate v1 delta endpoints.
 ///
 /// Network fetches never hold local entity snapshots and never advance saved
 /// `deltaLink`s until reconciliation commits synchronously against live state.
-class SubstratePullEngine {
-  const SubstratePullEngine(this.todoApi);
-
+class const SubstratePullEngine(final MicrosoftTodoApi todoApi) {
   static const int _maxConcurrentFolderFetches = 4;
-
-  final MicrosoftTodoApi todoApi;
 
   /// Fetches remote settings, groups, folders, and/or tasks (or just
   /// [onlyFolderRemoteIds] when performing a selective follow-up pull), then

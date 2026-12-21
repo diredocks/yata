@@ -4,10 +4,7 @@ import 'package:logging/logging.dart';
 const Duration _duplicateWindow = Duration(seconds: 3);
 const int _maxTrackedMessages = 256;
 
-class _MessageHistory {
-  _MessageHistory(this.lastPrintedAt);
-
-  DateTime lastPrintedAt;
+class _MessageHistory(var DateTime lastPrintedAt) {
   int suppressed = 0;
 }
 

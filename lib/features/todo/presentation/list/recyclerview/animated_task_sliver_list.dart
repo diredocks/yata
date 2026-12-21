@@ -291,22 +291,22 @@ class const AnimatedReorderableTaskSliver({
       _AnimatedReorderableTaskSliverState();
 }
 
-class _ReorderableItemEntry {
-  _ReorderableItemEntry.live(this.task)
-    : isExiting = false,
-      isSwipedOut = false,
-      exitController = null;
-
+class _ReorderableItemEntry.live(
+  var TaskItem task, {
+  final bool isExiting = false,
+  final bool isSwipedOut = false,
+  final AnimationController? exitController,
+}) {
   _ReorderableItemEntry.exiting(
-    this.task,
-    this.exitController, {
-    required this.isSwipedOut,
-  }) : isExiting = true;
-
-  TaskItem task;
-  final bool isExiting;
-  final bool isSwipedOut;
-  final AnimationController? exitController;
+    TaskItem task,
+    AnimationController? exitController, {
+    required bool isSwipedOut,
+  }) : this.live(
+         task,
+         isExiting: true,
+         isSwipedOut: isSwipedOut,
+         exitController: exitController,
+       );
 }
 
 class _AnimatedReorderableTaskSliverState
@@ -616,23 +616,19 @@ bool _didSurvivingOrderChange(
   return !const ListEquality<String>().equals(oldSurviving, nextSurviving);
 }
 
-class _CapturedPosition {
-  const _CapturedPosition({required this.laidOutY, required this.visualY});
-
-  final double laidOutY;
-  final double visualY;
-}
+class const _CapturedPosition({
+  required final double laidOutY,
+  required final double visualY,
+}) {}
 
 /// Coordinates pixel-exact FLIP (First-Last-Invert-Play) vertical move
 /// animations across items in a sliver list without widget-tree rebuilds.
-class _FlipCoordinator {
-  _FlipCoordinator({required this.vsync, required this.ancestorProvider});
-
+class _FlipCoordinator({
+  required final TickerProvider vsync,
+  required final RenderBox? Function() ancestorProvider,
+}) {
   static const _moveDuration = Duration(milliseconds: 250);
   static const _maxAnimateDelta = 2000.0;
-
-  final TickerProvider vsync;
-  final RenderBox? Function() ancestorProvider;
 
   final Map<String, _RenderFlipItem> _renderItems = {};
   final Map<String, _CapturedPosition> _pendingPositions = {};
@@ -764,11 +760,10 @@ class const _FlipItem({
   }
 }
 
-class _RenderFlipItem extends RenderProxyBox {
-  _RenderFlipItem({required this._id, required this._coordinator});
-
-  String _id;
-  _FlipCoordinator _coordinator;
+class _RenderFlipItem({
+  required var String _id,
+  required var _FlipCoordinator _coordinator,
+}) extends RenderProxyBox {
   double currentOffsetY = 0.0;
 
   void update({required String id, required _FlipCoordinator coordinator}) {

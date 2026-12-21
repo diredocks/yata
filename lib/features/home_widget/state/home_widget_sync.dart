@@ -89,18 +89,19 @@ class HomeWidgetAutoSyncNotifier extends _$HomeWidgetAutoSyncNotifier {
 }
 
 /// Coordinates app-side home widget synchronization, lifecycle, and click URIs.
-class HomeWidgetSyncController with WidgetsBindingObserver {
-  HomeWidgetSyncController({
-    required this._ref,
-    required this._prefs,
-    required this._service,
-    required this._eventProcessor,
-  }) : _lastKnownMutationMs = _prefs.getInt(kWidgetLastMutationMsKey) ?? 0,
-       _isAppForeground =
-           WidgetsBinding.instance.lifecycleState != AppLifecycleState.paused,
-       _strings = HomeWidgetStrings.fromLocales(
-         PlatformDispatcher.instance.locales,
-       ) {
+class HomeWidgetSyncController({
+  required final Ref _ref,
+  required final SharedPreferences _prefs,
+  required final HomeWidgetService _service,
+  required final WidgetEventProcessor _eventProcessor,
+}) with WidgetsBindingObserver {
+  this
+    : _lastKnownMutationMs = _prefs.getInt(kWidgetLastMutationMsKey) ?? 0,
+      _isAppForeground =
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.paused,
+      _strings = HomeWidgetStrings.fromLocales(
+        PlatformDispatcher.instance.locales,
+      ) {
     WidgetsBinding.instance.addObserver(this);
     _syncRequestSub = _service.widgetSyncRequests.listen((reason) {
       unawaited(syncFromWidget(reason: reason));
@@ -112,10 +113,6 @@ class HomeWidgetSyncController with WidgetsBindingObserver {
     });
   }
 
-  final Ref _ref;
-  final SharedPreferences _prefs;
-  final HomeWidgetService _service;
-  final WidgetEventProcessor _eventProcessor;
   final StreamController<HomeWidgetAction> _actionsController =
       StreamController<HomeWidgetAction>.broadcast();
 

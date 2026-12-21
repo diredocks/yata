@@ -41,13 +41,11 @@ class _AccountCache {
 ///
 /// A repository instance is bound to one account/prefs session, so callers
 /// never pass account or scope keys around.
-class TodoRepository {
-  TodoRepository(
-    this._db, {
-    this.accountKey = 'default',
-    this.scopeKey = 'default',
-  });
-
+class TodoRepository(
+  final TodoDatabase _db, {
+  final String accountKey = 'default',
+  final String scopeKey = 'default',
+}) {
   factory TodoRepository.forSession(
     TodoDatabase database,
     SessionScope session,
@@ -69,10 +67,6 @@ class TodoRepository {
   /// Cache buckets are shared by every repository over the same database, so a
   /// second instance for the same session sees the same data.
   static final Expando<Map<String, _AccountCache>> _caches = Expando();
-
-  final TodoDatabase _db;
-  final String accountKey;
-  final String scopeKey;
 
   _AccountCache get _cache {
     final perDb = _caches[_db] ??= <String, _AccountCache>{};

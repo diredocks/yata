@@ -35,21 +35,13 @@ const List<String> _defaultListEmojis = [
   '📝',
 ];
 
-class ListEditorResult {
-  const ListEditorResult({
-    required this.title,
-    this.emoji,
-    required this.themeColor,
-    this.themePhoto,
-    this.customBackgroundPath,
-  });
-
-  final String title;
-  final String? emoji;
-  final ListThemeColor themeColor;
-  final ListThemePhoto? themePhoto;
-  final String? customBackgroundPath;
-}
+class const ListEditorResult({
+  required final String title,
+  final String? emoji,
+  required final ListThemeColor themeColor,
+  final ListThemePhoto? themePhoto,
+  final String? customBackgroundPath,
+}) {}
 
 /// Unified list creation & editing dialog matching `edit_list_dialog.xml`
 /// (`tasksview/renamelist/RenameTaskListDialogFragment`).

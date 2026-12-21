@@ -2,17 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 
-class MethodChannelEvents<T> {
-  MethodChannelEvents({
-    required this.channel,
-    required this.method,
-    required this.decode,
-  });
-
-  final MethodChannel channel;
-  final String method;
-  final T Function(Object? arguments) decode;
-
+class MethodChannelEvents<T>({
+  required final MethodChannel channel,
+  required final String method,
+  required final T Function(Object? arguments) decode,
+}) {
   Stream<T>? _stream;
 
   Stream<T> get stream {

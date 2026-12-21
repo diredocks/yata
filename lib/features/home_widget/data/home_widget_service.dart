@@ -114,20 +114,13 @@ HomeWidgetService homeWidgetService(Ref ref) {
   return HomeWidgetService(const FlutterHomeWidgetTransport());
 }
 
-class _PendingCommit {
-  _PendingCommit({
-    required this.payloadJson,
-    required this.ackedOpId,
-    required this.clearRefreshing,
-    required this.force,
-    required this.notifyWidget,
-  });
-
-  String payloadJson;
-  int ackedOpId;
-  bool clearRefreshing;
-  bool force;
-  bool notifyWidget;
+class _PendingCommit({
+  required var String payloadJson,
+  required var int ackedOpId,
+  required var bool clearRefreshing,
+  required var bool force,
+  required var bool notifyWidget,
+}) {
   final Completer<void> done = Completer<void>();
 
   void coalesce({
@@ -145,11 +138,7 @@ class _PendingCommit {
   }
 }
 
-class HomeWidgetService {
-  HomeWidgetService(this._transport);
-
-  final HomeWidgetTransport _transport;
-
+class HomeWidgetService(final HomeWidgetTransport _transport) {
   String? _lastCommittedPayloadJson;
   String? _lastConsumedInitialUri;
 

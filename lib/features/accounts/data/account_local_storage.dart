@@ -4,21 +4,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yata/shared/data/session_scope.dart';
 import 'package:yata/shared/models/account.dart';
 
-class AccountSnapshot {
-  const AccountSnapshot({
-    required this.accounts,
-    required this.activeAccountId,
-  });
+class const AccountSnapshot({
+  required final List<Account> accounts,
+  required final String? activeAccountId,
+}) {}
 
-  final List<Account> accounts;
-  final String? activeAccountId;
-}
-
-class AccountLocalStorage {
-  AccountLocalStorage(this._prefs);
-
-  final SharedPreferences _prefs;
-
+class AccountLocalStorage(final SharedPreferences _prefs) {
   static const accountsKey = 'yata.accounts';
   static const activeAccountIdKey = 'yata.active_account_id';
 
