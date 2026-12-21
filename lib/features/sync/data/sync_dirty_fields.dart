@@ -4,13 +4,23 @@ import 'package:yata/shared/models/task_item.dart';
 import 'package:yata/shared/models/todo_list.dart';
 
 /// Per-field dirty markers for [ListGroup] pushed incrementally in Phase 4.
-enum GroupDirtyField { name, orderDateTime }
+enum GroupDirtyField() {
+  name,
+  orderDateTime,
+}
 
 /// Per-field dirty markers for [TodoList] pushed incrementally in Phase 5.
-enum ListDirtyField { name, group, theme, sort, showCompleted, orderDateTime }
+enum ListDirtyField() {
+  name,
+  group,
+  theme,
+  sort,
+  showCompleted,
+  orderDateTime,
+}
 
 /// Per-field dirty markers for [TaskItem] pushed incrementally in Phase 10a.
-enum TaskDirtyField {
+enum TaskDirtyField() {
   subject,
   body,
   status,

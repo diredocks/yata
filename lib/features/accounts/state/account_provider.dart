@@ -39,9 +39,7 @@ MsaInteractiveSignInClient msaInteractiveSignIn(Ref ref) {
 ExternalUrlLauncher externalUrlLauncher(Ref ref) => launchExternalUrl;
 
 @freezed
-abstract class AccountState with _$AccountState {
-  const AccountState._();
-
+abstract class const AccountState._() with _$AccountState {
   const factory AccountState({
     required List<Account> accounts,
     required String? activeAccountId,
@@ -57,7 +55,7 @@ abstract class AccountState with _$AccountState {
 }
 
 @Riverpod(keepAlive: true)
-class AccountNotifier extends _$AccountNotifier {
+class AccountNotifier() extends _$AccountNotifier {
   @override
   AccountState build() {
     final snapshot = ref.watch(accountLocalStorageProvider).load();

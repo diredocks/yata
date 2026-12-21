@@ -11,8 +11,11 @@ typedef SystemFontRegistrar = Future<void> Function(
   List<Uint8List> fonts,
 );
 
-class SystemFontLoader {
-  SystemFontLoader({MethodChannel? channel, SystemFontRegistrar? registrar})
+class SystemFontLoader({
+  MethodChannel? channel,
+  SystemFontRegistrar? registrar,
+}) {
+  this
     : _channel = channel ?? const MethodChannel(channelName),
       _registrar = registrar ?? _registerWithEngine;
 

@@ -14,6 +14,8 @@ linter:
   rules:
     always_use_package_imports: true
     prefer_single_quotes: true
+    unnecessary_primary_constructor_body: true
+    use_primary_constructors: true
 
 plugins:
   riverpod_lint: ^3.2.0

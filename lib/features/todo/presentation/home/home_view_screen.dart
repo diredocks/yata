@@ -26,7 +26,7 @@ class const HomeViewScreen({
   ConsumerState<HomeViewScreen> createState() => _HomeViewScreenState();
 }
 
-class _HomeViewScreenState extends ConsumerState<HomeViewScreen> {
+class _HomeViewScreenState() extends ConsumerState<HomeViewScreen> {
   bool _accountMenuExpanded = false;
 
   Future<void> _openAddAccount() async {

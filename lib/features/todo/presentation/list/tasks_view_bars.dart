@@ -9,9 +9,13 @@ import 'package:yata/shared/models/todo_list.dart';
 import 'package:yata/shared/theme/todo_theme.dart';
 import 'package:yata/features/todo/presentation/list/tasks_view_dialogs.dart';
 
-enum TasksViewMode { browsing, reordering, multiSelecting }
+enum TasksViewMode() {
+  browsing,
+  reordering,
+  multiSelecting,
+}
 
-enum ListMenuAction {
+enum ListMenuAction() {
   rename,
   sort,
   groupBy,
@@ -24,7 +28,13 @@ enum ListMenuAction {
   delete,
 }
 
-enum MultiSelectAction { selectOrClearAll, important, move, copy, delete }
+enum MultiSelectAction() {
+  selectOrClearAll,
+  important,
+  move,
+  copy,
+  delete,
+}
 
 PopupMenuItem<T> buildTasksPopupMenuItem<T>({
   required T value,

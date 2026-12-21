@@ -7,7 +7,13 @@ import 'package:yata/shared/models/task_item.dart';
 import 'package:yata/shared/models/todo_list.dart';
 
 /// Bucket categories for the Planned smart list when using default order.
-enum PlannedBucket { earlier, today, tomorrow, thisWeek, later }
+enum PlannedBucket() {
+  earlier,
+  today,
+  tomorrow,
+  thisWeek,
+  later,
+}
 
 /// Resolves the localized display title for a [TodoList].
 String localizedListTitle(AppLocalizations l10n, TodoList list) {

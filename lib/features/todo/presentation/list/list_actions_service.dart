@@ -14,16 +14,17 @@ final _log = appLogFor('ListActionsService');
 
 const String kShortcutChannelName = 'top.clickfling.yata/shortcut';
 
-enum ShortcutPinResult { requested, updated }
+enum ShortcutPinResult() {
+  requested,
+  updated,
+}
 
 String shortcutIdForList(String? accountId, String listId) =>
     '${accountId ?? 'local'}|$listId';
 
 /// Bridges list-level platform actions: Share (via `share_plus`), Print (via
 /// `printing`), and Homescreen Shortcut (via Android [kShortcutChannelName]).
-class ListActionsService {
-  const ListActionsService();
-
+class const ListActionsService() {
   static const MethodChannel _channel = MethodChannel(kShortcutChannelName);
 
   static bool get _isAndroid => !kIsWeb && Platform.isAndroid;

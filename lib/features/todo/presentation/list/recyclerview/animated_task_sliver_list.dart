@@ -19,7 +19,8 @@ class const AnimatedTaskSliverList({
   State<AnimatedTaskSliverList> createState() => _AnimatedTaskSliverListState();
 }
 
-class _AnimatedTaskSliverListState extends State<AnimatedTaskSliverList>
+class _AnimatedTaskSliverListState()
+    extends State<AnimatedTaskSliverList>
     with TickerProviderStateMixin {
   static const _insertDuration = Duration(milliseconds: 220);
   static const _removeDuration = Duration(milliseconds: 220);
@@ -197,7 +198,7 @@ class const CollapsibleTaskBucketSliver({
       _CollapsibleTaskBucketSliverState();
 }
 
-class _CollapsibleTaskBucketSliverState
+class _CollapsibleTaskBucketSliverState()
     extends State<CollapsibleTaskBucketSliver>
     with SingleTickerProviderStateMixin {
   static const _fadeDuration = Duration(milliseconds: 150);
@@ -309,7 +310,7 @@ class _ReorderableItemEntry.live(
        );
 }
 
-class _AnimatedReorderableTaskSliverState
+class _AnimatedReorderableTaskSliverState()
     extends State<AnimatedReorderableTaskSliver>
     with TickerProviderStateMixin {
   static const _insertDuration = Duration(milliseconds: 220);

@@ -10,9 +10,10 @@ import 'package:yata/features/search/presentation/search_screen.dart';
 import 'package:yata/features/todo/presentation/list/richentry/task_entry_sheet.dart';
 import 'package:yata/features/todo/presentation/list/tasks_view_screen.dart';
 
-class _FakeQuickActionsTransport implements QuickActionsTransport {
-  _FakeQuickActionsTransport({this.supported = true, this.throwOnSet = false});
-
+class _FakeQuickActionsTransport({
+  this.supported = true,
+  this.throwOnSet = false,
+}) implements QuickActionsTransport {
   final bool supported;
   final bool throwOnSet;
   void Function(String type)? onAction;

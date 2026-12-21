@@ -23,9 +23,15 @@ class const SwipeableTaskCard({
   State<SwipeableTaskCard> createState() => _SwipeableTaskCardState();
 }
 
-enum _SwipeAnimPhase { idle, flingRight, flingLeft, snapBack }
+enum _SwipeAnimPhase() {
+  idle,
+  flingRight,
+  flingLeft,
+  snapBack,
+}
 
-class _SwipeableTaskCardState extends State<SwipeableTaskCard>
+class _SwipeableTaskCardState()
+    extends State<SwipeableTaskCard>
     with SingleTickerProviderStateMixin {
   static const double _swipeThreshold = 0.4;
   static const double _flingVelocityThreshold = 1100.0;

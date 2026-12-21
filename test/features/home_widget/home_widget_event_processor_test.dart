@@ -11,9 +11,8 @@ import 'package:yata/features/sync/state/sync_provider.dart';
 
 import '../../helpers/home_widget_fakes.dart';
 
-class _FakeSyncNotifier extends SyncNotifier {
-  _FakeSyncNotifier({this.onSyncNow, this.onScheduleDebouncedSync});
-
+class _FakeSyncNotifier({this.onSyncNow, this.onScheduleDebouncedSync})
+    extends SyncNotifier {
   final Future<void> Function()? onSyncNow;
   final VoidCallback? onScheduleDebouncedSync;
 

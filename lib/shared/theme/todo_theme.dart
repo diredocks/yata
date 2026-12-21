@@ -4,9 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:yata/shared/models/todo_list.dart';
 
-class TodoColors {
-  TodoColors._();
-
+class TodoColors._() {
   static const Color attentionLight = Color(0xFF1174E4);
   static const Color attentionDark = Color(0xFF0F93FF);
   static const Color blue100 = Color(0xFF0078D4);
@@ -326,9 +324,7 @@ class TodoColors {
   }
 }
 
-class TodoTheme {
-  TodoTheme._();
-
+class TodoTheme._() {
   /// Returns a [SystemUiOverlayStyle] whose status bar icon brightness contrasts
   /// with a background of [backgroundBrightness].
   static SystemUiOverlayStyle systemUiOverlayStyleForBrightness(

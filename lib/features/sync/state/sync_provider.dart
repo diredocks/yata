@@ -67,7 +67,7 @@ bool startupSyncEnabled(Ref ref) => true;
 
 /// Thin Riverpod bridge around [SyncCoordinator].
 @Riverpod(keepAlive: true)
-class SyncNotifier extends _$SyncNotifier {
+class SyncNotifier() extends _$SyncNotifier {
   SyncCoordinator? _coordinator;
 
   @override

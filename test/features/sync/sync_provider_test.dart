@@ -699,9 +699,8 @@ void main() {
   });
 }
 
-class _BlockingSecondFolderApi extends FakeSubstrateApi {
-  _BlockingSecondFolderApi(this.folder1Pulled, this.folder2Release);
-
+class _BlockingSecondFolderApi(this.folder1Pulled, this.folder2Release)
+    extends FakeSubstrateApi {
   final Completer<void> folder1Pulled;
   final Completer<void> folder2Release;
 

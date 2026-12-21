@@ -17,8 +17,8 @@ AttachmentStorage attachmentStorage(Ref ref) {
   return AttachmentStorage();
 }
 
-class AttachmentStorage {
-  AttachmentStorage({Future<Directory> Function()? storageRootProvider})
+class AttachmentStorage({Future<Directory> Function()? storageRootProvider}) {
+  this
     : _storageRootProvider =
           storageRootProvider ?? getApplicationSupportDirectory;
 

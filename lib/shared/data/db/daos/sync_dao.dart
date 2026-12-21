@@ -9,9 +9,9 @@ part 'sync_dao.g.dart';
 @DriftAccessor(
   tables: [SyncOutboxRecords, AccountSyncStateRecords, TaskDeltaLinkRecords],
 )
-class SyncDao extends DatabaseAccessor<TodoDatabase> with _$SyncDaoMixin {
-  SyncDao(super.attachedDatabase);
-
+class SyncDao(super.attachedDatabase)
+    extends DatabaseAccessor<TodoDatabase>
+    with _$SyncDaoMixin {
   Future<List<SyncOutboxRecord>> selectOutbox(String accountKey) =>
       (select(syncOutboxRecords)
             ..where((t) => t.accountKey.equals(accountKey))

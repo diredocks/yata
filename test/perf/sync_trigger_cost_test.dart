@@ -109,9 +109,7 @@ Future<void> _waitForSync(SyncTestHarness h) async {
 }
 
 /// Fake with a fixed per-request round-trip cost.
-class _LatencyApi extends FakeSubstrateApi {
-  _LatencyApi(this.latency);
-
+class _LatencyApi(this.latency) extends FakeSubstrateApi {
   final Duration latency;
 
   Future<T> _rtt<T>(Future<T> Function() inner) async {

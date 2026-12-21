@@ -38,7 +38,7 @@ class const _AppToast({
   State<_AppToast> createState() => _AppToastState();
 }
 
-class _AppToastState extends State<_AppToast> {
+class _AppToastState() extends State<_AppToast> {
   Timer? _dismissTimer;
   bool _visible = false;
 

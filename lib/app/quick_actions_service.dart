@@ -24,7 +24,7 @@ enum QuickActionType(final String id) {
 }
 
 /// Abstract transport so tests can verify quick actions without OS channels.
-abstract class QuickActionsTransport {
+abstract class QuickActionsTransport() {
   bool get isSupported;
 
   Future<void> initialize(void Function(String type) onAction);
@@ -32,10 +32,10 @@ abstract class QuickActionsTransport {
   Future<void> setShortcutItems(List<ShortcutItem> items);
 }
 
-class PlatformQuickActionsTransport implements QuickActionsTransport {
-  const PlatformQuickActionsTransport([
-    QuickActions quickActions = const QuickActions(),
-  ]) : _quickActions = quickActions;
+class const PlatformQuickActionsTransport([
+  QuickActions quickActions = const QuickActions(),
+]) implements QuickActionsTransport {
+  this : _quickActions = quickActions;
 
   final QuickActions _quickActions;
 

@@ -53,7 +53,8 @@ class const TaskEntrySheet({
   State<TaskEntrySheet> createState() => _TaskEntrySheetState();
 }
 
-class _TaskEntrySheetState extends State<TaskEntrySheet>
+class _TaskEntrySheetState()
+    extends State<TaskEntrySheet>
     with WidgetsBindingObserver {
   final _controller = TextEditingController();
   final _focusNode = FocusNode();

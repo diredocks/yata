@@ -34,7 +34,8 @@ class const StepsSection({
   State<StepsSection> createState() => _StepsSectionState();
 }
 
-class _StepsSectionState extends State<StepsSection>
+class _StepsSectionState()
+    extends State<StepsSection>
     with TickerProviderStateMixin {
   static const _insertDuration = Duration(milliseconds: 220);
   static const _removeDuration = Duration(milliseconds: 220);

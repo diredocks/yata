@@ -229,7 +229,8 @@ class const _EdgeSafeRefreshIndicator({
       _EdgeSafeRefreshIndicatorState();
 }
 
-class _EdgeSafeRefreshIndicatorState extends State<_EdgeSafeRefreshIndicator> {
+class _EdgeSafeRefreshIndicatorState()
+    extends State<_EdgeSafeRefreshIndicator> {
   final Set<int> _edgePointers = <int>{};
 
   @override

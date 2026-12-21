@@ -327,7 +327,12 @@ Future<DateTime?> showReminderPickerSheet(
   }
 }
 
-enum CustomRecurrenceUnit { days, weeks, months, years }
+enum CustomRecurrenceUnit() {
+  days,
+  weeks,
+  months,
+  years,
+}
 
 class const RecurrencePickResult({
   required final RecurrenceType recurrence,
@@ -496,7 +501,7 @@ class const _CustomRecurrenceDialog({
       _CustomRecurrenceDialogState();
 }
 
-class _CustomRecurrenceDialogState extends State<_CustomRecurrenceDialog> {
+class _CustomRecurrenceDialogState() extends State<_CustomRecurrenceDialog> {
   late final TextEditingController _controller;
   late CustomRecurrenceUnit _unit;
   late final Set<int> _selectedDays;

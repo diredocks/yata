@@ -11,9 +11,7 @@ part 'remote_deletion_provider.g.dart';
 /// device (or a server-side prune / delete-wins conflict) removed them.
 /// Local user deletions never reach this provider.
 @freezed
-abstract class RemoteDeletionState with _$RemoteDeletionState {
-  const RemoteDeletionState._();
-
+abstract class const RemoteDeletionState._() with _$RemoteDeletionState {
   const factory RemoteDeletionState({
     @Default(0) int sequence,
     @Default(<String>{}) Set<String> latestTaskIds,
@@ -26,7 +24,7 @@ abstract class RemoteDeletionState with _$RemoteDeletionState {
 }
 
 @Riverpod(keepAlive: true)
-class RemoteDeletionNotifier extends _$RemoteDeletionNotifier {
+class RemoteDeletionNotifier() extends _$RemoteDeletionNotifier {
   @override
   RemoteDeletionState build() {
     ref.watch(accountProvider.select((s) => s.activeAccountId));

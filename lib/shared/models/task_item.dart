@@ -2,7 +2,14 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'task_item.freezed.dart';
 
-enum RecurrenceType { none, daily, weekdays, weekly, monthly, yearly }
+enum RecurrenceType() {
+  none,
+  daily,
+  weekdays,
+  weekly,
+  monthly,
+  yearly,
+}
 
 @freezed
 abstract class TaskStep with _$TaskStep {
@@ -16,9 +23,7 @@ abstract class TaskStep with _$TaskStep {
 }
 
 @freezed
-abstract class TaskAttachment with _$TaskAttachment {
-  const TaskAttachment._();
-
+abstract class const TaskAttachment._() with _$TaskAttachment {
   const factory TaskAttachment({
     required String id,
     required String displayName,
@@ -64,9 +69,7 @@ abstract class TaskAttachment with _$TaskAttachment {
 }
 
 @freezed
-abstract class TaskItem with _$TaskItem {
-  const TaskItem._();
-
+abstract class const TaskItem._() with _$TaskItem {
   const factory TaskItem({
     required String id,
     required String listId,

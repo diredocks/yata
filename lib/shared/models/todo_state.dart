@@ -7,9 +7,7 @@ import 'package:yata/shared/models/todo_list.dart';
 part 'todo_state.freezed.dart';
 
 @freezed
-abstract class TodoState with _$TodoState {
-  const TodoState._();
-
+abstract class const TodoState._() with _$TodoState {
   const factory TodoState({
     required List<TodoList> lists,
     required List<ListGroup> groups,

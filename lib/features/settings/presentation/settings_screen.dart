@@ -21,7 +21,8 @@ class const SettingsScreen({super.key}) extends ConsumerStatefulWidget {
   ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends ConsumerState<SettingsScreen>
+class _SettingsScreenState()
+    extends ConsumerState<SettingsScreen>
     with WidgetsBindingObserver {
   NotificationPermissionStatus _permissionStatus =
       const NotificationPermissionStatus();

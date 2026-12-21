@@ -34,7 +34,7 @@ const String kWidgetRefreshRequestedKey = 'widget_refresh_requested';
 const String kWidgetIsRefreshingKey = 'widget_is_refreshing';
 const String kWidgetRefreshStartedMsKey = 'widget_refresh_started_ms';
 
-abstract class HomeWidgetTransport {
+abstract class HomeWidgetTransport() {
   Future<T?> getData<T>(String key);
   Future<void> saveData(String key, Object? value);
   Future<void> updateWidget();
@@ -43,9 +43,7 @@ abstract class HomeWidgetTransport {
   Stream<String> get widgetSyncRequests;
 }
 
-class FlutterHomeWidgetTransport implements HomeWidgetTransport {
-  const FlutterHomeWidgetTransport();
-
+class const FlutterHomeWidgetTransport() implements HomeWidgetTransport {
   static const MethodChannel _channel = MethodChannel(kWidgetSyncChannelName);
 
   static final Stream<String> _syncRequests = MethodChannelEvents<String>(

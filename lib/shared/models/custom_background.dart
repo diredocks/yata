@@ -4,9 +4,7 @@ part 'custom_background.freezed.dart';
 
 /// Persisted metadata for a user-imported custom background image.
 @freezed
-abstract class CustomBackground with _$CustomBackground {
-  const CustomBackground._();
-
+abstract class const CustomBackground._() with _$CustomBackground {
   const factory CustomBackground({
     required String id,
     required String filePath,

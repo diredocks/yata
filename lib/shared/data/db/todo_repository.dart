@@ -22,7 +22,7 @@ final TodoDatabase sharedFallbackTodoDatabase = TodoDatabase();
 @Riverpod(keepAlive: true)
 TodoDatabase todoDatabase(Ref ref) => sharedFallbackTodoDatabase;
 
-class _AccountCache {
+class _AccountCache() {
   List<TodoList>? lists;
   List<ListGroup> groups = const [];
   List<TaskItem> tasks = const [];

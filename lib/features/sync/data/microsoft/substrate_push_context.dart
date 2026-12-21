@@ -42,7 +42,11 @@ class const OutboxPushOutcome({
 
 /// Filters which Outbox operations a push pass drains so slow attachment
 /// uploads can run on a dedicated transfer lane without blocking metadata sync.
-enum PushLaneFilter { all, metadataOnly, attachmentsOnly }
+enum PushLaneFilter() {
+  all,
+  metadataOnly,
+  attachmentsOnly,
+}
 
 /// Shared per-pass push state, live entity resolution, and commit helpers
 /// used by entity-specific push handlers and the stage runner.

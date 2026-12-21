@@ -18,7 +18,7 @@ final _log = appLogFor('MsaAuth');
 
 /// Fixed personal Microsoft Account (MSA) OAuth2 constants extracted from
 /// Microsoft To Do 2.178 (`MsaSignInActivity` / `UserProfileProvider`).
-abstract final class MsaAuthConfig {
+abstract final class MsaAuthConfig() {
   static const clientId = '000000004C18365E';
   static const clientSecret = 'jnHdzbxXzkKuiFMlNE-We3mEyUwWkT8e';
   static const redirectUri = 'https://login.live.com/oauth20_desktop.srf';
@@ -153,7 +153,7 @@ Future<AppResult<T>> _guardAuthCall<T extends Object>(
 }) => guardAsync(call, operation: operation, onError: _mapAuthError);
 
 /// Interface for personal MSA OAuth2, Substrate profile & To Do autodiscovery.
-abstract class MicrosoftAuthClient {
+abstract class MicrosoftAuthClient() {
   /// Builds the MSA OAuth2 authorize URL for WebView or system browser sign-in.
   String buildAuthorizeUrl({String? loginHint, String? uaid});
 
@@ -202,9 +202,9 @@ abstract class MicrosoftAuthClient {
   });
 }
 
-class HttpMicrosoftAuthClient implements MicrosoftAuthClient {
-  HttpMicrosoftAuthClient({http.Client? httpClient})
-    : _http = httpClient ?? http.Client();
+class HttpMicrosoftAuthClient({http.Client? httpClient})
+    implements MicrosoftAuthClient {
+  this : _http = httpClient ?? http.Client();
 
   final http.Client _http;
 

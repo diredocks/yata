@@ -6,9 +6,7 @@ part 'account.freezed.dart';
 part 'account.g.dart';
 
 @Freezed(unionKey: 'accountType', fallbackUnion: 'local')
-sealed class Account with _$Account {
-  const Account._();
-
+sealed class const Account._() with _$Account {
   const factory Account.local({
     required String id,
     required String displayName,

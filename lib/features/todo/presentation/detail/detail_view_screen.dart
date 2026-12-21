@@ -63,7 +63,7 @@ class const DetailViewScreen({
   ConsumerState<DetailViewScreen> createState() => _DetailViewScreenState();
 }
 
-class _DetailViewScreenState extends ConsumerState<DetailViewScreen> {
+class _DetailViewScreenState() extends ConsumerState<DetailViewScreen> {
   void _close() {
     final onClose = widget.onClose;
     if (onClose != null) {

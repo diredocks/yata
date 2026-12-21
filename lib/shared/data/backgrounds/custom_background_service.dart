@@ -25,9 +25,8 @@ class const CustomBackgroundTooLargeException([final int? sizeBytes])
 }
 
 /// Copies and deletes custom background image files without compressing them.
-class CustomBackgroundService {
-  CustomBackgroundService({Future<Directory> Function()? baseDirProvider})
-    : _baseDirProvider = baseDirProvider ?? getApplicationDocumentsDirectory;
+class CustomBackgroundService({Future<Directory> Function()? baseDirProvider}) {
+  this : _baseDirProvider = baseDirProvider ?? getApplicationDocumentsDirectory;
 
   static const Uuid _uuid = Uuid();
 

@@ -15,9 +15,9 @@ part 'entity_dao.g.dart';
     TaskAttachmentRecords,
   ],
 )
-class EntityDao extends DatabaseAccessor<TodoDatabase> with _$EntityDaoMixin {
-  EntityDao(super.attachedDatabase);
-
+class EntityDao(super.attachedDatabase)
+    extends DatabaseAccessor<TodoDatabase>
+    with _$EntityDaoMixin {
   Future<List<ListGroupRecord>> selectGroups(String accountKey) =>
       (select(listGroupRecords)
             ..where((t) => t.accountKey.equals(accountKey))

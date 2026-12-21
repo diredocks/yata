@@ -39,8 +39,8 @@ part 'todo_database.g.dart';
   ],
   daos: [EntityDao, SyncDao],
 )
-class TodoDatabase extends _$TodoDatabase {
-  TodoDatabase([QueryExecutor? executor])
+class TodoDatabase([QueryExecutor? executor]) extends _$TodoDatabase {
+  this
     : _persistToSqlite =
           executor != null ||
           (kIsWeb || !Platform.environment.containsKey('FLUTTER_TEST')),

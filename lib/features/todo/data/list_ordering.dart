@@ -3,9 +3,7 @@ import 'package:collection/collection.dart';
 import 'package:yata/shared/models/todo_list.dart';
 
 /// Top-level sidebar entry shown below the smart lists divider in `HomeViewScreen`.
-sealed class HomeSidebarEntry {
-  const HomeSidebarEntry();
-
+sealed class const HomeSidebarEntry() {
   DateTime? get orderDateTime;
   String get stableKey;
 }

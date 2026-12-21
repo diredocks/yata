@@ -12,7 +12,7 @@ part 'notification_sync_provider.g.dart';
 /// Synchronizes scheduled local notifications whenever task/list state or
 /// notification settings change, decoupled from UI widget trees.
 @Riverpod(keepAlive: true)
-class NotificationSyncNotifier extends _$NotificationSyncNotifier {
+class NotificationSyncNotifier() extends _$NotificationSyncNotifier {
   @override
   NotificationStrings? build() {
     ref.listen(

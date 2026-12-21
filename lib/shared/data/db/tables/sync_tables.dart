@@ -6,7 +6,7 @@ import 'package:yata/shared/data/db/drift_converters.dart';
 import 'package:yata/shared/data/db/tables/entity_tables.dart';
 
 /// Drift table storing ordered sync outbox operations per account.
-class SyncOutboxRecords extends Table with AccountScopedTable {
+class SyncOutboxRecords() extends Table with AccountScopedTable {
   IntColumn get seq => integer()();
   TextColumn get entityType => textEnum<SyncEntityType>()();
   TextColumn get kind => textEnum<SyncOpKind>()();
@@ -23,7 +23,7 @@ class SyncOutboxRecords extends Table with AccountScopedTable {
 }
 
 /// Drift table storing per-account sync cursors and discovered endpoint.
-class AccountSyncStateRecords extends Table with AccountScopedTable {
+class AccountSyncStateRecords() extends Table with AccountScopedTable {
   TextColumn get groupsDeltaLink => text().nullable()();
   TextColumn get foldersDeltaLink => text().nullable()();
   TextColumn get cachedEndpointUrl => text().nullable()();
@@ -35,7 +35,7 @@ class AccountSyncStateRecords extends Table with AccountScopedTable {
 }
 
 /// Drift table storing per-folder task delta links for an account.
-class TaskDeltaLinkRecords extends Table with AccountScopedTable {
+class TaskDeltaLinkRecords() extends Table with AccountScopedTable {
   TextColumn get folderId => text()();
   TextColumn get deltaLink => text()();
 

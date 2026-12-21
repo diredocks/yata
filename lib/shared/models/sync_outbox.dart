@@ -1,6 +1,16 @@
-enum SyncEntityType { group, list, task, step, attachment, setting }
+enum SyncEntityType() {
+  group,
+  list,
+  task,
+  step,
+  attachment,
+  setting,
+}
 
-enum SyncOpKind { upsert, delete }
+enum SyncOpKind() {
+  upsert,
+  delete,
+}
 
 typedef SyncEntityKey = ({SyncEntityType type, String localId});
 typedef SyncRemoteKey = ({SyncEntityType type, String remoteId});
@@ -58,8 +68,8 @@ class const OutboxPersistenceDelta({
 }
 
 /// In-memory ordered outbox with coalescing for non-in-flight ops.
-class SyncOutboxQueue {
-  SyncOutboxQueue([Iterable<SyncOutboxOp> initial = const []]) {
+class SyncOutboxQueue([Iterable<SyncOutboxOp> initial = const []]) {
+  this {
     _ops.addAll(initial);
     _ops.sort((a, b) => a.seq.compareTo(b.seq));
     for (final op in _ops) {

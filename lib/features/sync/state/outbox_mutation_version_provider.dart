@@ -6,7 +6,7 @@ import 'package:yata/features/accounts/state/account_provider.dart';
 part 'outbox_mutation_version_provider.g.dart';
 
 @Riverpod(keepAlive: true)
-class OutboxMutationVersionNotifier extends _$OutboxMutationVersionNotifier {
+class OutboxMutationVersionNotifier() extends _$OutboxMutationVersionNotifier {
   @override
   int build() {
     ref.watch(accountProvider.select((s) => s.activeAccountId));

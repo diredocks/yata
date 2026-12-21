@@ -10,9 +10,7 @@ import 'package:yata/features/todo/state/completion_sound_service.dart';
 import 'package:yata/features/todo/presentation/widgets/task_checkbox.dart';
 import 'package:yata/shared/data/preferences.dart';
 
-class _FakeCompletionSoundService extends CompletionSoundService {
-  _FakeCompletionSoundService();
-
+class _FakeCompletionSoundService() extends CompletionSoundService {
   int playAttempts = 0;
 
   @override
@@ -21,7 +19,7 @@ class _FakeCompletionSoundService extends CompletionSoundService {
   }
 }
 
-class _RecordingAudioPlayer extends Fake implements AudioPlayer {
+class _RecordingAudioPlayer() extends Fake implements AudioPlayer {
   int stopCalls = 0;
   final List<(Source, AudioContext?)> playCalls = [];
 

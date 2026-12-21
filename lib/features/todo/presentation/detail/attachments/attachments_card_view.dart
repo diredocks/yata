@@ -6,7 +6,10 @@ import 'package:yata/shared/theme/todo_theme.dart';
 import 'package:yata/features/todo/presentation/detail/detail_cards.dart';
 import 'package:yata/features/todo/presentation/detail/attachments/attachment_format.dart';
 
-enum AttachmentSourceChoice { camera, file }
+enum AttachmentSourceChoice() {
+  camera,
+  file,
+}
 
 /// Bottom sheet matching `FileUploadBottomSheet` (`ai/z.java`) with Camera
 /// and File Picker options.

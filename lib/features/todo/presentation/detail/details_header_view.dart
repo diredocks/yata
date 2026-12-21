@@ -20,7 +20,7 @@ class const DetailsHeaderView({
   State<DetailsHeaderView> createState() => _DetailsHeaderViewState();
 }
 
-class _DetailsHeaderViewState extends State<DetailsHeaderView> {
+class _DetailsHeaderViewState() extends State<DetailsHeaderView> {
   final _titleController = TextEditingController();
   String? _syncedTaskId;
   bool _isEditingTitle = false;

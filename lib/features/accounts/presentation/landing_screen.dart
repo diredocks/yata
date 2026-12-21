@@ -17,7 +17,7 @@ class const LandingScreen({super.key, final bool isAddingAccount = false})
   ConsumerState<LandingScreen> createState() => _LandingScreenState();
 }
 
-class _LandingScreenState extends ConsumerState<LandingScreen> {
+class _LandingScreenState() extends ConsumerState<LandingScreen> {
   final _inputController = TextEditingController();
   bool _isSubmitting = false;
   String? _errorMessage;
@@ -303,7 +303,7 @@ class const _MsaBrowserCodeDialog({
   State<_MsaBrowserCodeDialog> createState() => _MsaBrowserCodeDialogState();
 }
 
-class _MsaBrowserCodeDialogState extends State<_MsaBrowserCodeDialog> {
+class _MsaBrowserCodeDialogState() extends State<_MsaBrowserCodeDialog> {
   final _codeController = TextEditingController();
   String? _validationError;
 

@@ -41,7 +41,7 @@ HomeWidgetSyncController homeWidgetSync(Ref ref) {
 
 /// Keeps the home widget aligned with active account and task mutations.
 @Riverpod(keepAlive: true)
-class HomeWidgetAutoSyncNotifier extends _$HomeWidgetAutoSyncNotifier {
+class HomeWidgetAutoSyncNotifier() extends _$HomeWidgetAutoSyncNotifier {
   @override
   void build() {
     final controller = ref.watch(homeWidgetSyncProvider);

@@ -12,7 +12,11 @@ import 'package:yata/shared/data/backgrounds/custom_background_service.dart';
 import 'package:yata/shared/theme/todo_theme.dart';
 import 'package:yata/shared/ui/widgets/confirm_dialog.dart';
 
-enum _ThemeTab { color, photo, custom }
+enum _ThemeTab() {
+  color,
+  photo,
+  custom,
+}
 
 /// Picks a gallery image, validates its size, saves it without compression,
 /// and registers it in [todoProvider]. Returns the saved file path on success,
@@ -234,7 +238,7 @@ class const ThemePickerView({
   State<ThemePickerView> createState() => _ThemePickerViewState();
 }
 
-class _ThemePickerViewState extends State<ThemePickerView> {
+class _ThemePickerViewState() extends State<ThemePickerView> {
   late _ThemeTab _activeTab;
 
   @override

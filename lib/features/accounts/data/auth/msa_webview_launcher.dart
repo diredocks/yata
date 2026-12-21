@@ -35,7 +35,7 @@ class const MsaInteractiveSignInResult({
 
 /// Abstracts launching an in-app WebView MSA sign-in page (Android & Linux via
 /// `webview_all`) vs falling back to external browser + code paste.
-abstract class MsaInteractiveSignInClient {
+abstract class MsaInteractiveSignInClient() {
   Future<MsaInteractiveSignInResult?> signIn({
     BuildContext? context,
     required String authorizeUrl,
@@ -44,7 +44,8 @@ abstract class MsaInteractiveSignInClient {
   });
 }
 
-class PlatformMsaInteractiveSignInClient implements MsaInteractiveSignInClient {
+class PlatformMsaInteractiveSignInClient()
+    implements MsaInteractiveSignInClient {
   @override
   Future<MsaInteractiveSignInResult?> signIn({
     BuildContext? context,
@@ -128,7 +129,7 @@ class const MsaWebViewSignInScreen({
   State<MsaWebViewSignInScreen> createState() => _MsaWebViewSignInScreenState();
 }
 
-class _MsaWebViewSignInScreenState extends State<MsaWebViewSignInScreen> {
+class _MsaWebViewSignInScreenState() extends State<MsaWebViewSignInScreen> {
   WebViewController? _controller;
   int _progress = 0;
   bool _handledRedirect = false;

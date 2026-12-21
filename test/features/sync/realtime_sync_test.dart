@@ -16,7 +16,7 @@ import 'package:yata/features/sync/data/microsoft/todo_wire_codecs.dart';
 
 import '../../helpers/microsoft_sync_fakes.dart';
 
-class _ReconnectFakeSubstrateApi extends FakeSubstrateApi {
+class _ReconnectFakeSubstrateApi() extends FakeSubstrateApi {
   final Completer<void> secondConnected = Completer<void>();
   final StreamController<RealtimeEvent> secondStream =
       StreamController<RealtimeEvent>.broadcast();

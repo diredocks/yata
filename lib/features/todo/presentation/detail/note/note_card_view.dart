@@ -30,7 +30,7 @@ class const NoteCardView({
   State<NoteCardView> createState() => _NoteCardViewState();
 }
 
-class _NoteCardViewState extends State<NoteCardView> {
+class _NoteCardViewState() extends State<NoteCardView> {
   WebViewController? _previewController;
   bool _previewReady = false;
   String? _loadedTaskId;
@@ -330,7 +330,8 @@ class const _NotePreviewSkeleton() extends StatefulWidget {
   State<_NotePreviewSkeleton> createState() => _NotePreviewSkeletonState();
 }
 
-class _NotePreviewSkeletonState extends State<_NotePreviewSkeleton>
+class _NotePreviewSkeletonState()
+    extends State<_NotePreviewSkeleton>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,

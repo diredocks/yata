@@ -7,9 +7,7 @@ import 'package:yata/shared/models/todo_list.dart';
 part 'todo_settings.freezed.dart';
 
 @freezed
-abstract class TodoSettings with _$TodoSettings {
-  const TodoSettings._();
-
+abstract class const TodoSettings._() with _$TodoSettings {
   const factory TodoSettings({
     @Default(ThemeMode.system) ThemeMode themeMode,
     @Default(true) bool addNewTasksOnTop,

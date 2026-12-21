@@ -11,9 +11,7 @@ import 'package:yata/features/todo/presentation/list/list_actions_service.dart';
 import 'package:yata/features/todo/presentation/list/list_export_formatter.dart';
 import 'package:yata/shared/data/preferences.dart';
 
-class _FakeListActionsService implements ListActionsService {
-  _FakeListActionsService();
-
+class _FakeListActionsService() implements ListActionsService {
   final Set<String> pinnedIds = <String>{};
 
   String? lastSharedSubject;

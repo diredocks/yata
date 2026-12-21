@@ -41,13 +41,9 @@ class const _DeltaFetchResult<T>({
   bool get didFullFetch => mode.isFullFetch;
 }
 
-sealed class _PullFetch {
-  const _PullFetch();
-}
+sealed class const _PullFetch();
 
-final class _PullCancelled extends _PullFetch {
-  const _PullCancelled();
-}
+final class const _PullCancelled() extends _PullFetch;
 
 final class const _RemotePullPatch({
   required final bool forceFullSync,

@@ -42,7 +42,7 @@ class const TasksViewScreen({
   ConsumerState<TasksViewScreen> createState() => _TasksViewScreenState();
 }
 
-class _TasksViewScreenState extends ConsumerState<TasksViewScreen> {
+class _TasksViewScreenState() extends ConsumerState<TasksViewScreen> {
   TasksViewMode _mode = TasksViewMode.browsing;
   double _scrollOffset = 0.0;
   bool _isSnappingHeader = false;

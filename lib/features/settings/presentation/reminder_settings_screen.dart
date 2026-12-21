@@ -15,7 +15,8 @@ class const ReminderSettingsScreen({super.key}) extends ConsumerStatefulWidget {
       _ReminderSettingsScreenState();
 }
 
-class _ReminderSettingsScreenState extends ConsumerState<ReminderSettingsScreen>
+class _ReminderSettingsScreenState()
+    extends ConsumerState<ReminderSettingsScreen>
     with WidgetsBindingObserver {
   NotificationPermissionStatus _status = const NotificationPermissionStatus();
   bool _checkedInitialPrompt = false;

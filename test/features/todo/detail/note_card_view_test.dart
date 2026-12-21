@@ -626,7 +626,7 @@ void main() {
   });
 }
 
-class _TestHomeWidgetTransport implements HomeWidgetTransport {
+class _TestHomeWidgetTransport() implements HomeWidgetTransport {
   final Map<String, Object?> saved = {};
 
   @override

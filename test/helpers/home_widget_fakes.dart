@@ -14,13 +14,11 @@ import 'package:yata/features/home_widget/state/home_widget_sync.dart';
 import 'package:yata/shared/data/preferences.dart';
 import 'package:yata/shared/data/db/todo_database.dart';
 
-class CommittedSnapshotRecord {
-  const CommittedSnapshotRecord({
-    required this.snapshotJson,
-    required this.ackedOpId,
-    required this.isRefreshing,
-  });
-
+class const CommittedSnapshotRecord({
+  required this.snapshotJson,
+  required this.ackedOpId,
+  required this.isRefreshing,
+}) {
   final String snapshotJson;
   final int ackedOpId;
   final bool? isRefreshing;
@@ -29,7 +27,7 @@ class CommittedSnapshotRecord {
       jsonDecode(snapshotJson) as Map<String, dynamic>;
 }
 
-class FakeHomeWidgetTransport implements HomeWidgetTransport {
+class FakeHomeWidgetTransport() implements HomeWidgetTransport {
   final Map<String, Object?> storage = {};
   final List<CommittedSnapshotRecord> commits = [];
   final StreamController<Uri?> clickedController =
@@ -109,14 +107,12 @@ class FakeHomeWidgetTransport implements HomeWidgetTransport {
   }
 }
 
-class WidgetTestHarness {
-  const WidgetTestHarness({
-    required this.container,
-    required this.transport,
-    required this.prefs,
-    required this.db,
-  });
-
+class const WidgetTestHarness({
+  required this.container,
+  required this.transport,
+  required this.prefs,
+  required this.db,
+}) {
   final ProviderContainer container;
   final FakeHomeWidgetTransport transport;
   final SharedPreferences prefs;

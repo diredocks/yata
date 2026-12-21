@@ -32,7 +32,8 @@ class const MainShellScreen({super.key}) extends ConsumerStatefulWidget {
   ConsumerState<MainShellScreen> createState() => _MainShellScreenState();
 }
 
-class _MainShellScreenState extends ConsumerState<MainShellScreen>
+class _MainShellScreenState()
+    extends ConsumerState<MainShellScreen>
     with WidgetsBindingObserver {
   StreamSubscription<NotificationActionEvent>? _notificationSub;
   StreamSubscription<HomeWidgetAction>? _widgetActionSub;
@@ -479,9 +480,8 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen>
 
 /// Material route that enters immediately without an opening transition,
 /// while preserving standard Material pop/back-swipe animation.
-class _InstantEnterMaterialPageRoute<T> extends MaterialPageRoute<T> {
-  _InstantEnterMaterialPageRoute({required super.builder});
-
+class _InstantEnterMaterialPageRoute<T>({required super.builder})
+    extends MaterialPageRoute<T> {
   @override
   Duration get transitionDuration => Duration.zero;
 }

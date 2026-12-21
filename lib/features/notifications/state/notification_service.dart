@@ -22,7 +22,7 @@ part 'notification_service.g.dart';
 final _log = appLogFor('NotificationTransport');
 
 /// Action triggered when the user interacts with a notification or its buttons.
-enum NotificationActionType {
+enum NotificationActionType() {
   openTask,
   completeTask,
   snoozeTask,
@@ -81,7 +81,7 @@ abstract class NotificationPermissionStatus
 }
 
 /// Abstract transport so tests can verify notification scheduling without OS channels.
-abstract class NotificationTransport {
+abstract class NotificationTransport() {
   bool get supportsZonedSchedule;
 
   Future<void> initialize({
@@ -132,9 +132,10 @@ abstract class NotificationTransport {
   Future<void> cancel(int id);
 }
 
-class FlutterLocalNotificationTransport implements NotificationTransport {
-  FlutterLocalNotificationTransport([FlutterLocalNotificationsPlugin? plugin])
-    : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
+class FlutterLocalNotificationTransport([
+  FlutterLocalNotificationsPlugin? plugin,
+]) implements NotificationTransport {
+  this : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
 
   static const MethodChannel _settingsChannel = MethodChannel(
     'top.clickfling.yata/notification_settings',
@@ -415,12 +416,13 @@ class FlutterLocalNotificationTransport implements NotificationTransport {
 
 /// Schedules task reminders, Due Today summary, Plan Your Day routine, and
 /// Quick Add persistent notifications.
-class NotificationService {
-  NotificationService({
-    NotificationTransport? transport,
-    DateTime Function()? clock,
-  }) : _transport = transport ?? FlutterLocalNotificationTransport(),
-       _clock = clock ?? DateTime.now;
+class NotificationService({
+  NotificationTransport? transport,
+  DateTime Function()? clock,
+}) {
+  this
+    : _transport = transport ?? FlutterLocalNotificationTransport(),
+      _clock = clock ?? DateTime.now;
 
   static const dueTodayNotificationId = 1001;
   static const routineNotificationId = 1002;

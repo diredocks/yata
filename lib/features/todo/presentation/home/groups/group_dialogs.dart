@@ -65,7 +65,7 @@ class const _GroupListsDialog({
   State<_GroupListsDialog> createState() => _GroupListsDialogState();
 }
 
-class _GroupListsDialogState extends State<_GroupListsDialog> {
+class _GroupListsDialogState() extends State<_GroupListsDialog> {
   late final Set<String> _selectedIds;
 
   @override
@@ -142,7 +142,7 @@ class const _SingleFieldDialog({
   State<_SingleFieldDialog> createState() => _SingleFieldDialogState();
 }
 
-class _SingleFieldDialogState extends State<_SingleFieldDialog> {
+class _SingleFieldDialogState() extends State<_SingleFieldDialog> {
   late final TextEditingController _controller;
 
   @override

@@ -10,7 +10,7 @@ part 'app_session_coordinator.g.dart';
 /// Coordinates session-level side effects on account switches (clearing the
 /// previous account's restored list route and kicking off sync).
 @Riverpod(keepAlive: true)
-class AppSessionCoordinatorNotifier extends _$AppSessionCoordinatorNotifier {
+class AppSessionCoordinatorNotifier() extends _$AppSessionCoordinatorNotifier {
   @override
   void build() {
     ref.listen<String?>(accountProvider.select((s) => s.activeAccountId), (

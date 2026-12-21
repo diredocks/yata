@@ -18,7 +18,7 @@ export 'package:yata/features/sync/data/microsoft/substrate_push_context.dart'
 
 final _log = appLogFor('SyncEngine');
 
-enum _PushStage {
+enum _PushStage() {
   setting,
   nonGroupDelete,
   groupUpsert,

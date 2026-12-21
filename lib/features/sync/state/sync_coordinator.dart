@@ -29,12 +29,16 @@ part 'sync_coordinator.freezed.dart';
 final _log = appLogFor('Sync');
 final _realtimeLog = appLogFor('SyncRealtime');
 
-enum SyncStatus { idle, syncing, success, error, requiresRelogin }
+enum SyncStatus() {
+  idle,
+  syncing,
+  success,
+  error,
+  requiresRelogin,
+}
 
 @freezed
-abstract class SyncState with _$SyncState {
-  const SyncState._();
-
+abstract class const SyncState._() with _$SyncState {
   const factory SyncState({
     @Default(SyncStatus.idle) SyncStatus status,
     DateTime? lastSyncedAt,

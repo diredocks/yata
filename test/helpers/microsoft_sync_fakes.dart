@@ -25,9 +25,8 @@ import 'package:yata/core/network/http_guard.dart';
 import 'package:yata/features/sync/state/sync_provider.dart';
 import 'package:yata/shared/data/preferences.dart';
 
-class FakeInteractiveMsaClient implements MsaInteractiveSignInClient {
-  FakeInteractiveMsaClient(this.result);
-
+class FakeInteractiveMsaClient(this.result)
+    implements MsaInteractiveSignInClient {
   final MsaInteractiveSignInResult? result;
   String? lastAuthorizeUrl;
 
@@ -43,9 +42,8 @@ class FakeInteractiveMsaClient implements MsaInteractiveSignInClient {
   }
 }
 
-class FakeAuthClient implements MicrosoftAuthClient {
-  FakeAuthClient({this.onRefreshTokens, this.onFetchUserProfile});
-
+class FakeAuthClient({this.onRefreshTokens, this.onFetchUserProfile})
+    implements MicrosoftAuthClient {
   final Future<MicrosoftAuthTokens> Function(String refreshToken)?
   onRefreshTokens;
   final Future<MicrosoftUserProfile> Function(
@@ -165,7 +163,7 @@ class FakeAuthClient implements MicrosoftAuthClient {
   }
 }
 
-class FakeSubstrateApi implements MicrosoftTodoApi {
+class FakeSubstrateApi() implements MicrosoftTodoApi {
   final List<String> callLog = [];
   final Set<String> ownRequestIds = {};
   final Map<String, String> remoteSettings = {};
@@ -546,9 +544,7 @@ class FakeSubstrateApi implements MicrosoftTodoApi {
   }
 }
 
-class BlockingFoldersApi extends FakeSubstrateApi {
-  BlockingFoldersApi(this.started, this.release);
-
+class BlockingFoldersApi(this.started, this.release) extends FakeSubstrateApi {
   final Completer<void> started;
   final Completer<void> release;
   int folderFetchCount = 0;
@@ -566,9 +562,8 @@ class BlockingFoldersApi extends FakeSubstrateApi {
   }
 }
 
-class BlockingTasksDeltaApi extends FakeSubstrateApi {
-  BlockingTasksDeltaApi(this.started, this.release);
-
+class BlockingTasksDeltaApi(this.started, this.release)
+    extends FakeSubstrateApi {
   final Completer<void> started;
   final Completer<void> release;
 
@@ -588,31 +583,27 @@ class BlockingTasksDeltaApi extends FakeSubstrateApi {
   }
 }
 
-class SeededSyncSession {
-  const SeededSyncSession({
-    required this.prefs,
-    required this.account,
-    required this.repository,
-    required this.settings,
-  });
-
+class const SeededSyncSession({
+  required this.prefs,
+  required this.account,
+  required this.repository,
+  required this.settings,
+}) {
   final SharedPreferences prefs;
   final MicrosoftAccount account;
   final TodoRepository repository;
   final TodoSettingsStore settings;
 }
 
-class SyncTestHarness {
-  const SyncTestHarness({
-    required this.prefs,
-    required this.account,
-    required this.repository,
-    required this.settings,
-    required this.api,
-    required this.authClient,
-    required this.container,
-  });
-
+class const SyncTestHarness({
+  required this.prefs,
+  required this.account,
+  required this.repository,
+  required this.settings,
+  required this.api,
+  required this.authClient,
+  required this.container,
+}) {
   final SharedPreferences prefs;
   final MicrosoftAccount account;
   final TodoRepository repository;

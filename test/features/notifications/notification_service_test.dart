@@ -20,11 +20,9 @@ final _enStrings = NotificationStrings.fromLocalizations(
   lookupAppLocalizations(const Locale('en')),
 );
 
-class _FakeTransport implements NotificationTransport {
-  _FakeTransport({
-    this.permissionStatus = const NotificationPermissionStatus(),
-  });
-
+class _FakeTransport({
+  this.permissionStatus = const NotificationPermissionStatus(),
+}) implements NotificationTransport {
   final Map<int, _ScheduledCall> scheduled = {};
   final Map<int, _ShownCall> shown = {};
   final List<int> cancelled = [];
@@ -132,20 +130,18 @@ class _FakeTransport implements NotificationTransport {
   }
 }
 
-class _ScheduledCall {
-  const _ScheduledCall({
-    required this.id,
-    required this.title,
-    required this.body,
-    required this.scheduledDate,
-    required this.ongoing,
-    required this.repeatDaily,
-    required this.repeatWeekly,
-    required this.exactAlarm,
-    required this.payload,
-    required this.actions,
-  });
-
+class const _ScheduledCall({
+  required this.id,
+  required this.title,
+  required this.body,
+  required this.scheduledDate,
+  required this.ongoing,
+  required this.repeatDaily,
+  required this.repeatWeekly,
+  required this.exactAlarm,
+  required this.payload,
+  required this.actions,
+}) {
   final int id;
   final String title;
   final String body;
@@ -158,15 +154,13 @@ class _ScheduledCall {
   final List<AndroidNotificationAction> actions;
 }
 
-class _ShownCall {
-  const _ShownCall({
-    required this.id,
-    required this.title,
-    required this.body,
-    required this.ongoing,
-    required this.payload,
-  });
-
+class const _ShownCall({
+  required this.id,
+  required this.title,
+  required this.body,
+  required this.ongoing,
+  required this.payload,
+}) {
   final int id;
   final String title;
   final String body;

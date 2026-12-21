@@ -21,14 +21,16 @@ const String kBackgroundUiEventPortName = 'top.clickfling.yata.ui_events';
 
 /// Execution lane for background sync work so slow binary transfers never
 /// block fast metadata mutations.
-enum BackgroundSyncLane { metadata, transfer }
+enum BackgroundSyncLane() {
+  metadata,
+  transfer,
+}
 
 /// Lightweight notification emitted by the background worker over
 /// `IsolateNameServer` or an in-process stream when SQLite state changes.
 @freezed
-abstract class BackgroundDbChangedEvent with _$BackgroundDbChangedEvent {
-  const BackgroundDbChangedEvent._();
-
+abstract class const BackgroundDbChangedEvent._()
+    with _$BackgroundDbChangedEvent {
   const factory BackgroundDbChangedEvent({
     required String accountKey,
     BackgroundSyncLane? lane,
@@ -60,7 +62,7 @@ abstract class BackgroundDbChangedEvent with _$BackgroundDbChangedEvent {
 
 /// Schedules durable background execution on the current platform's OS host
 /// (Android `WorkManager` / `YataSyncWorker`, or in-process/isolate on desktop).
-abstract class BackgroundSyncScheduler {
+abstract class BackgroundSyncScheduler() {
   /// Whether this platform runs long-lived attachment transfers exclusively in
   /// a dedicated OS background worker (e.g. Android WorkManager) rather than
   /// inside the foreground UI isolate.
@@ -82,9 +84,8 @@ abstract class BackgroundSyncScheduler {
   });
 }
 
-class PlatformBackgroundSyncScheduler implements BackgroundSyncScheduler {
-  const PlatformBackgroundSyncScheduler();
-
+class const PlatformBackgroundSyncScheduler()
+    implements BackgroundSyncScheduler {
   static const MethodChannel _channel = MethodChannel(
     kBackgroundSyncChannelName,
   );
@@ -151,9 +152,7 @@ class PlatformBackgroundSyncScheduler implements BackgroundSyncScheduler {
 /// and an optionally attached UI isolate using `IsolateNameServer`.
 ///
 /// When the UI is detached or backgrounded, emitting events is a cheap no-op.
-class BackgroundWorkerEventBus {
-  BackgroundWorkerEventBus._();
-
+class BackgroundWorkerEventBus._() {
   static final StreamController<BackgroundDbChangedEvent> _localController =
       StreamController<BackgroundDbChangedEvent>.broadcast();
   static ReceivePort? _uiReceivePort;

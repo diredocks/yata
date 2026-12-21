@@ -26,7 +26,7 @@ TodoSettingsStore todoSettingsStore(Ref ref) {
 }
 
 @Riverpod(keepAlive: true)
-class TodoSettingsNotifier extends _$TodoSettingsNotifier {
+class TodoSettingsNotifier() extends _$TodoSettingsNotifier {
   @override
   TodoSettings build() => ref.watch(todoSettingsStoreProvider).load();
 

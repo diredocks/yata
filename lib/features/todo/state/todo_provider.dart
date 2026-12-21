@@ -35,7 +35,7 @@ part 'todo_notifier_tasks.dart';
 part 'todo_provider.g.dart';
 
 @Riverpod(keepAlive: true)
-class TodoNotifier extends _$TodoNotifier {
+class TodoNotifier() extends _$TodoNotifier {
   String nextId(String prefix) => generateLocalId(prefix);
 
   TodoRepository get _repository => ref.read(todoRepositoryProvider);

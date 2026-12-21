@@ -26,7 +26,7 @@ mixin TaskChildTable on Table {
 }
 
 /// Drift table storing list groups per account.
-class ListGroupRecords extends Table with OrderedEntityTable {
+class ListGroupRecords() extends Table with OrderedEntityTable {
   TextColumn get title => text()();
   BoolColumn get isExpanded => boolean()();
   TextColumn get remoteId => text().nullable()();
@@ -40,7 +40,7 @@ class ListGroupRecords extends Table with OrderedEntityTable {
 }
 
 /// Drift table storing todo lists per account.
-class TodoListRecords extends Table with OrderedEntityTable {
+class TodoListRecords() extends Table with OrderedEntityTable {
   TextColumn get title => text()();
   TextColumn get smartType => textEnum<SmartListType>().nullable()();
   TextColumn get groupId => text().nullable()();
@@ -62,7 +62,7 @@ class TodoListRecords extends Table with OrderedEntityTable {
 }
 
 /// Drift table storing tasks per account.
-class TaskItemRecords extends Table with OrderedEntityTable {
+class TaskItemRecords() extends Table with OrderedEntityTable {
   TextColumn get listId => text()();
   TextColumn get title => text()();
   TextColumn get createdAt => text().map(const UtcDateTimeConverter())();
@@ -102,7 +102,7 @@ class TaskItemRecords extends Table with OrderedEntityTable {
 }
 
 /// Drift table storing ordered subtasks/steps belonging to a task.
-class TaskStepRecords extends Table with TaskChildTable {
+class TaskStepRecords() extends Table with TaskChildTable {
   TextColumn get title => text()();
   BoolColumn get isCompleted => boolean()();
   TextColumn get remoteId => text().nullable()();
@@ -114,7 +114,7 @@ class TaskStepRecords extends Table with TaskChildTable {
 }
 
 /// Drift table storing ordered file/link attachments belonging to a task.
-class TaskAttachmentRecords extends Table with TaskChildTable {
+class TaskAttachmentRecords() extends Table with TaskChildTable {
   TextColumn get displayName => text()();
   TextColumn get remoteId => text().nullable()();
   TextColumn get entityType => text()();

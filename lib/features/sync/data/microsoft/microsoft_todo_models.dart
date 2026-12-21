@@ -161,7 +161,7 @@ class const RemoteFileUpload({
   }
 }
 
-enum RemoteTaskStatus {
+enum RemoteTaskStatus() {
   notStarted,
   inProgress,
   waitingOnOthers,
@@ -180,7 +180,7 @@ enum RemoteTaskStatus {
       };
 }
 
-enum RemoteTaskImportance {
+enum RemoteTaskImportance() {
   low,
   normal,
   high,
@@ -309,7 +309,7 @@ class const DeltaPageResult<T>({
   final String? deltaLink,
 }) {}
 
-enum RealtimeEventEntityType {
+enum RealtimeEventEntityType() {
   task,
   taskFolder,
   folderGroup,
@@ -328,7 +328,7 @@ enum RealtimeEventEntityType {
       };
 }
 
-enum RealtimeEventOperation {
+enum RealtimeEventOperation() {
   created,
   updated,
   deleted,

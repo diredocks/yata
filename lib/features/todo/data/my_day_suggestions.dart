@@ -1,6 +1,12 @@
 import 'package:yata/shared/models/task_item.dart';
 
-enum SuggestionBucketType { today, yesterday, overdue, upcoming, recentlyAdded }
+enum SuggestionBucketType() {
+  today,
+  yesterday,
+  overdue,
+  upcoming,
+  recentlyAdded,
+}
 
 class const SuggestionBucket({
   required final SuggestionBucketType type,

@@ -7,7 +7,7 @@ import 'package:yata/features/accounts/state/account_provider.dart';
 part 'selected_task_provider.g.dart';
 
 @Riverpod(keepAlive: true)
-class SelectedTaskIdNotifier extends _$SelectedTaskIdNotifier {
+class SelectedTaskIdNotifier() extends _$SelectedTaskIdNotifier {
   @override
   String? build() {
     ref.watch(accountProvider.select((s) => s.activeAccountId));

@@ -18,15 +18,18 @@ enum SyncReason(final String label) {
   homeWidget('home_widget'),
 }
 
-enum PullScope { selective, delta, full }
+enum PullScope() {
+  selective,
+  delta,
+  full,
+}
 
 /// A unit of sync work. [SyncNotifier.dispatch] routes each command to its
 /// lane; the push and pull lanes never share a queue.
 sealed class const SyncCommand(final SyncReason reason) {}
 
-final class PushCommand extends SyncCommand {
-  const PushCommand([super.reason = SyncReason.localMutation]);
-}
+final class const PushCommand([super.reason = SyncReason.localMutation])
+    extends SyncCommand;
 
 final class const PullCommand(
   final PullScope scope,

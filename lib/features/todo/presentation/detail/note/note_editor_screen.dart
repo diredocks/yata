@@ -18,20 +18,18 @@ typedef RichNoteChangedCallback = void Function(
   String contentType,
 );
 
-class _EditorFormatState {
-  const _EditorFormatState({
-    this.bold = false,
-    this.italic = false,
-    this.underline = false,
-    this.strike = false,
-    this.bulletList = false,
-    this.orderedList = false,
-    this.headingLevel = 0,
-    this.canUndo = false,
-    this.canRedo = false,
-    this.canUnlink = false,
-  });
-
+class const _EditorFormatState({
+  this.bold = false,
+  this.italic = false,
+  this.underline = false,
+  this.strike = false,
+  this.bulletList = false,
+  this.orderedList = false,
+  this.headingLevel = 0,
+  this.canUndo = false,
+  this.canRedo = false,
+  this.canUnlink = false,
+}) {
   factory _EditorFormatState.fromJson(Map<String, dynamic> json) {
     return _EditorFormatState(
       bold: json['bold'] as bool? ?? false,
@@ -89,7 +87,8 @@ class const NoteEditorScreen({
   State<NoteEditorScreen> createState() => _NoteEditorScreenState();
 }
 
-class _NoteEditorScreenState extends State<NoteEditorScreen>
+class _NoteEditorScreenState()
+    extends State<NoteEditorScreen>
     with WidgetsBindingObserver {
   WebViewController? _webController;
   TextEditingController? _plainController;

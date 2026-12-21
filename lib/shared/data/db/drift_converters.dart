@@ -3,9 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 
 /// Stores instant timestamps as UTC ISO-8601 strings with full sub-second precision.
-class UtcDateTimeConverter extends TypeConverter<DateTime, String> {
-  const UtcDateTimeConverter();
-
+class const UtcDateTimeConverter() extends TypeConverter<DateTime, String> {
   @override
   DateTime fromSql(String fromDb) => DateTime.parse(fromDb).toUtc();
 
@@ -14,9 +12,7 @@ class UtcDateTimeConverter extends TypeConverter<DateTime, String> {
 }
 
 /// Stores local calendar dates without forcing UTC conversion.
-class LocalDateTimeConverter extends TypeConverter<DateTime, String> {
-  const LocalDateTimeConverter();
-
+class const LocalDateTimeConverter() extends TypeConverter<DateTime, String> {
   @override
   DateTime fromSql(String fromDb) => DateTime.parse(fromDb);
 
@@ -25,9 +21,8 @@ class LocalDateTimeConverter extends TypeConverter<DateTime, String> {
 }
 
 /// Stores arbitrary JSON object payloads (e.g. custom recurrence rules).
-class JsonMapConverter extends TypeConverter<Map<String, dynamic>, String> {
-  const JsonMapConverter();
-
+class const JsonMapConverter()
+    extends TypeConverter<Map<String, dynamic>, String> {
   @override
   Map<String, dynamic> fromSql(String fromDb) {
     final decoded = jsonDecode(fromDb);
@@ -41,9 +36,7 @@ class JsonMapConverter extends TypeConverter<Map<String, dynamic>, String> {
 }
 
 /// Stores sets of strings as JSON arrays (empty string for empty sets).
-class StringSetConverter extends TypeConverter<Set<String>, String> {
-  const StringSetConverter();
-
+class const StringSetConverter() extends TypeConverter<Set<String>, String> {
   @override
   Set<String> fromSql(String fromDb) {
     if (fromDb.isEmpty) return const <String>{};

@@ -12,7 +12,7 @@ export 'package:yata/features/sync/data/microsoft/substrate_time_codecs.dart'
     hide kIsoWeekdayNames;
 
 /// Substrate `/settings` keys synchronized for personal Microsoft To Do accounts.
-abstract final class TodoSettingKeys {
+abstract final class TodoSettingKeys() {
   // General
   static const confirmOnDelete = 'ConfirmOnDelete';
   static const soundOnCompletion = 'SoundOnCompletion';

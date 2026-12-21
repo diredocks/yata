@@ -19,7 +19,7 @@ class const SearchScreen({
   ConsumerState<SearchScreen> createState() => _SearchScreenState();
 }
 
-class _SearchScreenState extends ConsumerState<SearchScreen> {
+class _SearchScreenState() extends ConsumerState<SearchScreen> {
   final _controller = TextEditingController();
   late final DelayedTaskCompletionController _completionController;
   String _query = '';

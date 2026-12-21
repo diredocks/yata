@@ -109,7 +109,7 @@ AsyncAppResult<String> _resolveBaseUrl({
 }
 
 /// Abstract Substrate To Do v1 API client returning [AsyncAppResult].
-abstract class MicrosoftTodoApi {
+abstract class MicrosoftTodoApi() {
   AsyncAppResult<Map<String, String>> getSettings();
 
   AsyncAppResult<Unit> patchSetting(String key, String value);
@@ -196,14 +196,15 @@ abstract class MicrosoftTodoApi {
   bool isOwnRequestId(String? requestId);
 }
 
-class HttpMicrosoftTodoApi implements MicrosoftTodoApi {
-  HttpMicrosoftTodoApi({
-    required SubstrateContextResolver contextResolver,
-    http.Client? httpClient,
-    Future<void> Function(Duration)? delayFn,
-  }) : _resolveContext = contextResolver,
-       _http = httpClient ?? http.Client(),
-       _delay = delayFn ?? Future<void>.delayed;
+class HttpMicrosoftTodoApi({
+  required SubstrateContextResolver contextResolver,
+  http.Client? httpClient,
+  Future<void> Function(Duration)? delayFn,
+}) implements MicrosoftTodoApi {
+  this
+    : _resolveContext = contextResolver,
+      _http = httpClient ?? http.Client(),
+      _delay = delayFn ?? Future<void>.delayed;
 
   static const _userAgent = 'Microsoft To-Do/Android/2.178.8840.00.beta';
   static const _requestTimeout = Duration(seconds: 60);

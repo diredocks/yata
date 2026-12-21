@@ -2,9 +2,16 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'todo_list.freezed.dart';
 
-enum SmartListType { myDay, important, planned, all, completed, tasks }
+enum SmartListType() {
+  myDay,
+  important,
+  planned,
+  all,
+  completed,
+  tasks,
+}
 
-enum WeekStart {
+enum WeekStart() {
   system,
   sunday,
   monday,
@@ -31,7 +38,7 @@ extension WeekStartX on WeekStart {
   };
 }
 
-enum ListThemeColor {
+enum ListThemeColor() {
   blue,
   rose,
   teal,
@@ -48,7 +55,7 @@ enum ListThemeColor {
   lightGrey,
 }
 
-enum ListThemePhoto {
+enum ListThemePhoto() {
   beach,
   desert,
   fern,
@@ -60,7 +67,7 @@ enum ListThemePhoto {
   tvTower,
 }
 
-enum TaskSortOption {
+enum TaskSortOption() {
   defaultOrder,
   importance,
   dueDate,
@@ -82,14 +89,23 @@ extension TaskSortOptionDefaults on TaskSortOption {
   }
 }
 
-enum PlannedDueDateFilter { overdue, today, tomorrow, thisWeek, later, all }
+enum PlannedDueDateFilter() {
+  overdue,
+  today,
+  tomorrow,
+  thisWeek,
+  later,
+  all,
+}
 
-enum PlannedGroupOption { ungroup, byDueDate, byList }
+enum PlannedGroupOption() {
+  ungroup,
+  byDueDate,
+  byList,
+}
 
 @freezed
-abstract class TodoList with _$TodoList {
-  const TodoList._();
-
+abstract class const TodoList._() with _$TodoList {
   const factory TodoList({
     required String id,
     required String title,

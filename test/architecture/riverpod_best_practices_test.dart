@@ -16,7 +16,7 @@ import 'package:yata/features/sync/state/remote_deletion_provider.dart';
 import 'package:yata/features/todo/presentation/list/list_actions_service.dart';
 import 'package:yata/features/todo/state/completion_sound_service.dart';
 
-class _TrackingAudioPlayer extends Fake implements AudioPlayer {
+class _TrackingAudioPlayer() extends Fake implements AudioPlayer {
   int stopCalls = 0;
   int playCalls = 0;
   int disposeCalls = 0;
@@ -45,7 +45,7 @@ class _TrackingAudioPlayer extends Fake implements AudioPlayer {
   }
 }
 
-class _CountingListActionsService extends ListActionsService {
+class _CountingListActionsService() extends ListActionsService {
   int shortcutPinnedCalls = 0;
 
   @override

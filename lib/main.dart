@@ -51,7 +51,9 @@ class const YataApp({super.key}) extends ConsumerStatefulWidget {
   ConsumerState<YataApp> createState() => _YataAppState();
 }
 
-class _YataAppState extends ConsumerState<YataApp> with WidgetsBindingObserver {
+class _YataAppState()
+    extends ConsumerState<YataApp>
+    with WidgetsBindingObserver {
   final SystemFontLoader _systemFonts = SystemFontLoader();
 
   @override

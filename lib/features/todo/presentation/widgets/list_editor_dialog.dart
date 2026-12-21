@@ -82,7 +82,7 @@ class const _EditListDialog({
   ConsumerState<_EditListDialog> createState() => _EditListDialogState();
 }
 
-class _EditListDialogState extends ConsumerState<_EditListDialog> {
+class _EditListDialogState() extends ConsumerState<_EditListDialog> {
   late final TextEditingController _controller;
   late ListThemeColor _selectedColor;
   ListThemePhoto? _selectedPhoto;

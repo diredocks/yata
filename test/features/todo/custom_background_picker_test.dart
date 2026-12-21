@@ -190,9 +190,7 @@ void main() {
   });
 }
 
-class _OversizedXFile extends XFile {
-  _OversizedXFile(super.path, {required this.fakeLength});
-
+class _OversizedXFile(super.path, {required this.fakeLength}) extends XFile {
   final int fakeLength;
 
   @override

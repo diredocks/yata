@@ -4,7 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:yata/shared/theme/todo_theme.dart';
 
 /// Mode matching `AnimatableCheckBox.b` (`COMPLETE` vs `SELECT`).
-enum CheckboxMode { complete, select }
+enum CheckboxMode() {
+  complete,
+  select,
+}
 
 /// Task/step completion checkbox matching `AnimatableCheckBox.java`:
 /// - Unchecked: hollow circle (`emptyCircle`), checkmark hidden at 1.8x scale.
@@ -27,7 +30,8 @@ class const TaskCheckbox({
   State<TaskCheckbox> createState() => _TaskCheckboxState();
 }
 
-class _TaskCheckboxState extends State<TaskCheckbox>
+class _TaskCheckboxState()
+    extends State<TaskCheckbox>
     with TickerProviderStateMixin {
   static const _checkDuration = Duration(milliseconds: 350);
   static const _uncheckDuration = Duration(milliseconds: 100);

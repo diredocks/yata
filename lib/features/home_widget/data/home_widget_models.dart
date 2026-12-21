@@ -14,7 +14,11 @@ import 'package:yata/core/utils.dart';
 
 part 'home_widget_models.freezed.dart';
 
-enum HomeWidgetActionType { quickAdd, openList, openTask }
+enum HomeWidgetActionType() {
+  quickAdd,
+  openList,
+  openTask,
+}
 
 class const HomeWidgetAction({
   required final HomeWidgetActionType type,
@@ -46,9 +50,7 @@ class const HomeWidgetAction({
 }
 
 @freezed
-abstract class HomeWidgetStrings with _$HomeWidgetStrings {
-  const HomeWidgetStrings._();
-
+abstract class const HomeWidgetStrings._() with _$HomeWidgetStrings {
   const factory HomeWidgetStrings({
     required String localeName,
     required String myDay,
@@ -109,7 +111,10 @@ abstract class HomeWidgetStrings with _$HomeWidgetStrings {
   }
 }
 
-enum WidgetPendingOpType { toggleComplete, toggleImportant }
+enum WidgetPendingOpType() {
+  toggleComplete,
+  toggleImportant,
+}
 
 @freezed
 abstract class WidgetPendingOp with _$WidgetPendingOp {
