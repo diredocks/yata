@@ -141,7 +141,7 @@ void main() {
 
       final api = FakeSubstrateApi();
 
-      final tasksList = TodoList(
+      final tasksList = const TodoList(
         id: 'tasks',
         title: 'Tasks',
         remoteId: 'rf-default',

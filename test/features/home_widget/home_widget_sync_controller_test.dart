@@ -72,7 +72,7 @@ void main() {
     });
 
     test('bootstrap drains pending ops, pushes snapshot, and consumes initial URI once', () async {
-      final account = LocalAccount(
+      final account = const LocalAccount(
         id: 'acct_a',
         displayName: 'Alice',
         email: 'alice@example.com',
@@ -114,7 +114,7 @@ void main() {
     });
 
     test('widgetClicked drains pending ops before emitting action, and widgetSyncRequests runs sync', () async {
-      final account = LocalAccount(
+      final account = const LocalAccount(
         id: 'acct_a',
         displayName: 'Alice',
         email: 'alice@example.com',
@@ -169,7 +169,7 @@ void main() {
     });
 
     test('syncFromWidget reloads prefs and invalidates todoProvider when background mutated', () async {
-      final account = LocalAccount(
+      final account = const LocalAccount(
         id: 'acct_a',
         displayName: 'Alice',
         email: 'alice@example.com',
@@ -220,7 +220,7 @@ void main() {
     });
 
     test('swallows transport errors in bootstrap/syncFromWidget, still emits click actions, and keeps sync chain healthy', () async {
-      final account = LocalAccount(
+      final account = const LocalAccount(
         id: 'acct_a',
         displayName: 'Alice',
         email: 'alice@example.com',

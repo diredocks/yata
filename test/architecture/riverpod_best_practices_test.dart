@@ -141,12 +141,12 @@ void main() {
   test(
     'AccountNotifier rebuilds when accountLocalStorageProvider is invalidated',
     () async {
-      final alice = LocalAccount(
+      final alice = const LocalAccount(
         id: 'acct_alice',
         displayName: 'Alice',
         email: 'alice@example.com',
       );
-      final bob = LocalAccount(
+      final bob = const LocalAccount(
         id: 'acct_bob',
         displayName: 'Bob',
         email: 'bob@example.com',

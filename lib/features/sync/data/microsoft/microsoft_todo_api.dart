@@ -732,7 +732,8 @@ class HttpMicrosoftTodoApi({
         'id=${shortSyncId(task.id)}',
       );
       return task;
-    } on TypeError {
+    } catch (e) {
+      _log.warning('Failed to parse 409 task create payload: $e');
       return null;
     }
   }

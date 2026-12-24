@@ -68,14 +68,14 @@ class _NoteCardViewState() extends State<NoteCardView> {
 
   Future<void> _ensurePreviewController() async {
     if (_previewController != null) return;
-    final controller = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setBackgroundColor(Colors.transparent)
-      ..addJavaScriptChannel(
-        'YataBridge',
-        onMessageReceived: (msg) => _handlePreviewMessage(msg.message),
-      );
+    final controller = WebViewController();
     _previewController = controller;
+    await controller.setJavaScriptMode(JavaScriptMode.unrestricted);
+    await controller.setBackgroundColor(Colors.transparent);
+    await controller.addJavaScriptChannel(
+      'YataBridge',
+      onMessageReceived: (msg) => _handlePreviewMessage(msg.message),
+    );
     try {
       if (await controller.supportsSetScrollBarsEnabled()) {
         await controller.setVerticalScrollBarEnabled(false);
@@ -178,7 +178,7 @@ class _NoteCardViewState() extends State<NoteCardView> {
   }
 
   Widget _buildPreviewWebView(WebViewController controller) {
-    Widget preview = OverflowBox(
+    final preview = OverflowBox(
       alignment: Alignment.topLeft,
       minHeight: 142,
       maxHeight: 142,

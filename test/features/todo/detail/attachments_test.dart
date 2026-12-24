@@ -200,7 +200,7 @@ void main() {
 
       final api = FakeSubstrateApi();
       final outbox = SyncOutboxQueue();
-      final list = TodoList(id: 'l-1', title: 'Tasks', remoteId: 'rf-1');
+      final list = const TodoList(id: 'l-1', title: 'Tasks', remoteId: 'rf-1');
       final taskBefore = TaskItem(
         id: 't-1',
         listId: 'l-1',

@@ -75,7 +75,7 @@ void main() {
     final l10n = AppLocalizationsEn();
     final now = DateTime(2026, 11, 26, 10, 0);
 
-    final customList = TodoList(
+    final customList = const TodoList(
       id: 'list-1',
       title: 'Groceries',
       emoji: '🛒',

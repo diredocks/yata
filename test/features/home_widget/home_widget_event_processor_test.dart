@@ -37,12 +37,12 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('WidgetEventProcessor', () {
-    final localAccount = LocalAccount(
+    final localAccount = const LocalAccount(
       id: 'acct_a',
       displayName: 'Alice',
       email: 'alice@example.com',
     );
-    final msAccount = MicrosoftAccount(
+    final msAccount = const MicrosoftAccount(
       id: 'acct_ms',
       displayName: 'Bob',
       email: 'bob@outlook.com',

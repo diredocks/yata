@@ -19,7 +19,7 @@ void main() {
   testWidgets(
     'Pulling down while header is collapsed expands header before dragging RefreshIndicator',
     (WidgetTester tester) async {
-      final account = Account.microsoft(
+      final account = const Account.microsoft(
         id: 'acct_ms',
         displayName: 'MS User',
         email: 'ms@example.com',
@@ -119,7 +119,7 @@ void main() {
   testWidgets(
     'Pulling down from left or right screen edge does not trigger RefreshIndicator',
     (WidgetTester tester) async {
-      final account = Account.microsoft(
+      final account = const Account.microsoft(
         id: 'acct_ms',
         displayName: 'MS User',
         email: 'ms@example.com',

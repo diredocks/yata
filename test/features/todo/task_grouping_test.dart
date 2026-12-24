@@ -48,7 +48,7 @@ void main() {
     final active = _task(id: 't3', isCompleted: false);
 
     // Completed smart list shows all tasks in active bucket without completed bucket
-    final completedList = TodoList(
+    final completedList = const TodoList(
       id: 'completed',
       title: 'Completed',
       smartType: SmartListType.completed,
@@ -58,7 +58,7 @@ void main() {
     expect(completedSplit.completed, isEmpty);
 
     // Important smart list respects showCompleted within active list
-    final importantHidden = TodoList(
+    final importantHidden = const TodoList(
       id: 'important',
       title: 'Important',
       smartType: SmartListType.important,
@@ -72,7 +72,7 @@ void main() {
     expect(importantSplit.completed, isEmpty);
 
     // Custom list splits active and completed, sorting completed newest-first
-    final customList = TodoList(
+    final customList = const TodoList(
       id: 'custom',
       title: 'Work',
       showCompleted: true,
@@ -167,8 +167,8 @@ void main() {
 
   test('groupTasksByList groups tasks and resolves localized Tasks title', () {
     final lists = [
-      TodoList(id: 'tasks', title: 'Tasks', smartType: SmartListType.tasks),
-      TodoList(id: 'work', title: 'Work'),
+      const TodoList(id: 'tasks', title: 'Tasks', smartType: SmartListType.tasks),
+      const TodoList(id: 'work', title: 'Work'),
     ];
     final tasks = [
       _task(id: '1', listId: 'work'),
