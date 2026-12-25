@@ -61,3 +61,9 @@ references/
 # Rich text editor frontend build artifacts
 editor_web/node_modules/
 assets/editor/
+
+# Local package build and lock artifacts
+packages/*/build/
+packages/*/coverage/
+packages/*/pubspec.lock
+packages/*/android/.gradle/

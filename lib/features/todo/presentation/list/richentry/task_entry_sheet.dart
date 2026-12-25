@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:window_focus/window_focus.dart';
 
-import 'package:yata/core/platform/method_channel_events.dart';
 import 'package:yata/features/todo/data/recurrence.dart';
 import 'package:yata/l10n/app_localizations.dart';
 import 'package:yata/shared/models/task_item.dart';
@@ -11,12 +11,6 @@ import 'package:yata/shared/models/todo_list.dart';
 import 'package:yata/shared/theme/todo_theme.dart';
 import 'package:yata/features/todo/presentation/widgets/task_pickers.dart';
 import 'package:yata/features/todo/presentation/list_icons.dart';
-
-final Stream<void> _windowFocusGained = MethodChannelEvents<void>(
-  channel: const MethodChannel('top.clickfling.yata/window_focus'),
-  method: 'windowFocusGained',
-  decode: (_) {},
-).stream;
 
 /// Opens [TaskEntrySheet] inside a modal bottom sheet.
 Future<void> showTaskEntrySheet({
@@ -81,7 +75,7 @@ class _TaskEntrySheetState()
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _windowFocusSub = _windowFocusGained.listen((_) {
+    _windowFocusSub = WindowFocus.instance.onFocusGained.listen((_) {
       if (!mounted) return;
       if (_routeAnimation?.status == AnimationStatus.completed &&
           MediaQuery.viewInsetsOf(context).bottom == 0) {

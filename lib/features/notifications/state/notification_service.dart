@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:notification_settings/notification_settings.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:timezone/timezone.dart' as tz;
 
@@ -137,9 +138,8 @@ class FlutterLocalNotificationTransport([
 ]) implements NotificationTransport {
   this : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
 
-  static const MethodChannel _settingsChannel = MethodChannel(
-    'top.clickfling.yata/notification_settings',
-  );
+  static const NotificationSettingsClient _settingsClient =
+      NotificationSettingsClient();
 
   final FlutterLocalNotificationsPlugin _plugin;
   bool _initialized = false;
@@ -225,57 +225,42 @@ class FlutterLocalNotificationTransport([
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
       return const NotificationPermissionStatus();
     }
-    final raw = await _guardPlatform<Map<dynamic, dynamic>>(
-      () => _settingsChannel
-          .invokeMapMethod<dynamic, dynamic>('getPermissionStatus')
-          .then((value) => value ?? const <dynamic, dynamic>{}),
-    );
-    if (raw == null || raw.isEmpty) {
+    final status = await _guardPlatform(_settingsClient.getPermissionStatus);
+    if (status == null) {
       return const NotificationPermissionStatus();
     }
     return NotificationPermissionStatus(
-      notificationsEnabled: raw['notificationsEnabled'] as bool? ?? true,
-      exactAlarmsEnabled: raw['exactAlarmsEnabled'] as bool? ?? true,
-      ignoringBatteryOptimizations:
-          raw['ignoringBatteryOptimizations'] as bool? ?? true,
-      backgroundRestricted: raw['backgroundRestricted'] as bool? ?? false,
-      isAndroid: raw['isAndroid'] as bool? ?? true,
-      androidSdkInt: raw['androidSdkInt'] as int? ?? 0,
+      notificationsEnabled: status.notificationsEnabled,
+      exactAlarmsEnabled: status.exactAlarmsEnabled,
+      ignoringBatteryOptimizations: status.ignoringBatteryOptimizations,
+      backgroundRestricted: status.backgroundRestricted,
+      isAndroid: status.isAndroid,
+      androidSdkInt: status.androidSdkInt,
     );
   }
 
   @override
   Future<void> openNotificationSettings() async {
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
-    await _guardPlatform(
-      () => _settingsChannel.invokeMethod<void>('openNotificationSettings'),
-    );
+    await _guardPlatform(_settingsClient.openNotificationSettings);
   }
 
   @override
   Future<void> openExactAlarmSettings() async {
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
-    await _guardPlatform(
-      () => _settingsChannel.invokeMethod<void>('openExactAlarmSettings'),
-    );
+    await _guardPlatform(_settingsClient.openExactAlarmSettings);
   }
 
   @override
   Future<void> openBatteryOptimizationSettings() async {
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
-    await _guardPlatform(
-      () => _settingsChannel.invokeMethod<void>(
-        'openBatteryOptimizationSettings',
-      ),
-    );
+    await _guardPlatform(_settingsClient.openBatteryOptimizationSettings);
   }
 
   @override
   Future<void> openAppDetailsSettings() async {
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
-    await _guardPlatform(
-      () => _settingsChannel.invokeMethod<void>('openAppDetailsSettings'),
-    );
+    await _guardPlatform(_settingsClient.openAppDetailsSettings);
   }
 
   NotificationDetails _details({

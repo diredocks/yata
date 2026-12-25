@@ -893,6 +893,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.19.6"
+  notification_settings:
+    dependency: "direct main"
+    description:
+      path: "packages/notification_settings"
+      relative: true
+    source: path
+    version: "0.1.0"
   objective_c:
     dependency: transitive
     description:
@@ -1077,6 +1084,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "7.1.0"
+  pinned_shortcut:
+    dependency: "direct main"
+    description:
+      path: "packages/pinned_shortcut"
+      relative: true
+    source: path
+    version: "0.1.0"
   platform:
     dependency: transitive
     description:
@@ -1426,6 +1440,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.6.1+1"
+  system_font:
+    dependency: "direct main"
+    description:
+      path: "packages/system_font"
+      relative: true
+    source: path
+    version: "0.1.0"
   term_glyph:
     dependency: transitive
     description:
@@ -1650,6 +1671,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "6.4.0"
+  window_focus:
+    dependency: "direct main"
+    description:
+      path: "packages/window_focus"
+      relative: true
+    source: path
+    version: "0.1.0"
   windows_file_picker:
     dependency: transitive
     description:

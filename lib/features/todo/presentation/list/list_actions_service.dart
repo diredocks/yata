@@ -1,7 +1,5 @@
-import 'dart:io';
-
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:pinned_shortcut/pinned_shortcut.dart';
 import 'package:printing/printing.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:share_plus/share_plus.dart';
@@ -12,7 +10,7 @@ part 'list_actions_service.g.dart';
 
 final _log = appLogFor('ListActionsService');
 
-const String kShortcutChannelName = 'top.clickfling.yata/shortcut';
+const String _kWidgetLaunchAction = 'es.antonborri.home_widget.action.LAUNCH';
 
 enum ShortcutPinResult() {
   requested,
@@ -22,12 +20,20 @@ enum ShortcutPinResult() {
 String shortcutIdForList(String? accountId, String listId) =>
     '${accountId ?? 'local'}|$listId';
 
-/// Bridges list-level platform actions: Share (via `share_plus`), Print (via
-/// `printing`), and Homescreen Shortcut (via Android [kShortcutChannelName]).
-class const ListActionsService() {
-  static const MethodChannel _channel = MethodChannel(kShortcutChannelName);
+String _shortcutIconNameForSmartType(String? smartType) => switch (smartType) {
+  'myDay' => 'ic_widget_list_my_day',
+  'important' => 'ic_widget_list_important',
+  'planned' => 'ic_widget_list_planned',
+  'all' => 'ic_widget_list_all',
+  'completed' => 'ic_widget_list_completed',
+  'tasks' => 'ic_widget_list_tasks',
+  _ => 'ic_widget_list_default',
+};
 
-  static bool get _isAndroid => !kIsWeb && Platform.isAndroid;
+/// Bridges list-level platform actions: Share (via `share_plus`), Print (via
+/// `printing`), and Homescreen Shortcut (via local `pinned_shortcut` plugin).
+class const ListActionsService() {
+  static const PinnedShortcutClient _shortcutClient = PinnedShortcutClient();
 
   Future<bool> isPrintSupported() async {
     try {
@@ -43,32 +49,10 @@ class const ListActionsService() {
     }
   }
 
-  Future<T?> _invoke<T>(
-    String method, [
-    Map<String, Object?>? arguments,
-  ]) async {
-    if (!_isAndroid) return null;
-    try {
-      return await _channel.invokeMethod<T>(method, arguments);
-    } on MissingPluginException catch (e) {
-      _log.warning('$method plugin unavailable: $e');
-      return null;
-    } on PlatformException catch (e) {
-      _log.warning('$method failed: $e');
-      return null;
-    }
-  }
+  Future<bool> isShortcutSupported() => _shortcutClient.isSupported();
 
-  Future<bool> isShortcutSupported() async =>
-      await _invoke<bool>('isShortcutSupported') ?? false;
-
-  Future<bool> isShortcutPinned(String shortcutId) async {
-    if (shortcutId.isEmpty) return false;
-    return await _invoke<bool>('isShortcutPinned', {
-          'shortcutId': shortcutId,
-        }) ??
-        false;
-  }
+  Future<bool> isShortcutPinned(String shortcutId) =>
+      _shortcutClient.isPinned(shortcutId);
 
   Future<ShortcutPinResult?> pinOrUpdateShortcut({
     required String shortcutId,
@@ -78,18 +62,25 @@ class const ListActionsService() {
     String? smartType,
     String? emoji,
   }) async {
-    final result = await _invoke<String>('pinOrUpdateShortcut', {
-      'shortcutId': shortcutId,
-      'listId': listId,
-      'label': label,
-      'colorArgb': colorArgb,
-      'smartType': smartType,
-      'emoji': emoji,
-    });
+    final launchUri = Uri(
+      scheme: 'yata',
+      host: 'widget',
+      path: '/open_list',
+      queryParameters: <String, String>{'listId': listId},
+    ).toString();
+    final result = await _shortcutClient.pinOrUpdate(
+      shortcutId: shortcutId,
+      label: label,
+      launchUri: launchUri,
+      launchAction: _kWidgetLaunchAction,
+      colorArgb: colorArgb,
+      emoji: emoji,
+      iconName: _shortcutIconNameForSmartType(smartType),
+    );
     return switch (result) {
-      'updated' => ShortcutPinResult.updated,
-      'requested' => ShortcutPinResult.requested,
-      _ => null,
+      PinnedShortcutResult.updated => ShortcutPinResult.updated,
+      PinnedShortcutResult.requested => ShortcutPinResult.requested,
+      null => null,
     };
   }
 

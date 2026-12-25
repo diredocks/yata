@@ -18,6 +18,8 @@ flutter analyze
 flutter test
 dart format lib test
 npm --prefix editor_web run build
+# Run local plugin tests when modifying packages/<plugin>
+(cd packages/<plugin> && flutter test)
 ```
 
 ## Release
