@@ -16,16 +16,6 @@ class MainActivity : FlutterActivity() {
         backgroundSyncChannel = BackgroundSyncChannel(this).also { it.attach(flutterEngine) }
     }
 
-    override fun onResume() {
-        super.onResume()
-        widgetSyncChannel?.setForeground(true)
-    }
-
-    override fun onPause() {
-        widgetSyncChannel?.setForeground(false)
-        super.onPause()
-    }
-
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         detachChannels()
         super.cleanUpFlutterEngine(flutterEngine)

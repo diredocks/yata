@@ -24,6 +24,7 @@ import kotlinx.coroutines.withContext
 import top.clickfling.yata.R
 import top.clickfling.yata.widget.TodoWidgetData
 import top.clickfling.yata.widget.TodoWidgetProvider
+import top.clickfling.yata.widget.WidgetSyncChannel
 import java.util.concurrent.TimeUnit
 
 /**
@@ -48,8 +49,14 @@ class YataSyncWorker(
         }
 
         val timeoutMs = if (lane == LANE_TRANSFER) TRANSFER_TIMEOUT_MS else METADATA_TIMEOUT_MS
+        var handedOffToMainEngine = false
 
         return try {
+            if (lane == LANE_WIDGET && WidgetSyncChannel.dispatchIfAttached(reason)) {
+                handedOffToMainEngine = true
+                return Result.success()
+            }
+
             val outcome = YataBackgroundEngineHost.runPass(
                 context = applicationContext,
                 lane = lane,
@@ -58,6 +65,9 @@ class YataSyncWorker(
             )
             outcome.fold(
                 onSuccess = { summary ->
+                    if (summary.handedOffToMainEngine) {
+                        handedOffToMainEngine = true
+                    }
                     if (summary.hasPendingTransfers && lane != LANE_TRANSFER) {
                         enqueue(
                             context = applicationContext,
@@ -76,7 +86,7 @@ class YataSyncWorker(
                 },
             )
         } finally {
-            if (lane == LANE_WIDGET) {
+            if (lane == LANE_WIDGET && !handedOffToMainEngine) {
                 withContext(NonCancellable) { clearWidgetRefreshingIfNeeded() }
             }
         }
