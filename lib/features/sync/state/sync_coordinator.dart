@@ -833,8 +833,8 @@ class SyncCoordinator({
     final repo = _repository;
     if (event.accountKey != repo.accountKey) return;
     unawaited(() async {
-      await repo.preload();
-      if (!_disposed) {
+      final reloaded = await repo.preload();
+      if (!_disposed && reloaded.isSuccess()) {
         _ref.invalidate(todoProvider);
       }
     }());

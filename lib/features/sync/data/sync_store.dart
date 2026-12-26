@@ -214,7 +214,8 @@ class const SyncStore({
   /// without resetting [repository.outbox], then commits server metadata in one
   /// atomic transaction.
   Future<void> commitPushHeadless(OutboxPushOutcome outcome) async {
-    await repository.reloadEntities();
+    final reloaded = await repository.reloadEntities();
+    if (reloaded.isError()) return;
     final applied = _applyPushToEntities(
       outcome: outcome,
       currentGroups: repository.readCachedGroups(),

@@ -165,23 +165,29 @@ Future<({bool shouldRetry, bool hasPendingTransfers})> _runHeadlessSyncPass({
   required String laneName,
   required String reason,
 }) async {
-  final database = TodoDatabase();
   var shouldRetry = false;
   var hasPendingTransfers = false;
-  try {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.reload();
-    final snapshot = AccountLocalStorage(prefs).load();
-    final active = snapshot.accounts.firstWhereOrNull(
-      (a) => a.id == snapshot.activeAccountId,
-    );
-    if (active == null) {
-      return (shouldRetry: false, hasPendingTransfers: false);
-    }
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.reload();
+  final snapshot = AccountLocalStorage(prefs).load();
+  final active = snapshot.accounts.firstWhereOrNull(
+    (a) => a.id == snapshot.activeAccountId,
+  );
+  if (active == null) {
+    return (shouldRetry: false, hasPendingTransfers: false);
+  }
 
+  final database = TodoDatabase();
+  try {
     final settings = TodoSettingsStore(prefs, accountId: active.id);
     final repo = TodoRepository.forSession(database, settings);
-    await repo.preload();
+    final preloaded = await repo.preload();
+    if (preloaded.isError()) {
+      _log.warning(
+        'Aborting headless pass lane=$laneName reason=$reason: preload failed',
+      );
+      return (shouldRetry: true, hasPendingTransfers: false);
+    }
 
     final container = ProviderContainer(
       overrides: [
@@ -201,7 +207,13 @@ Future<({bool shouldRetry, bool hasPendingTransfers})> _runHeadlessSyncPass({
           accountId: active.id,
           reason: reason,
         );
-        await repo.preload();
+        final reloaded = await repo.preload();
+        if (reloaded.isError()) {
+          _log.warning(
+            'Aborting post-widget outbox pass reason=$reason: preload failed',
+          );
+          return (shouldRetry: true, hasPendingTransfers: false);
+        }
       }
 
       if (active is! MicrosoftAccount) {
@@ -224,7 +236,7 @@ Future<({bool shouldRetry, bool hasPendingTransfers})> _runHeadlessSyncPass({
       container.dispose();
     }
   } finally {
-    await database.close();
+    await guardAsyncUnit(database.close, operation: 'closeHeadlessTodoDatabase');
   }
   return (shouldRetry: shouldRetry, hasPendingTransfers: hasPendingTransfers);
 }

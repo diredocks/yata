@@ -64,8 +64,8 @@ class TodoDatabase([QueryExecutor? executor]) extends _$TodoDatabase {
       return NativeDatabase.createInBackground(
         file,
         setup: (database) {
-          database.execute('PRAGMA journal_mode=WAL;');
           database.execute('PRAGMA busy_timeout=5000;');
+          database.execute('PRAGMA journal_mode=WAL;');
         },
       );
     });
