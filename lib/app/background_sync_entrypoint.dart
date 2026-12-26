@@ -207,13 +207,22 @@ Future<({bool shouldRetry, bool hasPendingTransfers})> _runHeadlessSyncPass({
           accountId: active.id,
           reason: reason,
         );
-        final reloaded = await repo.preload();
-        if (reloaded.isError()) {
-          _log.warning(
-            'Aborting post-widget outbox pass reason=$reason: preload failed',
-          );
-          return (shouldRetry: true, hasPendingTransfers: false);
+        if (active is MicrosoftAccount) {
+          final ops = repo.outbox.ops;
+          final hasPendingMetadata = ops.any((op) => !op.isAttachmentUpload);
+          hasPendingTransfers = ops.any((op) => op.isAttachmentUpload);
+          if (hasPendingMetadata) {
+            await container
+                .read(backgroundSyncSchedulerProvider)
+                .enqueueSync(
+                  lane: BackgroundSyncLane.metadata,
+                  reason: 'widget_pending_outbox',
+                  requiresNetwork: true,
+                  expedited: true,
+                );
+          }
         }
+        return (shouldRetry: false, hasPendingTransfers: hasPendingTransfers);
       }
 
       if (active is! MicrosoftAccount) {

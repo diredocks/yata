@@ -77,6 +77,21 @@ class YataSyncWorker(
                             expedited = false,
                         )
                     }
+                    if (lane == LANE_WIDGET &&
+                        !handedOffToMainEngine &&
+                        !summary.shouldRetry &&
+                        TodoWidgetData.hasPendingWork(applicationContext)
+                    ) {
+                        val refreshStillRequested =
+                            TodoWidgetData.isRefreshRequested(applicationContext)
+                        enqueue(
+                            context = applicationContext,
+                            lane = LANE_WIDGET,
+                            reason = if (refreshStillRequested) "refresh" else "op_followup",
+                            requiresNetwork = refreshStillRequested,
+                            expedited = refreshStillRequested,
+                        )
+                    }
                     if (summary.shouldRetry) Result.retry() else Result.success()
                 },
                 onFailure = { error ->
@@ -171,7 +186,7 @@ class YataSyncWorker(
             }
 
             val uniqueName = "yata_sync_$lane"
-            val policy = if (lane == LANE_WIDGET || lane == LANE_TRANSFER) {
+            val policy = if (lane == LANE_TRANSFER) {
                 ExistingWorkPolicy.APPEND_OR_REPLACE
             } else {
                 ExistingWorkPolicy.KEEP

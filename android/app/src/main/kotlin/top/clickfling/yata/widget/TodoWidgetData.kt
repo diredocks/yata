@@ -312,6 +312,16 @@ object TodoWidgetData {
             .commit()
     }
 
+    fun isRefreshRequested(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_REFRESH_REQUESTED, false)
+
+    fun hasPendingWork(context: Context): Boolean {
+        val p = prefs(context)
+        if (p.getBoolean(KEY_REFRESH_REQUESTED, false)) return true
+        val ackedOpId = readAckedOpId(p)
+        return loadPendingOps(p).any { it.opId > ackedOpId }
+    }
+
     fun isDateStale(context: Context): Boolean {
         val base = loadBaseSnapshot(prefs(context))
         return base.dateKey.isNotEmpty() && base.dateKey != currentLocalDateYmd()
