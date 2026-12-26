@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:ui' show PlatformDispatcher;
 
+import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yata/core/result/app_result.dart';
+import 'package:yata/features/accounts/data/account_local_storage.dart';
 import 'package:yata/features/accounts/state/account_provider.dart';
 import 'package:yata/features/accounts/state/session_providers.dart';
 import 'package:yata/features/home_widget/data/home_widget_service.dart';
@@ -13,6 +15,7 @@ import 'package:yata/features/home_widget/state/home_widget_event_processor.dart
 import 'package:yata/features/settings/state/todo_settings_provider.dart';
 import 'package:yata/features/todo/state/todo_provider.dart';
 import 'package:yata/shared/data/preferences.dart';
+import 'package:yata/shared/models/account.dart';
 
 export 'package:yata/features/home_widget/data/home_widget_service.dart';
 export 'package:yata/features/home_widget/state/home_widget_event_processor.dart';
@@ -186,10 +189,20 @@ class HomeWidgetSyncController({
 
   Future<void> _reloadProvidersAfterBackgroundMutation() async {
     if (!_ref.mounted) return;
-    _ref.invalidate(accountProvider);
+    final persisted = AccountLocalStorage(_prefs).load();
+    final current = _ref.read(accountProvider);
+    final accountsChanged =
+        persisted.activeAccountId != current.activeAccountId ||
+        !const ListEquality<Account>().equals(
+          persisted.accounts,
+          current.accounts,
+        );
+    if (accountsChanged) {
+      _ref.invalidate(accountProvider);
+    }
     if (_ref.read(accountProvider).activeAccount != null) {
-      await _ref.read(todoRepositoryProvider).preload();
-      if (!_ref.mounted) return;
+      final reloaded = await _ref.read(todoRepositoryProvider).preload();
+      if (!_ref.mounted || reloaded.isError()) return;
       _ref.invalidate(todoProvider);
       _ref.invalidate(todoSettingsProvider);
     }
