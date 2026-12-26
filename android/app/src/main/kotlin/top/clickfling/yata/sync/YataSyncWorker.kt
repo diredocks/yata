@@ -22,9 +22,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import top.clickfling.yata.R
-import top.clickfling.yata.widget.TodoWidgetData
 import top.clickfling.yata.widget.TodoWidgetProvider
-import top.clickfling.yata.widget.WidgetSyncChannel
 import java.util.concurrent.TimeUnit
 
 /**
@@ -52,21 +50,20 @@ class YataSyncWorker(
         var handedOffToMainEngine = false
 
         return try {
-            if (lane == LANE_WIDGET && WidgetSyncChannel.dispatchIfAttached(reason)) {
-                handedOffToMainEngine = true
-                return Result.success()
-            }
-
             val outcome = YataBackgroundEngineHost.runPass(
                 context = applicationContext,
                 lane = lane,
                 reason = reason,
                 timeoutMs = timeoutMs,
+                shouldSkip = {
+                    lane == LANE_WIDGET && TodoWidgetProvider.tryDispatchToMainEngine(reason)
+                },
             )
             outcome.fold(
                 onSuccess = { summary ->
-                    if (summary.handedOffToMainEngine) {
+                    if (summary == null) {
                         handedOffToMainEngine = true
+                        return Result.success()
                     }
                     if (summary.hasPendingTransfers && lane != LANE_TRANSFER) {
                         enqueue(
@@ -77,20 +74,8 @@ class YataSyncWorker(
                             expedited = false,
                         )
                     }
-                    if (lane == LANE_WIDGET &&
-                        !handedOffToMainEngine &&
-                        !summary.shouldRetry &&
-                        TodoWidgetData.hasPendingWork(applicationContext)
-                    ) {
-                        val refreshStillRequested =
-                            TodoWidgetData.isRefreshRequested(applicationContext)
-                        enqueue(
-                            context = applicationContext,
-                            lane = LANE_WIDGET,
-                            reason = if (refreshStillRequested) "refresh" else "op_followup",
-                            requiresNetwork = refreshStillRequested,
-                            expedited = refreshStillRequested,
-                        )
+                    if (lane == LANE_WIDGET && !summary.shouldRetry) {
+                        TodoWidgetProvider.scheduleFollowUpIfNeeded(applicationContext)
                     }
                     if (summary.shouldRetry) Result.retry() else Result.success()
                 },
@@ -102,7 +87,9 @@ class YataSyncWorker(
             )
         } finally {
             if (lane == LANE_WIDGET && !handedOffToMainEngine) {
-                withContext(NonCancellable) { clearWidgetRefreshingIfNeeded() }
+                withContext(NonCancellable) {
+                    TodoWidgetProvider.clearRefreshingIfNeeded(applicationContext)
+                }
             }
         }
     }
@@ -140,13 +127,6 @@ class YataSyncWorker(
             NotificationManager.IMPORTANCE_LOW,
         )
         manager.createNotificationChannel(channel)
-    }
-
-    private fun clearWidgetRefreshingIfNeeded() {
-        if (TodoWidgetData.isRefreshing(applicationContext)) {
-            TodoWidgetData.clearRefreshing(applicationContext)
-            TodoWidgetProvider.refreshAllWidgets(applicationContext, notifyList = false)
-        }
     }
 
     companion object {

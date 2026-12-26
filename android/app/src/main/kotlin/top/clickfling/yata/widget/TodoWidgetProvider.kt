@@ -108,18 +108,6 @@ class TodoWidgetProvider : HomeWidgetProvider() {
             YataBackgroundEngineHost.isRegistered(context)
     }
 
-    private fun dispatchSync(context: Context, reason: String) {
-        if (WidgetSyncChannel.dispatchIfAttached(reason)) return
-        if (!YataBackgroundEngineHost.isRegistered(context)) return
-        YataSyncWorker.enqueue(
-            context = context,
-            lane = YataSyncWorker.LANE_WIDGET,
-            reason = reason,
-            requiresNetwork = reason == "refresh",
-            expedited = reason == "refresh",
-        )
-    }
-
     private fun startActivityForWidget(context: Context, intent: Intent) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             val options = ActivityOptions.makeBasic()
@@ -148,6 +136,34 @@ class TodoWidgetProvider : HomeWidgetProvider() {
         const val ITEM_ACTION_TOGGLE_COMPLETE = "toggle_complete"
         const val ITEM_ACTION_TOGGLE_IMPORTANT = "toggle_important"
         const val ITEM_ACTION_OPEN_TASK = "open_task"
+
+        fun tryDispatchToMainEngine(reason: String): Boolean =
+            WidgetSyncChannel.dispatchIfAttached(reason)
+
+        fun dispatchSync(context: Context, reason: String) {
+            if (tryDispatchToMainEngine(reason)) return
+            if (!YataBackgroundEngineHost.isRegistered(context)) return
+            YataSyncWorker.enqueue(
+                context = context,
+                lane = YataSyncWorker.LANE_WIDGET,
+                reason = reason,
+                requiresNetwork = reason == "refresh",
+                expedited = reason == "refresh",
+            )
+        }
+
+        fun scheduleFollowUpIfNeeded(context: Context) {
+            if (!TodoWidgetData.hasPendingWork(context)) return
+            val refreshRequested = TodoWidgetData.isRefreshRequested(context)
+            dispatchSync(context, if (refreshRequested) "refresh" else "op_followup")
+        }
+
+        fun clearRefreshingIfNeeded(context: Context) {
+            if (TodoWidgetData.isRefreshing(context)) {
+                TodoWidgetData.clearRefreshing(context)
+                refreshAllWidgets(context, notifyList = false)
+            }
+        }
 
         fun notifyTaskListChanged(context: Context) {
             val manager = AppWidgetManager.getInstance(context)

@@ -201,28 +201,13 @@ Future<({bool shouldRetry, bool hasPendingTransfers})> _runHeadlessSyncPass({
     );
     try {
       if (laneName == 'widget') {
-        await _runWidgetPass(
+        return await _runWidgetPass(
           container: container,
           prefs: prefs,
-          accountId: active.id,
+          repository: repo,
+          activeAccount: active,
           reason: reason,
         );
-        if (active is MicrosoftAccount) {
-          final ops = repo.outbox.ops;
-          final hasPendingMetadata = ops.any((op) => !op.isAttachmentUpload);
-          hasPendingTransfers = ops.any((op) => op.isAttachmentUpload);
-          if (hasPendingMetadata) {
-            await container
-                .read(backgroundSyncSchedulerProvider)
-                .enqueueSync(
-                  lane: BackgroundSyncLane.metadata,
-                  reason: 'widget_pending_outbox',
-                  requiresNetwork: true,
-                  expedited: true,
-                );
-          }
-        }
-        return (shouldRetry: false, hasPendingTransfers: hasPendingTransfers);
       }
 
       if (active is! MicrosoftAccount) {
@@ -266,10 +251,11 @@ Future<({bool shouldRetry, bool hasPendingTransfers})> _runHeadlessSyncPass({
   );
 }
 
-Future<void> _runWidgetPass({
+Future<({bool shouldRetry, bool hasPendingTransfers})> _runWidgetPass({
   required ProviderContainer container,
   required SharedPreferences prefs,
-  required String accountId,
+  required TodoRepository repository,
+  required Account activeAccount,
   required String reason,
 }) async {
   final strings = await HomeWidgetService.resolveSystemStrings();
@@ -281,16 +267,34 @@ Future<void> _runWidgetPass({
         isAppForeground: false,
         reason: reason,
       );
-  if (!result.didMutate && !result.didSync) return;
-  await prefs.setInt(
-    kWidgetLastMutationMsKey,
-    DateTime.now().millisecondsSinceEpoch,
-  );
-  BackgroundWorkerEventBus.emit(
-    BackgroundDbChangedEvent(
-      accountKey: accountId,
-      lane: BackgroundSyncLane.metadata,
-      reason: 'widget_$reason',
-    ),
-  );
+  if (result.didMutate || result.didSync) {
+    await prefs.setInt(
+      kWidgetLastMutationMsKey,
+      DateTime.now().millisecondsSinceEpoch,
+    );
+    BackgroundWorkerEventBus.emit(
+      BackgroundDbChangedEvent(
+        accountKey: activeAccount.id,
+        lane: BackgroundSyncLane.metadata,
+        reason: 'widget_$reason',
+      ),
+    );
+  }
+  var hasPendingTransfers = false;
+  if (activeAccount is MicrosoftAccount) {
+    final ops = repository.outbox.ops;
+    final hasPendingMetadata = ops.any((op) => !op.isAttachmentUpload);
+    hasPendingTransfers = ops.any((op) => op.isAttachmentUpload);
+    if (hasPendingMetadata) {
+      await container
+          .read(backgroundSyncSchedulerProvider)
+          .enqueueSync(
+            lane: BackgroundSyncLane.metadata,
+            reason: 'widget_pending_outbox',
+            requiresNetwork: true,
+            expedited: true,
+          );
+    }
+  }
+  return (shouldRetry: false, hasPendingTransfers: hasPendingTransfers);
 }

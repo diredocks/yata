@@ -14,7 +14,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import top.clickfling.yata.widget.WidgetSyncChannel
 import java.util.concurrent.TimeoutException
 
 private typealias KotlinResult<T> = kotlin.Result<T>
@@ -41,7 +40,6 @@ object YataBackgroundEngineHost {
     data class BackgroundRunOutcome(
         val shouldRetry: Boolean,
         val hasPendingTransfers: Boolean,
-        val handedOffToMainEngine: Boolean = false,
     )
 
     fun saveCallbackHandle(context: Context, handle: Long) {
@@ -63,15 +61,10 @@ object YataBackgroundEngineHost {
         lane: String,
         reason: String,
         timeoutMs: Long,
-    ): KotlinResult<BackgroundRunOutcome> = lifecycleMutex.withLock {
-        if (lane == YataSyncWorker.LANE_WIDGET && WidgetSyncChannel.dispatchIfAttached(reason)) {
-            return KotlinResult.success(
-                BackgroundRunOutcome(
-                    shouldRetry = false,
-                    hasPendingTransfers = false,
-                    handedOffToMainEngine = true,
-                ),
-            )
+        shouldSkip: () -> Boolean = { false },
+    ): KotlinResult<BackgroundRunOutcome?> = lifecycleMutex.withLock {
+        if (shouldSkip()) {
+            return KotlinResult.success(null)
         }
 
         val handle = getCallbackHandle(context)

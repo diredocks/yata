@@ -178,10 +178,11 @@ class _WidgetEventRun({
     await _widgetService.clearRefreshRequested();
     if (!_active) return;
     try {
-      _didSync = await _runBoundedSync(
+      final synced = await _runBoundedSync(
         _refreshSyncTimeout,
         'widgetRefreshSync',
       );
+      _didSync = _didSync || synced;
     } finally {
       if (_active) {
         await _flushAndPushSnapshot(clearRefreshing: true);
@@ -203,10 +204,11 @@ class _WidgetEventRun({
     final activeAccount = _ref.read(accountProvider).activeAccount;
     if (activeAccount is! MicrosoftAccount) return;
 
-    _didSync = await _runBoundedSync(
+    final synced = await _runBoundedSync(
       _bgMutationSyncTimeout,
       'widgetBackgroundSync',
     );
+    _didSync = _didSync || synced;
     if (_active) {
       await _flushAndPushSnapshot();
     }

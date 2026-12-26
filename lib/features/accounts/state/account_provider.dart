@@ -65,6 +65,19 @@ class AccountNotifier() extends _$AccountNotifier {
     );
   }
 
+  /// Reloads accounts from storage and updates state only when changed so
+  /// downstream session providers are not rebuilt needlessly.
+  void syncFromStorage() {
+    final snapshot = ref.read(accountLocalStorageProvider).load();
+    final next = AccountState(
+      accounts: snapshot.accounts,
+      activeAccountId: snapshot.activeAccountId,
+    );
+    if (state != next) {
+      state = next;
+    }
+  }
+
   /// Creates a new local account with isolated storage and makes it active.
   Future<LocalAccount> signInLocal(
     String rawInput, {
