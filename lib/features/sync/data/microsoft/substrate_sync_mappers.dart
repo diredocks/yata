@@ -1,3 +1,5 @@
+import 'package:collection/collection.dart';
+
 import 'package:yata/features/sync/data/sync_dirty_fields.dart';
 import 'package:yata/features/todo/data/list_ordering.dart';
 import 'package:yata/shared/models/task_item.dart';
@@ -398,31 +400,20 @@ TaskItem taskFromRemote(
     for (final s in existingSteps)
       if (s.remoteId != null) s.remoteId!: s.id,
   };
-  final indexedSteps = [
-    for (final (index, subtask) in remote.subtasks.indexed)
-      (
-        index: index,
-        step: TaskStep(
-          id: existingStepIdByRemoteId[subtask.id] ?? idGenerator('step'),
-          title: subtask.subject,
-          isCompleted: subtask.isCompleted,
-          remoteId: subtask.id,
-          orderDateTime: subtask.orderDateTime,
-        ),
+  final steps = [
+    for (final subtask in remote.subtasks)
+      TaskStep(
+        id: existingStepIdByRemoteId[subtask.id] ?? idGenerator('step'),
+        title: subtask.subject,
+        isCompleted: subtask.isCompleted,
+        remoteId: subtask.id,
+        orderDateTime: subtask.orderDateTime,
       ),
-  ];
-  indexedSteps.sort((a, b) {
-    final ao = a.step.orderDateTime;
-    final bo = b.step.orderDateTime;
-    if (ao != null && bo != null) {
-      final cmp = bo.compareTo(ao);
-      if (cmp != 0) return cmp;
-    } else if (ao != null) {
-      return -1;
-    } else if (bo != null) {
-      return 1;
-    }
-    return a.index.compareTo(b.index);
+  ].sortedByCompare<DateTime?>((s) => s.orderDateTime, (a, b) {
+    if (a != null && b != null) return b.compareTo(a);
+    if (a != null) return -1;
+    if (b != null) return 1;
+    return 0;
   });
 
   final existingAttachmentByRemoteId = {
@@ -482,7 +473,7 @@ TaskItem taskFromRemote(
       existingCompletedAt: existingCompletedAt,
       remote: remote,
     ),
-    steps: [for (final item in indexedSteps) item.step],
+    steps: steps,
     attachments: mappedAttachments,
     remoteId: remote.id,
     remoteParentFolderId: remote.parentFolderId,

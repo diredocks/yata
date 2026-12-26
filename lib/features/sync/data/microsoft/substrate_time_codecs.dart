@@ -237,18 +237,16 @@ Map<String, dynamic>? encodeSubstrateRecurrence(
 /// `null` when absent/empty so custom intervals/weekdays survive round-trips.
 Map<String, dynamic>? normalizeRawRecurrence(Map<String, dynamic>? raw) {
   if (raw == null || raw.isEmpty) return null;
-  final copy = <String, dynamic>{};
-  for (final entry in raw.entries) {
-    final val = entry.value;
-    if (val is List) {
-      copy[entry.key] = List<dynamic>.from(val);
-    } else if (val is Map) {
-      copy[entry.key] = Map<String, dynamic>.from(val);
-    } else {
-      copy[entry.key] = val;
-    }
-  }
-  return copy;
+  return raw.map(
+    (key, val) => MapEntry(
+      key,
+      switch (val) {
+        final List<dynamic> list => List<dynamic>.from(list),
+        final Map<dynamic, dynamic> map => Map<String, dynamic>.from(map),
+        _ => val,
+      },
+    ),
+  );
 }
 
 const Set<String> _htmlBlockTags = {

@@ -14,9 +14,11 @@ import 'package:yata/shared/models/todo_list.dart';
 import 'package:yata/features/sync/data/background_sync_bridge.dart';
 import 'package:yata/app/background_sync_entrypoint.dart';
 import 'package:yata/features/sync/data/microsoft/microsoft_todo_api.dart';
+import 'package:yata/features/sync/data/microsoft/substrate_pull_engine.dart';
 import 'package:yata/features/sync/data/microsoft/substrate_push_engine.dart';
 import 'package:yata/features/sync/state/sync_provider.dart';
 import 'package:yata/features/sync/data/sync_store.dart';
+import 'package:yata/shared/models/todo_state.dart';
 
 import '../../helpers/microsoft_sync_fakes.dart';
 
@@ -577,6 +579,225 @@ void main() {
       expect(merged.attachments.single.remoteId, 'remote_att_1');
       expect(merged.attachments.single.isTransferring, isFalse);
       expect(fgRepo.outbox.ops, isEmpty);
+    });
+
+    test('headless background cross-folder move persists reassigned remoteId and avoids delta pull duplicate', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final db = TodoDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+
+      final settings = TodoSettingsStore(prefs, accountId: 'acct_bg_move');
+      final repo = TodoRepository.forSession(db, settings);
+
+      const listA = TodoList(id: 'list_a', title: 'List A', remoteId: 'rf-a');
+      const listB = TodoList(id: 'list_b', title: 'List B', remoteId: 'rf-b');
+      final movedLocally = TaskItem(
+        id: 't_move',
+        listId: 'list_b',
+        title: 'Moved Task',
+        createdAt: DateTime.utc(2026, 11, 27),
+        remoteId: 'rt-old',
+        remoteParentFolderId: 'rf-a',
+        changeKey: 'ck-1',
+      );
+
+      await repo.saveLists([listA, listB]);
+      await repo.saveTasks([movedLocally]);
+      repo.outbox.enqueueUpsert(
+        entityType: SyncEntityType.task,
+        localId: 't_move',
+        fields: const {'parentFolder'},
+      );
+      await repo.saveOutbox();
+      await repo.flushPendingWrites();
+
+      final api = FakeSubstrateApi()
+        ..onPatchTask = (id, patch, ck) async {
+          expect(id, 'rt-old');
+          expect(patch['ParentFolderId'], 'rf-b');
+          return const RemoteTodoTask(
+            id: 'rt-new',
+            parentFolderId: 'rf-b',
+            changeKey: 'ck-2',
+            subject: 'Moved Task',
+          );
+        }
+        ..onFetchFoldersDelta = ((_) => const DeltaPageResult(
+          items: [
+            RemoteTodoFolder(id: 'rf-a', name: 'List A'),
+            RemoteTodoFolder(id: 'rf-b', name: 'List B'),
+          ],
+          deltaLink: 'dl-folders-2',
+        ))
+        ..onFetchTasksDelta = (folderId, dl) {
+          if (folderId == 'rf-a') {
+            return const DeltaPageResult(
+              items: [
+                RemoteTodoTask(id: 'rt-old', subject: '', isDeleted: true),
+              ],
+              deltaLink: 'dl-a-2',
+            );
+          }
+          if (folderId == 'rf-b') {
+            return const DeltaPageResult(
+              items: [
+                RemoteTodoTask(
+                  id: 'rt-new',
+                  parentFolderId: 'rf-b',
+                  changeKey: 'ck-2',
+                  subject: 'Moved Task',
+                ),
+              ],
+              deltaLink: 'dl-b-2',
+            );
+          }
+          return const DeltaPageResult(items: []);
+        };
+
+      final outcome = await runBackgroundOutboxPass(
+        repository: repo,
+        settings: settings,
+        todoApi: api,
+        lane: BackgroundSyncLane.metadata,
+        reason: 'bg_move',
+      );
+      expect(outcome.didMutateDb, isTrue);
+
+      await repo.preload();
+      final afterPush = repo.readCachedTasks().single;
+      expect(afterPush.remoteId, 'rt-new');
+      expect(afterPush.remoteParentFolderId, 'rf-b');
+      expect(afterPush.changeKey, 'ck-2');
+      expect(repo.outbox.ops, isEmpty);
+
+      final store = SyncStore(repository: repo, settings: settings);
+      TodoState liveState() => TodoState(
+        lists: repo.readCachedLists() ?? const [],
+        groups: repo.readCachedGroups(),
+        tasks: repo.readCachedTasks(),
+        selectedListId: 'list_b',
+      );
+      final pullResult = await SubstratePullEngine(api).pull(
+        repository: repo,
+        readState: liveState,
+        idGenerator: (prefix) => '${prefix}_pulled',
+        onReconciled: (pulled) async {
+          final applied = store.applyRemoteState(
+            currentState: liveState(),
+            groups: pulled.groups,
+            lists: pulled.lists,
+            tasks: pulled.tasks,
+            remoteSettings: pulled.remoteSettings,
+          );
+          await applied.persisted;
+        },
+      );
+      expect(pullResult.isSuccess(), isTrue);
+
+      await repo.preload();
+      final finalTasks = repo.readCachedTasks();
+      expect(finalTasks, hasLength(1));
+      expect(finalTasks.single.id, 't_move');
+      expect(finalTasks.single.listId, 'list_b');
+      expect(finalTasks.single.remoteId, 'rt-new');
+    });
+
+    test('background attachment upload does not overwrite foreground move remoteId and parentFolder', () async {
+      final tmpDir = await Directory.systemTemp.createTemp('yata_att_move_');
+      addTearDown(() => tmpDir.delete(recursive: true));
+      final stagedFile = File(p.join(tmpDir.path, 'note.txt'));
+      await stagedFile.writeAsBytes([1, 2, 3, 4]);
+
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final db = TodoDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+
+      final settings = TodoSettingsStore(prefs, accountId: 'acct_att_move');
+      final fgRepo = TodoRepository(
+        db,
+        accountKey: settings.accountKey,
+        scopeKey: 'fg_att_move',
+      );
+      final bgRepo = TodoRepository(
+        db,
+        accountKey: settings.accountKey,
+        scopeKey: 'bg_att_move',
+      );
+
+      const listA = TodoList(id: 'list_a', title: 'List A', remoteId: 'rf-a');
+      const listB = TodoList(id: 'list_b', title: 'List B', remoteId: 'rf-b');
+      final initialTask = TaskItem(
+        id: 't_att_move',
+        listId: 'list_a',
+        title: 'Task With File',
+        remoteId: 'rt-old',
+        remoteParentFolderId: 'rf-a',
+        changeKey: 'ck-old',
+        createdAt: DateTime.utc(2026, 11, 27),
+        attachments: [
+          TaskAttachment(
+            id: 'att_1',
+            displayName: 'note.txt',
+            localPath: stagedFile.path,
+            size: 4,
+            isTransferring: true,
+          ),
+        ],
+      );
+
+      await fgRepo.saveLists([listA, listB]);
+      await fgRepo.saveTasks([initialTask]);
+      fgRepo.outbox.enqueueUpsert(
+        entityType: SyncEntityType.attachment,
+        localId: 'att_1',
+        parentLocalId: 't_att_move',
+        parentRemoteId: 'rt-old',
+      );
+      await fgRepo.saveOutbox();
+      await fgRepo.flushPendingWrites();
+
+      (await bgRepo.preload()).getOrThrow();
+
+      // Foreground moves the task and commits the reassigned server identity.
+      await fgRepo.persistSyncBatch(
+        upsertTasks: [
+          initialTask.copyWith(
+            listId: 'list_b',
+            remoteId: 'rt-new',
+            remoteParentFolderId: 'rf-b',
+            changeKey: 'ck-new',
+          ),
+        ],
+      );
+      await fgRepo.flushPendingWrites();
+
+      final api = FakeSubstrateApi()
+        ..onUploadAttachment = (taskRemoteId, name, bytes, contentType) async =>
+            RemoteFileUpload(
+              id: 'remote_att_1',
+              size: bytes.length,
+              contentType: contentType,
+            );
+
+      final outcome = await runBackgroundOutboxPass(
+        repository: bgRepo,
+        settings: settings,
+        todoApi: api,
+        lane: BackgroundSyncLane.transfer,
+        reason: 'bg_transfer_move',
+      );
+      expect(outcome.didMutateDb, isTrue);
+
+      (await fgRepo.preload()).getOrThrow();
+      final merged = fgRepo.readCachedTasks().single;
+      expect(merged.listId, 'list_b');
+      expect(merged.remoteId, 'rt-new');
+      expect(merged.remoteParentFolderId, 'rf-b');
+      expect(merged.changeKey, 'ck-new');
+      expect(merged.attachments.single.remoteId, 'remote_att_1');
+      expect(merged.attachments.single.isTransferring, isFalse);
     });
   });
 }

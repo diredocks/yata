@@ -14,23 +14,18 @@ final _log = appLogFor('SyncEngine');
 TodoSettings _defaultReadSettings() => const TodoSettings();
 
 class const OutboxPushOutcome({
-  required final List<int> ackedSeqs,
-  required final Map<String, ListGroup> pushedGroups,
-  required final Map<String, TodoList> pushedLists,
-  required final Map<String, TaskItem> pushedTasks,
+  final List<int> ackedSeqs = const [],
+  final Map<String, ListGroup> pushedGroups = const {},
+  final Map<String, TodoList> pushedLists = const {},
+  final Map<String, TaskItem> pushedTasks = const {},
 
   /// Folders needing one targeted task pull (recurring task completion or
   /// attachment upload where the server creates extra entities/links).
-  required final Set<String> followUpPullFolderRemoteIds,
+  final Set<String> followUpPullFolderRemoteIds = const {},
   final Set<SyncEntityKey> deletedEntities = const {},
+  final Set<String> partialTaskUpdateIds = const {},
 }) {
-  static const empty = OutboxPushOutcome(
-    ackedSeqs: [],
-    pushedGroups: {},
-    pushedLists: {},
-    pushedTasks: {},
-    followUpPullFolderRemoteIds: {},
-  );
+  static const empty = OutboxPushOutcome();
 
   bool get didWork =>
       ackedSeqs.isNotEmpty ||
@@ -67,6 +62,7 @@ class PushContext({
   final Set<String> _followUpPullFolderRemoteIds = {};
   final Set<SyncRemoteKey> _deletedRemoteKeys = {};
   final Set<SyncEntityKey> _deletedEntities = {};
+  final Set<String> _partialTaskUpdateIds = {};
 
   OutboxPushOutcome buildOutcome() => OutboxPushOutcome(
     ackedSeqs: _ackedSeqs,
@@ -75,6 +71,7 @@ class PushContext({
     pushedTasks: _pushedTasks,
     followUpPullFolderRemoteIds: _followUpPullFolderRemoteIds,
     deletedEntities: _deletedEntities,
+    partialTaskUpdateIds: _partialTaskUpdateIds,
   );
 
   void recordCreatedRemoteId(
@@ -94,17 +91,28 @@ class PushContext({
   }
 
   Future<void> commitOp({
-    required int seq,
+    int? seq,
     ListGroup? group,
     TodoList? list,
     TaskItem? task,
     SyncEntityKey? deletedEntity,
     String? followUpFolderRemoteId,
+    bool partialTaskUpdate = false,
   }) async {
-    _ackedSeqs.add(seq);
+    if (seq != null) _ackedSeqs.add(seq);
     if (group != null) _pushedGroups[group.id] = group;
     if (list != null) _pushedLists[list.id] = list;
-    if (task != null) _pushedTasks[task.id] = task;
+    if (task != null) {
+      final wasAlreadyConfirmed =
+          _pushedTasks.containsKey(task.id) &&
+          !_partialTaskUpdateIds.contains(task.id);
+      _pushedTasks[task.id] = task;
+      if (!partialTaskUpdate) {
+        _partialTaskUpdateIds.remove(task.id);
+      } else if (!wasAlreadyConfirmed) {
+        _partialTaskUpdateIds.add(task.id);
+      }
+    }
     if (deletedEntity != null) _deletedEntities.add(deletedEntity);
     if (followUpFolderRemoteId != null) {
       _followUpPullFolderRemoteIds.add(followUpFolderRemoteId);
@@ -112,7 +120,7 @@ class PushContext({
     if (onItemCommitted == null) return;
     await onItemCommitted!(
       OutboxPushOutcome(
-        ackedSeqs: [seq],
+        ackedSeqs: [?seq],
         pushedGroups: group != null ? {group.id: group} : const {},
         pushedLists: list != null ? {list.id: list} : const {},
         pushedTasks: task != null ? {task.id: task} : const {},
@@ -120,6 +128,9 @@ class PushContext({
             ? {followUpFolderRemoteId}
             : const {},
         deletedEntities: deletedEntity != null ? {deletedEntity} : const {},
+        partialTaskUpdateIds: (task != null && partialTaskUpdate)
+            ? {task.id}
+            : const {},
       ),
     );
   }
@@ -140,6 +151,9 @@ class PushContext({
       SyncEntityType.task: _pushedTasks,
     };
     pushedByType[entity.type]?.remove(entity.localId);
+    if (entity.type == SyncEntityType.task) {
+      _partialTaskUpdateIds.remove(entity.localId);
+    }
     _log.info(
       'push DELETE-WINS ${entity.type.name} local=${entity.localId} '
       'remote=${shortSyncId(effectiveRemoteId)}',
@@ -165,8 +179,8 @@ class PushContext({
     if (raw == null) return null;
     final rawRemoteId = remoteIdOf(raw);
     final resolvedRemoteId =
-        rawRemoteId ?? resolveSessionRemoteId(entityType, localId);
-    final resolved = rawRemoteId == null && resolvedRemoteId != null
+        resolveSessionRemoteId(entityType, localId) ?? rawRemoteId;
+    final resolved = resolvedRemoteId != null && resolvedRemoteId != rawRemoteId
         ? withRemoteId(raw, resolvedRemoteId)
         : raw;
     final effectiveRemoteId = remoteIdOf(resolved);
@@ -236,11 +250,11 @@ class PushContext({
   }
 
   String? resolveParentTaskRemoteId(SyncOutboxOp op) =>
-      op.parentRemoteId ??
       (op.parentLocalId != null
-          ? (resolveTask(op.parentLocalId!)?.remoteId ??
-                resolveSessionRemoteId(SyncEntityType.task, op.parentLocalId!))
-          : null);
+          ? (resolveSessionRemoteId(SyncEntityType.task, op.parentLocalId!) ??
+                resolveTask(op.parentLocalId!)?.remoteId)
+          : null) ??
+      op.parentRemoteId;
 
   Set<T>? decodeEnumFields<T extends Enum>(
     Set<String> rawFields,

@@ -88,6 +88,7 @@ class const TaskPushHandler(final PushContext ctx) {
           steps: stepsResult.getOrNull()!,
           updatedAt: ctx.nowUtc,
         ),
+        partialTaskUpdate: true,
       );
       return const Success(unit);
     }
@@ -112,7 +113,22 @@ class const TaskPushHandler(final PushContext ctx) {
 
     final patchOutcome = writeResult.getOrNull()!;
     final remoteTask = patchOutcome.remoteTask;
-    ctx.recordCreatedRemoteId(SyncEntityType.task, task.id, remoteTask.id);
+    final effectiveRemoteId = remoteTask.id.isNotEmpty
+        ? remoteTask.id
+        : (task.remoteId ?? '');
+    if (effectiveRemoteId.isNotEmpty) {
+      ctx.recordCreatedRemoteId(
+        SyncEntityType.task,
+        task.id,
+        effectiveRemoteId,
+      );
+    }
+    final syncedIdentity = task.copyWith(
+      remoteId: effectiveRemoteId.isNotEmpty ? effectiveRemoteId : null,
+      remoteParentFolderId: remoteTask.parentFolderId ?? folderRemoteId,
+      changeKey: remoteTask.changeKey ?? task.changeKey,
+      updatedAt: ctx.nowUtc,
+    );
 
     final Set<String>? stepDirtyIdsForTask = (isCreate || dirtyFields == null)
         ? null
@@ -121,11 +137,16 @@ class const TaskPushHandler(final PushContext ctx) {
               : const <String>{});
 
     final stepsResult = await _syncStepsForTask(
-      taskRemoteId: remoteTask.id,
+      taskRemoteId: effectiveRemoteId,
       localSteps: task.steps,
       dirtyStepIds: stepDirtyIdsForTask,
     );
-    if (stepsResult.isError()) return Failure(stepsResult.exceptionOrNull()!);
+    if (stepsResult.isError()) {
+      if (isCreate || syncedIdentity.remoteId != task.remoteId) {
+        await ctx.commitOp(task: syncedIdentity);
+      }
+      return Failure(stepsResult.exceptionOrNull()!);
+    }
 
     final isRecurring =
         task.recurrence != RecurrenceType.none ||
@@ -136,10 +157,7 @@ class const TaskPushHandler(final PushContext ctx) {
         !isCreate && task.isCompleted && isRecurring && statusDirty;
     await ctx.commitOp(
       seq: op.seq,
-      task: task.copyWith(
-        remoteId: remoteTask.id,
-        remoteParentFolderId: remoteTask.parentFolderId ?? folderRemoteId,
-        changeKey: remoteTask.changeKey ?? task.changeKey,
+      task: syncedIdentity.copyWith(
         orderDateTime: remoteTask.orderDateTime ?? task.orderDateTime,
         committedOrder: remoteTask.committedOrder ?? task.committedOrder,
         note: patchOutcome.mergedNote ?? task.note,
@@ -156,7 +174,6 @@ class const TaskPushHandler(final PushContext ctx) {
             ? (remoteTask.dueDate ?? task.dueDate)
             : task.dueDate,
         steps: stepsResult.getOrNull()!,
-        updatedAt: ctx.nowUtc,
       ),
       followUpFolderRemoteId: needsFollowUpPull ? folderRemoteId : null,
     );

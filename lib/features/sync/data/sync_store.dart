@@ -124,7 +124,12 @@ class const SyncStore({
       final pushed = outcome.pushedTasks[current.id];
       final resolved = pushed != null
           ? ((isHeadless || outbox.hasPending(SyncEntityType.task, current.id))
-                ? _mergePushedTaskServerFields(current, pushed)
+                ? _mergePushedTaskServerFields(
+                    current,
+                    pushed,
+                    preserveExistingTaskIdentity: outcome.partialTaskUpdateIds
+                        .contains(current.id),
+                  )
                 : pushed)
           : current;
       if (deletedTaskIds.contains(current.id) ||
@@ -148,6 +153,24 @@ class const SyncStore({
         updatedTasks.add(pushed);
         nextTasks.add(pushed);
       }
+    }
+
+    final pushedOwnerByRemoteId = <String, String>{
+      for (final task in updatedTasks)
+        if (task.remoteId != null &&
+            !outcome.partialTaskUpdateIds.contains(task.id))
+          task.remoteId!: task.id,
+    };
+    if (pushedOwnerByRemoteId.isNotEmpty) {
+      nextTasks.removeWhere((task) {
+        final ownerId = pushedOwnerByRemoteId[task.remoteId];
+        final isDuplicateTwin =
+            ownerId != null &&
+            ownerId != task.id &&
+            !outbox.hasPending(SyncEntityType.task, task.id);
+        if (isDuplicateTwin) deletedTaskIds.add(task.id);
+        return isDuplicateTwin;
+      });
     }
 
     _pruneOutbox(
@@ -395,18 +418,24 @@ class const SyncStore({
 
   static TaskItem _mergePushedTaskServerFields(
     TaskItem current,
-    TaskItem pushed,
-  ) {
+    TaskItem pushed, {
+    required bool preserveExistingTaskIdentity,
+  }) {
+    T? pick<T>(T? currentVal, T? pushedVal) => preserveExistingTaskIdentity
+        ? (currentVal ?? pushedVal)
+        : (pushedVal ?? currentVal);
     final stepRemoteById = {
       for (final s in pushed.steps)
         if (s.remoteId != null) s.id: s.remoteId!,
     };
     final pushedAttById = {for (final a in pushed.attachments) a.id: a};
     return current.copyWith(
-      remoteId: current.remoteId ?? pushed.remoteId,
-      remoteParentFolderId:
-          current.remoteParentFolderId ?? pushed.remoteParentFolderId,
-      changeKey: pushed.changeKey ?? current.changeKey,
+      remoteId: pick(current.remoteId, pushed.remoteId),
+      remoteParentFolderId: pick(
+        current.remoteParentFolderId,
+        pushed.remoteParentFolderId,
+      ),
+      changeKey: pick(current.changeKey, pushed.changeKey),
       steps: [
         for (final step in current.steps)
           step.copyWith(remoteId: step.remoteId ?? stepRemoteById[step.id]),

@@ -1156,5 +1156,352 @@ void main() {
         isEmpty,
       );
     });
+
+    test('foreground cross-folder move with reassigned remoteId preserves new id across concurrent edit and delta pull', () async {
+      final moveStarted = Completer<void>();
+      final releaseMove = Completer<void>();
+      final patchedIds = <String>[];
+
+      final fakeApi = FakeSubstrateApi()
+        ..onPatchTask = (id, patch, ck) async {
+          patchedIds.add(id);
+          if (id == 'rt-old') {
+            if (!moveStarted.isCompleted) moveStarted.complete();
+            await releaseMove.future;
+            return RemoteTodoTask(
+              id: 'rt-new',
+              parentFolderId: 'rf-b',
+              changeKey: 'ck-2',
+              subject: patch['Subject'] as String? ?? 'Task Move',
+            );
+          }
+          expect(id, 'rt-new');
+          return RemoteTodoTask(
+            id: 'rt-new',
+            parentFolderId: 'rf-b',
+            changeKey: 'ck-3',
+            subject: patch['Subject'] as String? ?? 'Edited During Move',
+          );
+        }
+        ..onFetchFoldersDelta = ((_) => const DeltaPageResult(
+          items: [
+            RemoteTodoFolder(
+              id: 'rf-a',
+              name: 'Tasks',
+              isDefaultFolder: true,
+            ),
+            RemoteTodoFolder(id: 'rf-b', name: 'List B'),
+          ],
+          deltaLink: 'dl-folders-2',
+        ))
+        ..onFetchTasksDelta = (folderId, dl) {
+          if (folderId == 'rf-a') {
+            return const DeltaPageResult(
+              items: [
+                RemoteTodoTask(id: 'rt-old', subject: '', isDeleted: true),
+              ],
+              deltaLink: 'dl-a-2',
+            );
+          }
+          if (folderId == 'rf-b') {
+            return const DeltaPageResult(
+              items: [
+                RemoteTodoTask(
+                  id: 'rt-new',
+                  parentFolderId: 'rf-b',
+                  changeKey: 'ck-3',
+                  subject: 'Edited During Move',
+                ),
+              ],
+              deltaLink: 'dl-b-2',
+            );
+          }
+          return const DeltaPageResult(items: []);
+        };
+
+      final h = await createSyncTestHarness(
+        accountId: 'acct_fg_move_concurrent',
+        api: fakeApi,
+        defaultTasksFolderRemoteId: 'rf-a',
+        extraLists: const [
+          TodoList(id: 'list_b', title: 'List B', remoteId: 'rf-b'),
+        ],
+        tasks: [
+          TaskItem(
+            id: 't_1',
+            listId: 'tasks',
+            title: 'Task Move',
+            createdAt: DateTime.utc(2026, 11, 22, 8),
+            remoteId: 'rt-old',
+            remoteParentFolderId: 'rf-a',
+            changeKey: 'ck-1',
+          ),
+        ],
+      );
+
+      h.container
+          .read(todoProvider.notifier)
+          .batchMoveToList(const {'t_1'}, 'list_b');
+
+      final firstPush = h.container.read(syncProvider.notifier).syncNow();
+      await moveStarted.future;
+
+      // Queue a second edit while the move PATCH is still in flight.
+      h.container
+          .read(todoProvider.notifier)
+          .mutateTask('t_1', (t) => t.copyWith(title: 'Edited During Move'));
+
+      releaseMove.complete();
+      await firstPush;
+
+      final midTask = h.container.read(todoProvider).tasks.single;
+      expect(midTask.remoteId, 'rt-new');
+      expect(midTask.remoteParentFolderId, 'rf-b');
+
+      // Second sync pushes the follow-up edit against rt-new and pulls delta.
+      await h.container.read(syncProvider.notifier).syncNow();
+      expect(patchedIds, ['rt-old', 'rt-new']);
+
+      final finalTasks = h.container.read(todoProvider).tasks;
+      expect(finalTasks, hasLength(1));
+      expect(finalTasks.single.id, 't_1');
+      expect(finalTasks.single.listId, 'list_b');
+      expect(finalTasks.single.remoteId, 'rt-new');
+      expect(finalTasks.single.title, 'Edited During Move');
+    });
+
+    test('cross-folder move commits reassigned remoteId when step sync fails so retry uses new id', () async {
+      var failStepOnce = true;
+      final stepTaskIds = <String>[];
+      final fakeApi = FakeSubstrateApi()
+        ..onPatchTask = (id, patch, ck) async {
+          expect(id, 'rt-old');
+          return const RemoteTodoTask(
+            id: 'rt-new',
+            parentFolderId: 'rf-b',
+            changeKey: 'ck-2',
+            subject: 'Move With Step',
+          );
+        }
+        ..onCreateStep = (taskRemoteId, subject, order) async {
+          stepTaskIds.add(taskRemoteId);
+          if (failStepOnce) {
+            failStepOnce = false;
+            throw const AppError.network(message: 'transient step error');
+          }
+          return RemoteTaskStep(
+            id: 'rs-1',
+            subject: subject,
+            orderDateTime: order,
+          );
+        };
+
+      final h = await createSyncTestHarness(
+        accountId: 'acct_move_step_fail',
+        api: fakeApi,
+        defaultTasksFolderRemoteId: 'rf-a',
+        extraLists: const [
+          TodoList(id: 'list_b', title: 'List B', remoteId: 'rf-b'),
+        ],
+        tasks: [
+          TaskItem(
+            id: 't_1',
+            listId: 'tasks',
+            title: 'Move With Step',
+            createdAt: DateTime.utc(2026, 11, 22, 8),
+            remoteId: 'rt-old',
+            remoteParentFolderId: 'rf-a',
+            changeKey: 'ck-1',
+          ),
+        ],
+      );
+
+      h.container
+          .read(todoProvider.notifier)
+          .mutateTask(
+            't_1',
+            (t) => t.copyWith(
+              listId: 'list_b',
+              steps: const [TaskStep(id: 's_1', title: 'Subtask')],
+            ),
+          );
+
+      final todoNotifier = h.container.read(todoProvider.notifier);
+      final pushEngine = SubstratePushEngine(fakeApi);
+
+      final firstPush = await pushEngine.pushOutbox(
+        readState: () => h.container.read(todoProvider),
+        outbox: h.repository.outbox,
+        nowUtc: DateTime.now().toUtc(),
+        onItemCommitted: todoNotifier.commitPushBatch,
+      );
+      expect(firstPush.isError(), isTrue);
+
+      final afterFirst = h.container.read(todoProvider).tasks.single;
+      expect(afterFirst.remoteId, 'rt-new');
+      expect(afterFirst.remoteParentFolderId, 'rf-b');
+      expect(h.repository.outbox.hasPending(SyncEntityType.task, 't_1'), isTrue);
+
+      fakeApi.onPatchTask = (id, patch, ck) async {
+        expect(id, 'rt-new');
+        return const RemoteTodoTask(
+          id: 'rt-new',
+          parentFolderId: 'rf-b',
+          changeKey: 'ck-3',
+          subject: 'Move With Step',
+        );
+      };
+
+      final secondPush = await pushEngine.pushOutbox(
+        readState: () => h.container.read(todoProvider),
+        outbox: h.repository.outbox,
+        nowUtc: DateTime.now().toUtc(),
+        onItemCommitted: todoNotifier.commitPushBatch,
+      );
+      expect(secondPush.isSuccess(), isTrue);
+      expect(stepTaskIds, ['rt-new', 'rt-new']);
+
+      final finalTasks = h.container.read(todoProvider).tasks;
+      expect(finalTasks, hasLength(1));
+      expect(finalTasks.single.remoteId, 'rt-new');
+      expect(finalTasks.single.steps.single.remoteId, 'rs-1');
+    });
+
+    test('commitPushBatch deduplicates twin task created by concurrent pull with reassigned remoteId', () async {
+      final h = await createSyncTestHarness(
+        accountId: 'acct_push_dedup_twin',
+        defaultTasksFolderRemoteId: 'rf-a',
+        extraLists: const [
+          TodoList(id: 'list_b', title: 'List B', remoteId: 'rf-b'),
+        ],
+        tasks: [
+          TaskItem(
+            id: 't_orig',
+            listId: 'list_b',
+            title: 'Moved Task',
+            createdAt: DateTime.utc(2026, 11, 22, 8),
+            remoteId: 'rt-old',
+            remoteParentFolderId: 'rf-a',
+            changeKey: 'ck-1',
+          ),
+          TaskItem(
+            id: 't_twin',
+            listId: 'list_b',
+            title: 'Moved Task',
+            createdAt: DateTime.utc(2026, 11, 22, 8),
+            remoteId: 'rt-new',
+            remoteParentFolderId: 'rf-b',
+            changeKey: 'ck-2',
+          ),
+        ],
+      );
+
+      h.repository.outbox.enqueueUpsert(
+        entityType: SyncEntityType.task,
+        localId: 't_orig',
+        fields: const {'parentFolder'},
+      );
+      final seq = h.repository.outbox.ops.single.seq;
+      await h.repository.saveOutbox();
+      await h.repository.flushPendingWrites();
+
+      await h.container
+          .read(todoProvider.notifier)
+          .commitPushBatch(
+            OutboxPushOutcome(
+              ackedSeqs: [seq],
+              pushedGroups: const {},
+              pushedLists: const {},
+              pushedTasks: {
+                't_orig': TaskItem(
+                  id: 't_orig',
+                  listId: 'list_b',
+                  title: 'Moved Task',
+                  createdAt: DateTime.utc(2026, 11, 22, 8),
+                  remoteId: 'rt-new',
+                  remoteParentFolderId: 'rf-b',
+                  changeKey: 'ck-2',
+                ),
+              },
+              followUpPullFolderRemoteIds: const {},
+            ),
+          );
+
+      final tasks = h.container.read(todoProvider).tasks;
+      expect(tasks, hasLength(1));
+      expect(tasks.single.id, 't_orig');
+      expect(tasks.single.remoteId, 'rt-new');
+
+      (await h.repository.preload()).getOrThrow();
+      final dbTasks = h.repository.readCachedTasks();
+      expect(dbTasks, hasLength(1));
+      expect(dbTasks.single.id, 't_orig');
+    });
+
+    test('delta pull removes non-dirty stale task stuck with old remoteId and source remoteParentFolderId', () async {
+      final fakeApi = FakeSubstrateApi()
+        ..onFetchFoldersDelta = ((_) => const DeltaPageResult(
+          items: [
+            RemoteTodoFolder(
+              id: 'rf-a',
+              name: 'Tasks',
+              isDefaultFolder: true,
+            ),
+            RemoteTodoFolder(id: 'rf-b', name: 'List B'),
+          ],
+          deltaLink: 'dl-folders-2',
+        ))
+        ..onFetchTasksDelta = (folderId, dl) {
+          if (folderId == 'rf-a') {
+            return const DeltaPageResult(
+              items: [
+                RemoteTodoTask(id: 'rt-old', subject: '', isDeleted: true),
+              ],
+              deltaLink: 'dl-a-2',
+            );
+          }
+          if (folderId == 'rf-b') {
+            return const DeltaPageResult(
+              items: [
+                RemoteTodoTask(
+                  id: 'rt-new',
+                  parentFolderId: 'rf-b',
+                  changeKey: 'ck-new',
+                  subject: 'Moved Cleanly',
+                ),
+              ],
+              deltaLink: 'dl-b-2',
+            );
+          }
+          return const DeltaPageResult(items: []);
+        };
+
+      final h = await createSyncTestHarness(
+        accountId: 'acct_stale_move_delta',
+        api: fakeApi,
+        defaultTasksFolderRemoteId: 'rf-a',
+        extraLists: const [
+          TodoList(id: 'list_b', title: 'List B', remoteId: 'rf-b'),
+        ],
+        tasks: [
+          TaskItem(
+            id: 't_stale',
+            listId: 'list_b',
+            title: 'Moved Cleanly',
+            createdAt: DateTime.utc(2026, 11, 22, 8),
+            remoteId: 'rt-old',
+            remoteParentFolderId: 'rf-a',
+            changeKey: 'ck-old',
+          ),
+        ],
+      );
+
+      await h.container.read(syncProvider.notifier).syncNow();
+
+      final tasks = h.container.read(todoProvider).tasks;
+      expect(tasks, hasLength(1));
+      expect(tasks.single.listId, 'list_b');
+      expect(tasks.single.remoteId, 'rt-new');
+    });
   });
 }

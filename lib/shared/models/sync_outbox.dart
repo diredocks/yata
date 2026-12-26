@@ -127,19 +127,20 @@ class SyncOutboxQueue([Iterable<SyncOutboxOp> initial = const []]) {
     return OutboxPersistenceDelta(upsertOps: upsertOps, deleteSeqs: deleteSeqs);
   }
 
-  /// Stamps a newly assigned [remoteId] onto any pending outbox ops that
-  /// reference [localId] directly or as their parent task (e.g., a delete or
-  /// attachment op queued while the entity's create POST was still in flight).
+  /// Stamps a newly assigned or updated [remoteId] onto any pending outbox ops
+  /// that reference [localId] directly or as their parent task (e.g., a delete
+  /// or attachment op queued while the entity's create POST was still in flight,
+  /// or when a task is reassigned a new remote ID on cross-folder move).
   bool backfillRemoteId(SyncEntityType type, String localId, String remoteId) {
     final targetKey = (type: type, localId: localId);
     var changed = false;
     for (var i = 0; i < _ops.length; i++) {
       final op = _ops[i];
-      final needsSelf = op.entityKey == targetKey && op.remoteId == null;
+      final needsSelf = op.entityKey == targetKey && op.remoteId != remoteId;
       final needsParent =
           type == SyncEntityType.task &&
           op.parentLocalId == localId &&
-          op.parentRemoteId == null;
+          op.parentRemoteId != remoteId;
       if (!needsSelf && !needsParent) continue;
       _ops[i] = op.copyWith(
         remoteId: needsSelf ? remoteId : op.remoteId,

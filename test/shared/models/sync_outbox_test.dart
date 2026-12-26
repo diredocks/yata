@@ -141,6 +141,64 @@ void main() {
     });
 
     test(
+      'backfillRemoteId updates null and stale non-null remoteId and parentRemoteId',
+      () {
+        final queue = SyncOutboxQueue();
+        queue.enqueueUpsert(entityType: SyncEntityType.task, localId: 't1');
+        queue.beginBatch();
+        queue.enqueueDelete(
+          entityType: SyncEntityType.task,
+          localId: 't1',
+          remoteId: 'rt-old',
+        );
+        queue.enqueueDelete(
+          entityType: SyncEntityType.step,
+          localId: 's1',
+          remoteId: 'rs-1',
+          parentLocalId: 't1',
+          parentRemoteId: 'rt-old',
+        );
+        queue.enqueueUpsert(
+          entityType: SyncEntityType.attachment,
+          localId: 'att1',
+          parentLocalId: 't1',
+          parentRemoteId: 'rt-old',
+        );
+        // Clear pending persistence delta to verify backfill marks changed ops dirty.
+        queue.takePendingPersistenceDelta();
+
+        final changed = queue.backfillRemoteId(
+          SyncEntityType.task,
+          't1',
+          'rt-new',
+        );
+        expect(changed, isTrue);
+
+        expect(queue.ops.length, 4);
+        for (final op in queue.ops.where(
+          (o) => o.entityType == SyncEntityType.task,
+        )) {
+          expect(op.remoteId, 'rt-new');
+        }
+        final stepOp = queue.ops.singleWhere((o) => o.localId == 's1');
+        final attOp = queue.ops.singleWhere((o) => o.localId == 'att1');
+        expect(stepOp.remoteId, 'rs-1');
+        expect(stepOp.parentRemoteId, 'rt-new');
+        expect(attOp.parentRemoteId, 'rt-new');
+
+        final delta = queue.takePendingPersistenceDelta();
+        expect(delta.upsertOps.length, 4);
+
+        // Calling again with the same remoteId is a no-op.
+        expect(
+          queue.backfillRemoteId(SyncEntityType.task, 't1', 'rt-new'),
+          isFalse,
+        );
+        queue.endBatch();
+      },
+    );
+
+    test(
       'pruneOrphanedEntities removes non-delete ops for missing entities',
       () {
         final queue = SyncOutboxQueue();

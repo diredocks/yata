@@ -1,6 +1,7 @@
 import 'dart:collection';
 
 import 'package:characters/characters.dart';
+import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart' show TimeOfDay;
 
 import 'package:yata/shared/models/todo_list.dart';
@@ -348,7 +349,7 @@ WeekStart decodeWeekStart(
     6: WeekStart.friday,
     7: WeekStart.saturday,
   },
-  byString: {for (final v in WeekStart.values) v.name: v},
+  byString: WeekStart.values.asNameMap(),
   fallback: fallback,
 );
 
@@ -414,9 +415,9 @@ List<int>? decodeRoutineConfigDays(dynamic raw) {
   if (daysPart.isEmpty) return const <int>[];
   final result = SplayTreeSet<int>();
   for (final token in daysPart.split(',')) {
-    final normalized = token.trim().toLowerCase();
+    final normalized = token.trim();
     final idx = kIsoWeekdayNames.indexWhere(
-      (name) => name.toLowerCase() == normalized,
+      (name) => equalsIgnoreAsciiCase(name, normalized),
     );
     if (idx >= 0) {
       result.add(idx + 1);

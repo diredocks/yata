@@ -23,7 +23,7 @@ typedef RemoteTaskChange = ({
   Set<String> deferredDirtyDeleteListIds,
 })
 _reconcileRemoteTaskChanges({
-  required List<TodoList> lists,
+  required Map<String, String> localListIdByFolderRemoteId,
   required List<TaskItem> currentTasks,
   required Iterable<RemoteTaskChange> changes,
   required Set<String> dirtyTaskIds,
@@ -31,14 +31,23 @@ _reconcileRemoteTaskChanges({
   required String Function(String prefix) idGenerator,
   bool deferDirtyDeletes = false,
 }) {
-  final localListIdByFolderRemoteId = {
-    for (final l in lists)
-      if (l.remoteId != null) l.remoteId!: l.id,
+  final taskIdByRemoteId = {
+    for (final MapEntry(key: remoteId, value: group)
+        in currentTasks
+            .where((t) => t.remoteId?.isNotEmpty == true)
+            .groupListsBy((t) => t.remoteId!)
+            .entries)
+      remoteId:
+          (group.firstWhereOrNull((t) => dirtyTaskIds.contains(t.id)) ??
+                  group.first)
+              .id,
   };
-  final tasksById = {for (final t in currentTasks) t.id: t};
-  final taskIdByRemoteId = <String, String>{
+  final tasksById = {
     for (final t in currentTasks)
-      if (t.remoteId != null) t.remoteId!: t.id,
+      if (t.remoteId == null ||
+          t.remoteId!.isEmpty ||
+          taskIdByRemoteId[t.remoteId] == t.id)
+        t.id: t,
   };
 
   final seenActiveRemoteIds = <String>{};
@@ -167,10 +176,14 @@ _reconcileRemoteTaskChanges({
     if (localId == null) continue;
     final localTask = tasksById[localId];
     if (localTask == null) continue;
-    if (deletedFromListIds != null &&
-        !deletedFromListIds.contains(localTask.listId)) {
-      continue;
-    }
+    final matchesDeletedFolder =
+        deletedFromListIds == null ||
+        deletedFromListIds.contains(localTask.listId) ||
+        (!dirtyTaskIds.contains(localId) &&
+            deletedFromListIds.contains(
+              localListIdByFolderRemoteId[localTask.remoteParentFolderId],
+            ));
+    if (!matchesDeletedFolder) continue;
     if (deferDirtyDeletes &&
         deletedFromListIds != null &&
         dirtyTaskIds.contains(localId)) {
@@ -360,7 +373,7 @@ ReconciledRemoteDelta reconcileRemoteDelta({
   var deferredDeleteFolderRemoteIds = const <String>{};
   if (delta.tasks.isNotEmpty || delta.fullSyncedFolderRemoteIds.isNotEmpty) {
     final reconciled = _reconcileRemoteTaskChanges(
-      lists: effectiveLists,
+      localListIdByFolderRemoteId: localListIdByFolderRemoteId,
       currentTasks: tasksInValidLists,
       changes: delta.tasks,
       dirtyTaskIds: protection.dirtyIds(SyncEntityType.task),

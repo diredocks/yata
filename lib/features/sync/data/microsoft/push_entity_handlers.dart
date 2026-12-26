@@ -43,7 +43,7 @@ class const EntityPushHandlers(final PushContext ctx) {
 
   AsyncAppResult<Unit> _performDelete(SyncOutboxOp op) {
     final remoteId =
-        op.remoteId ?? ctx.resolveSessionRemoteId(op.entityType, op.localId);
+        ctx.resolveSessionRemoteId(op.entityType, op.localId) ?? op.remoteId;
     if (remoteId == null) return Future.value(const Success(unit));
 
     switch (op.entityType) {
@@ -199,10 +199,7 @@ class const EntityPushHandlers(final PushContext ctx) {
       await ctx.commitOp(seq: op.seq);
       return const Success(unit);
     }
-    final taskRemoteId =
-        task.remoteId ??
-        op.parentRemoteId ??
-        ctx.resolveSessionRemoteId(SyncEntityType.task, task.id);
+    final taskRemoteId = ctx.resolveParentTaskRemoteId(op);
     if (taskRemoteId == null) {
       return const Success(unit);
     }
@@ -256,6 +253,7 @@ class const EntityPushHandlers(final PushContext ctx) {
         updatedAt: ctx.nowUtc,
       ),
       followUpFolderRemoteId: folderRemoteId,
+      partialTaskUpdate: true,
     );
     _log.fine(
       'push UPLOAD attachment=${att.id} remote=${shortSyncId(uploaded.id)} '
